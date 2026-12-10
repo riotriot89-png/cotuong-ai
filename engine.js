@@ -1,0 +1,19 @@
+const init=()=>('rheakaehr/........./.c.....c./p.p.p.p.p/........./........./P.P.P.P.P/.C.....C./........./RHEAKAEHR').replaceAll('/','').split('');
+const side=p=>p==='.'?0:p===p.toUpperCase()?1:-1;
+const val={p:100,a:220,e:220,h:430,c:480,r:950,k:20000};
+function pseudo(b,i){let p=b[i],s=side(p),t=p.toLowerCase(),x=i%9,y=i/9|0,m=[];if(!s)return m;const at=(x,y)=>x>=0&&x<9&&y>=0&&y<10?y*9+x:-1;const add=(x,y)=>{let j=at(x,y);if(j>=0&&side(b[j])!==s)m.push([i,j]);};const palace=(x,y)=>x>=3&&x<=5&&(s===1?y>=7&&y<=9:y>=0&&y<=2);
+if(t==='r'||t==='c'){for(let [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){let screen=false;for(let n=1;n<10;n++){let j=at(x+dx*n,y+dy*n);if(j<0)break;let q=side(b[j]);if(t==='r'){if(q!==s)m.push([i,j]);if(q)break;}else if(!screen){if(!q)m.push([i,j]);else screen=true;}else if(q){if(q!==s)m.push([i,j]);break;}}}}
+if(t==='h')for(let [dx,dy] of [[1,2],[-1,2],[1,-2],[-1,-2],[2,1],[2,-1],[-2,1],[-2,-1]])if(b[at(x+(Math.abs(dx)===2?Math.sign(dx):0),y+(Math.abs(dy)===2?Math.sign(dy):0))]==='.')add(x+dx,y+dy);
+if(t==='e')for(let dx of [-2,2])for(let dy of [-2,2])if((s===1?y+dy>=5:y+dy<=4)&&b[at(x+dx/2,y+dy/2)]==='.')add(x+dx,y+dy);
+if(t==='a')for(let dx of [-1,1])for(let dy of [-1,1])if(palace(x+dx,y+dy))add(x+dx,y+dy);
+if(t==='k'){for(let [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])if(palace(x+dx,y+dy))add(x+dx,y+dy);for(let yy=y-s;yy>=0&&yy<10;yy-=s){let q=b[at(x,yy)];if(q!=='.'){if(q===(s===1?'k':'K'))add(x,yy);break;}}}
+if(t==='p'){add(x,y-s);if(s===1?y<=4:y>=5){add(x-1,y);add(x+1,y);}}return m;}
+function play(b,m){let n=b.slice();n[m[1]]=n[m[0]];n[m[0]]='.';return n;}
+function check(b,s){let k=b.indexOf(s===1?'K':'k');if(k<0)return true;for(let i=0;i<90;i++)if(side(b[i])===-s&&pseudo(b,i).some(m=>m[1]===k))return true;return false;}
+function legal(b,s){let a=[];for(let i=0;i<90;i++)if(side(b[i])===s)for(let m of pseudo(b,i))if(!check(play(b,m),s))a.push(m);return a;}
+function evaluate(b,s){let v=0;for(let i=0;i<90;i++){let p=b[i],q=side(p);if(!q)continue;let t=p.toLowerCase(),y=i/9|0,x=i%9,adv=q===1?9-y:y;v+=q*(val[t]+(t==='p'?adv*12+(adv>=5?35:0):'hrc'.includes(t)?(4-Math.abs(x-4))*8+adv*3:0));}return v*s;}
+function think(b,s,ms=1500){let end=Date.now()+ms,nodes=0,tt=new Map(),root=legal(b,s),best=root[0],score=0,depth=0;const stop=()=>{if((++nodes&127)===0&&Date.now()>end)throw 0;};const order=(b,a,h)=>a.sort((m,n)=>rank(n)-rank(m));function rankDummy(){}function search(b,s,d,a,z,ply){stop();let key=b.join('')+s,old=tt.get(key),orig=a;if(old&&old.d>=d&&old.flag===0)return old.v;let checked=check(b,s);if(d<=0&&!checked)return quiet(b,s,a,z,3);if(ply>16)return evaluate(b,s);let moves=legal(b,s);if(!moves.length)return -30000+ply;moves.sort((m,n)=>priority(b,n,old?.m)-priority(b,m,old?.m));let v=-Infinity,bm;for(let m of moves){let r=-search(play(b,m),-s,d-1,-z,-a,ply+1);if(r>v){v=r;bm=m;}a=Math.max(a,r);if(a>=z)break;}if(tt.size<80000)tt.set(key,{d,v,m:bm,flag:v<=orig?-1:v>=z?1:0});return v;}
+function priority(b,m,h){return (h&&m[0]===h[0]&&m[1]===h[1]?100000:0)+(b[m[1]]!=='.'?10*val[b[m[1]].toLowerCase()]-val[b[m[0]].toLowerCase()]:0);}
+function quiet(b,s,a,z,d){stop();let checked=check(b,s),v=evaluate(b,s);if(!d)return v;if(!checked){if(v>=z)return v;a=Math.max(a,v);}let moves=legal(b,s);if(!moves.length)return -30000;if(!checked)moves=moves.filter(m=>b[m[1]]!=='.');moves.sort((m,n)=>priority(b,n)-priority(b,m));for(let m of moves){let r=-quiet(play(b,m),-s,-z,-a,d-1);if(r>=z)return r;a=Math.max(a,r);}return a;}
+try{for(let d=1;d<=12;d++){let a=-Infinity,bm=best;root.sort((m,n)=>priority(b,n,best)-priority(b,m,best));for(let m of root){let v=-search(play(b,m),-s,d-1,-Infinity,-a,1);if(v>a){a=v;bm=m;}}best=bm;score=a;depth=d;if(Math.abs(a)>29000||Date.now()>end)break;}}catch(e){if(e!==0)throw e;}return {move:best,score,depth,nodes};}
+if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope)self.onmessage=e=>self.postMessage(think(e.data.b,e.data.s));
