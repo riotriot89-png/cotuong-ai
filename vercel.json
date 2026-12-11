@@ -1,19 +1,10 @@
 {
   "buildCommand": "bash build.sh",
   "outputDirectory": "public",
-  "headers": [
-    {
-      "source": "/(.*)",
-      "headers": [
-        {
-          "key": "Cross-Origin-Opener-Policy",
-          "value": "same-origin"
-        },
-        {
-          "key": "Cross-Origin-Embedder-Policy",
-          "value": "require-corp"
-        }
-      ]
+  "functions": {
+    "api/move.js": {
+      "includeFiles": "native/**",
+      "maxDuration": 20
     }
-  ]
+  }
 }
