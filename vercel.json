@@ -1,0 +1,19 @@
+{
+  "buildCommand": "mkdir -p public && cp index.html engine.js pika-worker.js public/ && for f in pikafish.js pikafish.wasm pikafish.nnue; do curl -fL --retry 2 https://github.com/brianhliou/pikafish-wasm/releases/latest/download/$f -o public/$f || exit 1; done",
+  "outputDirectory": "public",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "Cross-Origin-Embedder-Policy",
+          "value": "require-corp"
+        }
+      ]
+    }
+  ]
+}
