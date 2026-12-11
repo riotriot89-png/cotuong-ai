@@ -1,3 +1,10 @@
 #!/bin/bash
-set -e
-mkdir -p public && cp index.html engine.js pika-worker.js public/ && for f in pikafish.js pikafish.wasm; do curl -fL --retry 2 https://github.com/brianhliou/pikafish-wasm/releases/latest/download/$f -o public/$f || exit 1; done && (curl -fL --retry 2 https://github.com/brianhliou/pikafish-wasm/releases/latest/download/pikafish.nnue.zst -o /tmp/pika.zst && python3 -m pip install --target /tmp/pika-deps zstandard && PYTHONPATH=/tmp/pika-deps python3 -c "import zstandard as z; z.ZstdDecompressor().copy_stream(open('/tmp/pika.zst','rb'),open('public/pikafish.nnue','wb'))")
+set -euo pipefail
+mkdir -p public
+cp index.html engine.js pika-worker.js public/
+base=https://github.com/brianhliou/pikafish-wasm/releases/latest/download
+for f in pikafish.js pikafish.wasm; do curl -fLsS --retry 2 "$base/$f" -o "public/$f"; done
+curl -fLsS --retry 2 https://github.com/official-pikafish/Networks/releases/download/master-net/pikafish.nnue -o public/pikafish.nnue
+hash=$(sha256sum public/pikafish.nnue | cut -d' ' -f1)
+echo "NNUE SHA256: $hash"
+case "$hash" in 7d13d735*900e) ;; *) echo "NNUE differs from pinned upstream network"; exit 1;; esac
