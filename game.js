@@ -279,11 +279,149 @@ function profile(q) {
         : ""),
   );
 }
+function calendar() {
+  const today = D.daily(p, now()).day,
+    claimed = p.day === today;
+  const total = p.checkins ?? (claimed ? 1 : 0);
+  const n = claimed ? ((Math.max(1, total) - 1) % 7) + 1 : total % 7;
+  const cells = D.gifts
+    .map((id, i) => {
+      const label = id === null ? "30 ♦" : D.goods[id][0];
+      return (
+        '<div class="' +
+        (i < n ? "collected" : i === n ? "today" : "") +
+        '"><small>Ngày ' +
+        (i + 1) +
+        '</small><i class="icon ' +
+        (id === null ? "gem" : D.goods[id][3]) +
+        '"></i><b>' +
+        label +
+        "</b><small>" +
+        (i < n ? "✓ Đã nhận" : id === null ? "Linh thạch" : "+30 ♦") +
+        "</small></div>"
+      );
+    })
+    .join("");
+  return (
+    '<div class="questHead"><b>Điểm danh · ' +
+    n +
+    "/7</b>" +
+    (claimed
+      ? "<small>Hẹn ngày mai</small>"
+      : btn("Nhận quà", "send(\'daily\')", true)) +
+    '</div><div class="week">' +
+    cells +
+    "</div><small>Quà vào túi đồ. Bỏ lỡ một ngày vẫn giữ tiến độ. Bắt đầu vòng mới sau ngày 7.</small>"
+  );
+}
+function bagFilters(filter) {
+  return (
+    '<div class="bagFilters">' +
+    ["Tất cả", "Vật phẩm", "Vòng sáng", "Khung", "Thú cưỡi", "Linh thú"]
+      .map((name, i) => btn(name, "market(3," + i + ")", i === filter))
+      .join("") +
+    "</div>"
+  );
+}
+let chatEpoch = 0;
+function worldChat() {
+  if (!online) return accountView();
+  panelView(
+    "Truyền âm",
+    '<div class="questHead"><b>Kênh thế giới</b><small>40 tin gần nhất</small></div><div class="feed" id="feed" role="log" aria-live="polite">Đang tải…</div><form id="compose"><input required maxlength="160" aria-label="Tin nhắn" placeholder="Gửi lời đến đạo hữu…" autocomplete="off"><button class="gold">Gửi</button></form><small>Tin công khai · Không chia sẻ thông tin cá nhân.</small>',
+  );
+  const epoch = ++chatEpoch,
+    feed = $("feed"),
+    form = $("compose"),
+    input = form.querySelector("input"),
+    button = form.querySelector("button");
+  const live = () => epoch === chatEpoch && feed.isConnected && $("panel").open;
+  let last = "",
+    serial = 0;
+  async function sync(text) {
+    const order = ++serial;
+    try {
+      const res = await fetch("/api/world", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          text ? { a: "chat", val: text } : { a: "messages" },
+        ),
+        signal: AbortSignal.timeout(12000),
+      });
+      const data = await res.json();
+      if (!live() || order !== serial) return;
+      if (res.status === 401) {
+        online = false;
+        accountView();
+        return;
+      }
+      if (!res.ok) throw Error(data.error || "Chưa kết nối");
+      if (text) input.value = "";
+      $("error").textContent = "";
+      const key = JSON.stringify(data.messages);
+      if (key === last) return;
+      const follow =
+        !last ||
+        text ||
+        feed.scrollHeight - feed.scrollTop - feed.clientHeight < 60;
+      last = key;
+      feed.innerHTML =
+        data.messages
+          .map(
+            (m) =>
+              '<article class="' +
+              (m.name === p.name ? "mine" : "") +
+              '">' +
+              portrait(m.frame) +
+              "<div><b>" +
+              esc(m.name) +
+              "</b><time>" +
+              new Date(m.at).toLocaleTimeString("vi-VN", {
+                hour: "2-digit",
+                minute: "2-digit",
+              }) +
+              "</time><small>" +
+              esc(m.realm) +
+              "</small><p>" +
+              esc(m.text) +
+              "</p></div></article>",
+          )
+          .join("") ||
+        '<div class="silence">Chưa có lời truyền âm.<br>Hãy gửi lời chào đầu tiên.</div>';
+      syncRims();
+      if (follow) feed.scrollTop = feed.scrollHeight;
+    } catch (e) {
+      if (live() && order === serial) $("error").textContent = e.message;
+    }
+  }
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text || button.disabled) return;
+    button.disabled = input.readOnly = true;
+    await sync(text);
+    button.disabled = input.readOnly = false;
+    if (live()) input.focus();
+  };
+  async function poll() {
+    if (!live()) return;
+    if (!document.hidden && !button.disabled) await sync();
+    if (live()) setTimeout(poll, 10000);
+  }
+  poll();
+}
+
 function missions() {
   const tasks = D.daily(p, now());
   panelView(
     "Nhiệm vụ ngày",
-    "<small>Làm mới lúc 00:00 giờ Việt Nam</small>" +
+    calendar() +
+      '<div class="questHead"><b>Nhiệm vụ · ' +
+      tasks.taken.length +
+      "/" +
+      D.goals.length +
+      "</b><small>Đổi lúc 00:00 VN</small></div>" +
       D.goals
         .map(([title, limit, reward], i) => {
           let done = tasks.taken.includes(i),
@@ -301,10 +439,17 @@ function missions() {
                   btn("Thu hoạch", "send('claim')"),
                   btn("Động phủ", "shop()"),
                   btn("Độ kiếp", "prepare()"),
+                  btn("Thu hoạch", "send('claim')"),
+                  btn("Đấu trường", "arena()"),
                 ][i];
           return row(
             title +
-              "<br><small>" +
+              '<progress max="' +
+              limit +
+              '" value="' +
+              Math.min(v, limit) +
+              '"></progress>' +
+              "<small>" +
               Math.min(v, limit) +
               " / " +
               limit +
@@ -344,7 +489,7 @@ function product(i) {
     );
   return '<i class="icon ' + icon + '"></i>';
 }
-function market(tab = 0) {
+function market(tab = 0, filter = 0) {
   shelf = tab;
   const bag = tab === 3,
     prices = online ? offers : {};
@@ -363,7 +508,12 @@ function market(tab = 0) {
       const group = { frame: 2, aura: 1, mount: 4, pet: 5 }[kind] || 0;
       const price = prices[i] ?? cost,
         count = p.bag?.[i] || 0;
-      if (bag ? !count : group !== tab || !price) return "";
+      if (
+        bag
+          ? !count || (filter && filter !== [1, 2, 3, 0, 4, 5][group])
+          : group !== tab || !price
+      )
+        return "";
       const active = group && (kind === "aura" ? worn(p) : p[kind]) === code;
       const label = active
         ? "Đang dùng"
@@ -389,21 +539,31 @@ function market(tab = 0) {
     })
     .join("");
   panelView(
-    "Bảo các",
+    bag ? "Túi đồ" : "Bảo các",
     '<div class="walletLine">' +
       (online ? "Vân Hải" : "Chơi khách") +
       "<b>" +
       num(p.g) +
       ' ♦</b></div><div class="switch storeTabs">' +
-      tabs +
+      (bag
+        ? btn("Cửa hàng", "market()") +
+          btn("Thú cưỡi", "market(4)") +
+          btn("Linh thú", "market(5)")
+        : tabs) +
       "</div>" +
+      (bag ? bagFilters(filter) : "") +
       ([4, 5].includes(tab)
         ? "<p>Mỗi loại dùng một con. Mua một lần, đổi tự do trong Túi đồ. Khi đổi thú, game tự thu phần đã tích lũy.</p>"
         : "") +
-      (rows ||
-        "<p>" +
+      (rows
+        ? '<div class="' +
+          (bag || tab >= 4 ? "gallery" : "catalog") +
+          '">' +
+          rows +
+          "</div>"
+        : "<p>" +
           (bag
-            ? "Túi trống. Chọn một món ở cửa hàng để bắt đầu."
+            ? "Chưa có vật phẩm trong mục này."
             : "Chưa có món nào đang bán.") +
           "</p>"),
   );

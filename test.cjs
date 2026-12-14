@@ -84,6 +84,14 @@ async function call(body, cookie = "", adminKey = "") {
     (await call({ ...reg, a: "login", password: "wrongpassword" })).code,
     400,
   );
+  assert.equal((await call({ a: "messages" })).code, 401);
+  await call({ a: "chat", val: "Chào đạo hữu", name: "Khác" }, one.cookie);
+  const feed = (await call({ a: "messages" }, two.cookie)).value.messages;
+  assert.equal(feed[0].name, reg.name);
+  assert.equal(feed[0].frame, 0);
+  assert.equal(feed[0].realm, "Phàm Nhân · Sơ kỳ");
+  assert.equal(feed[0].text, "Chào đạo hữu");
+  assert.equal((await call({ a: "chat", val: "Lại" }, one.cookie)).code, 429);
   let duel = await call({ a: "pk", val: "Tiểu Vân" }, one.cookie);
   assert(duel.value.result.replay.turns.length > 0);
   assert.equal(
@@ -151,8 +159,8 @@ async function call(body, cookie = "", adminKey = "") {
 })();
 
 const collector = D.fresh("Lưu", 0, t);
-collector.g = 2000000;
-collector.lv = 4;
+collector.g = 10000000;
+collector.lv = 10;
 for (const [i, item] of D.goods.entries()) {
   const [, , price, , kind, code] = item;
   D.act(collector, "order", i, t, [], Math.random, {}, price);
@@ -291,3 +299,17 @@ assert.throws(
   /phi thăng/,
 );
 console.log("11 tribulations, stages, aid, penalties and final realm passed");
+
+const streak = D.fresh("An", 0, t);
+for (let i = 0; i < 7; i++) {
+  D.act(streak, "daily", null, t + i * 86400000, []);
+  assert.throws(() => D.act(streak, "daily", null, t + i * 86400000, []));
+}
+assert.equal(streak.bag[0], 1);
+assert.equal(streak.bag[1], 1);
+assert.equal(streak.bag[60], 1);
+assert.equal(streak.bag[61], 1);
+assert.equal(streak.bag[39], 1);
+assert.equal(streak.bag[2], 1);
+assert.equal(D.goods.filter((x) => x[4] === "mount").length, 18);
+assert.equal(D.info({ ...streak, mount: 18 }).bonus, 22);

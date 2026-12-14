@@ -21,3 +21,9 @@ Bản Hồ Trăng đã tích hợp vào main. Khi cập nhật gameplay giữ l�
 - D.act kiểm tra Viên mãn, thời gian ổn định và từ Anh Biến cần Lôi Ấn đã dùng hoặc đan trả bằng linh thạch. Cơ hội cơ bản giảm từ 86% đến 10%. Lôi Ấn cộng 15 điểm phần trăm, đan cộng 10. Thất bại mất 12–32% mốc need, cộng dồn 8 điểm phần trăm cho lần sau, đặt lại khi đột phá.
 - Kết quả trial trả storm của cảnh giới trước đột phá. game.js dùng storm cho 3–9 đợt sét. Xem thử không thay đổi dữ liệu. Chạy node test.cjs để kiểm tra cả 11 lần chuyển cảnh giới.
 - Hiệu ứng thiên kiếp trong game.js dùng thunderBank, strikePaths và stormScene. Đường sét được lưu theo kích thước và đợt đánh. Giữ đồng bộ mốc va chạm 1550 ms trong mỗi đợt 2500 ms với hiệu ứng kết giới.
+
+## Thú, túi đồ và cộng đồng
+- Giữ chỉ số cũ trong D.goods. Mã hàng 45–59 là 15 thú mới, 60–62 là Linh Chi, Ngọc Lộ, Thiên Thư. mountBonus theo mã thú 1–18, không nhân ID với 5. Mỗi lần chỉ dùng một thú cưỡi và một linh thú.
+- visuals/fauna.webp gồm chín thú, fauna2.webp gồm sáu thú và ba linh thú. Trong lake.js dùng sheet và boxes cho cả shop và động phủ. Giữ tư thế tĩnh của thú cưỡi.
+- market(3) mở túi đồ có bộ lọc. missions dùng sáu mục tiêu và lịch bảy lần nhận theo ngày Việt Nam, bỏ ngày không mất tiến độ. gifts tham chiếu chỉ số goods. Giữ tương thích tasks cũ.
+- worldChat mở kênh thế giới sau đăng nhập. api/world.js dùng chat và messages, lưu 40 tin trong world, mỗi tin chứa thông tin nhân vật lúc gửi. Không gửi dữ liệu tài khoản trong bản tin. Chỉ tải lại khi hộp chat mở, mỗi 10 giây. Không bỏ trường messages khi cập nhật lưu trữ.

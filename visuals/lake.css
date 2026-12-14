@@ -188,3 +188,265 @@
 .trialTools button {
   flex: 1 1 120px;
 }
+.quick {
+  display: flex;
+  position: absolute;
+  top: calc(2.8vh + 97px);
+  left: 4vw;
+  gap: 6px;
+  z-index: 2;
+}
+.quick button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: linear-gradient(#103442ed, #061b29ed);
+  border: 1px solid #cda969a6;
+  box-shadow:
+    0 3px 8px #00121b55,
+    inset 0 0 0 2px #051521;
+  color: #ffe5ac;
+  font: 600 12px Noto;
+  padding: 8px 11px;
+  border-radius: 20px;
+}
+.quick svg {
+  width: 17px;
+  height: 17px;
+  stroke: #ffe3a3;
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#scene.zen .quick,
+#scene.watch .quick {
+  display: none;
+}
+#panel .questHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 14px 0;
+  color: #ffe0a4;
+}
+#panel .week {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-bottom: 9px;
+}
+.week > div {
+  border: 1px solid #33515a;
+  background: linear-gradient(#164155, #0a2131);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 2px;
+  gap: 4px;
+  text-align: center;
+  font-size: 11px;
+}
+.week > div:last-child {
+  grid-column: span 2;
+  background: radial-gradient(ellipse at top, #735337, #231e28);
+}
+#panel .week small {
+  font-size: 10px;
+}
+#panel .week .icon {
+  display: block;
+  width: 30px;
+  height: 30px;
+}
+#panel .week .today {
+  border-color: #ffda90;
+  box-shadow: inset 0 0 13px #eeb96955;
+}
+#panel .week .collected {
+  opacity: 0.75;
+  color: #80fadd;
+}
+#panel progress {
+  display: block;
+  accent-color: #54cebd;
+  width: min(29vw, 160px);
+  height: 7px;
+  margin: 6px 0;
+}
+#panel .bagFilters {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+#panel .bagFilters button {
+  min-height: 30px;
+  padding: 5px 9px;
+  font-size: 12px;
+}
+#panel .gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(125px, 46%), 1fr));
+  gap: 8px;
+}
+#panel .gallery button.ware {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 4px;
+  background: radial-gradient(ellipse at top, #1f4757, #081d30 80%);
+  border: 1px solid #a381534f;
+}
+#panel .gallery .ware small {
+  display: block;
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: normal;
+}
+#panel .gallery .ware b {
+  color: #ffe2a1;
+  font-size: 12px;
+}
+#panel .gallery .beast {
+  max-width: 180px;
+}
+#panel .feed {
+  height: clamp(115px, 44dvh, 420px);
+  overflow: auto;
+  padding: 0 4px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.feed article {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  align-items: start;
+  gap: 8px;
+  margin: 14px 0;
+}
+#panel .feed .avatar {
+  width: 38px;
+  height: 38px;
+  margin: 7px;
+}
+.feed article > div {
+  min-width: 0;
+  background: #153744;
+  border-radius: 2px 14px 14px;
+  padding: 10px 12px;
+}
+.feed article.mine > div {
+  background: #144941;
+}
+.feed b {
+  color: #ffdf96;
+  overflow-wrap: anywhere;
+}
+.feed time {
+  float: right;
+  font-size: 10px;
+  color: #aac7ce;
+}
+#panel .feed small {
+  display: block;
+  color: #9ee4d4;
+  font-size: 11px;
+}
+#panel .feed p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+  color: #fffaea;
+  white-space: pre-wrap;
+}
+.silence {
+  padding: 15% 0;
+  text-align: center;
+  line-height: 2;
+  color: #acd1d8;
+}
+#compose {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0;
+}
+#compose input {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+}
+@media (max-width: 900px), (max-height: 710px) {
+  .quick {
+    top: 83px;
+    gap: 4px;
+    left: 3vw;
+  }
+  .quick button {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+  .quick svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+@media (max-height: 545px) and (orientation: landscape) {
+  .quick {
+    top: auto;
+    bottom: 56px;
+    left: auto;
+    right: 2vw;
+  }
+  .quick button {
+    padding: 5px 7px;
+  }
+}
+@media (min-width: 901px) and (min-height: 591px) {
+  .quick {
+    top: 2.8vh;
+    left: calc(4vw + 225px);
+    flex-direction: column;
+  }
+  .quick button {
+    width: max-content;
+  }
+}
+#compose button {
+  width: auto;
+  min-width: 64px;
+  flex: 0 0 auto;
+}
+#compose input {
+  font-size: 16px;
+}
+#panel .feed time {
+  margin-left: 4px;
+}
+#panel .feed article > div {
+  overflow-wrap: anywhere;
+}
+#panel .week .collected {
+  opacity: 1;
+}
+#panel .gallery .ware:focus-visible {
+  outline-color: #ffcf85;
+}
+#panel .week small {
+  color: #c7e2e1;
+}
+@media (max-width: 370px) {
+  .quick button {
+    font-size: 11px;
+    padding: 7px;
+  }
+  #panel .gallery .ware span {
+    font-size: 13px;
+  }
+}

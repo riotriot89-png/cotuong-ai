@@ -4,6 +4,11 @@ const Dao = (() => {
       "|",
     );
   const paths = ["Kiếm Tu", "Thể Tu", "Pháp Tu"];
+  const mountBonus = [
+    0, 5, 10, 15, 6, 7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22,
+  ];
+  // Append-only indices preserve existing bags and admin price overrides.
+  const gifts = [null, 0, 60, 2, 61, 39, 1];
   const skills = ["Tiên kiếm", "Đạo bào", "Tụ linh trận", "Hộ lôi phù"];
   function fresh(name, path, now) {
     return {
@@ -50,7 +55,7 @@ const Dao = (() => {
       hourly: 60 + 12 * c + 6 * p.lv,
       trialCost: 250 + 50 * p.lv,
       qi: ((30 + 12 * c + 18 * p.lv) * (100 + (p.pet || 0) * 8)) / 100,
-      bonus: (p.mount || 0) * 5,
+      bonus: mountBonus[p.mount] || 0,
       need,
       stage,
       storm,
@@ -215,18 +220,63 @@ const Dao = (() => {
     ["Thái Hư Đan", "Nhận ngay 12.000 tu vi", 48000, "orb", "xp", 12000],
     ["Tiên Tủy", "Nhận ngay 36.000 tu vi", 135000, "gem", "xp", 36000],
     ["Cửu Chuyển Đan", "Nhận ngay 100.000 tu vi", 360000, "orb", "xp", 100000],
+    ...[
+      "Băng Hổ",
+      "Chu Tước",
+      "U Lang",
+      "Tiên Lộc",
+      "Huyền Vũ",
+      "Viêm Sư",
+      "Thiên Mã",
+      "Ngọc Kỳ Lân",
+      "Thần Tượng",
+      "Lam Long",
+      "Kim Bằng",
+      "Cửu Vĩ",
+      "Ảnh Báo",
+      "Khổng Tước",
+      "Kim Long",
+    ].map((name, i) => [
+      name,
+      "Linh thạch +" + mountBonus[i + 4] + "%",
+      [
+        8000, 12000, 18000, 26000, 49000, 68000, 90000, 125000, 185000, 212000,
+        245000, 285000, 330000, 390000, 460000,
+      ][i],
+      "",
+      "mount",
+      i + 4,
+      [0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 7, 8, 9, 10][i],
+    ]),
+    ["Linh Chi", "Nhận ngay 240 tu vi", 1000, "gem", "xp", 240],
+    [
+      "Ngọc Lộ",
+      "Tăng 50% tu vi trong 60 lượt (30 phút)",
+      4900,
+      "orb",
+      "boost",
+      60,
+    ],
+    ["Thiên Thư", "Nhận ngay 3.000 tu vi", 12500, "scroll", "xp", 3000],
   ];
   const goals = [
     ["Điểm danh", 1, 10],
     ["Thu hoạch linh thạch", 300, 25],
     ["Nâng cấp Động phủ", 1, 35],
     ["Độ kiếp", 1, 50],
+    ["Tích lũy tu vi", 1200, 15],
+    ["So tài ở Đấu trường", 2, 20],
   ];
   function daily(p, now) {
     let day = Math.floor((now + 25200000) / 86400000);
-    return p.tasks?.day === day
-      ? p.tasks
-      : { day, counts: [p.day === day ? 1 : 0, 0, 0, 0], taken: [] };
+    const old = p.tasks?.day === day ? p.tasks : null;
+    return {
+      day,
+      counts: goals.map(
+        (_, i) => old?.counts[i] ?? (i === 0 && p.day === day ? 1 : 0),
+      ),
+      taken: old?.taken || [],
+    };
   }
   function act(p, a, val, now, players, rng = Math.random, offers = {}, quote) {
     const s = info(p),
@@ -243,6 +293,7 @@ const Dao = (() => {
     let tasks = (p.tasks = daily(p, now));
     function settle() {
       tasks.counts[1] += b.g;
+      tasks.counts[4] += b.xp;
       p.g += b.g;
       p.xp += b.xp;
       p.carry = b.carry;
@@ -320,10 +371,18 @@ const Dao = (() => {
     }
     if (a === "daily") {
       check(p.day !== day, "Đã điểm danh hôm nay");
+      p.checkins = (p.checkins || 0) + 1;
+      const gift = gifts[(p.checkins - 1) % 7];
+      if (gift != null) {
+        p.bag ??= [];
+        p.bag[gift] = (p.bag[gift] || 0) + 1;
+      }
       p.day = day;
       tasks.counts[0] = 1;
       p.g += 30;
-      return { msg: "+30 linh thạch" };
+      return {
+        msg: "+30 linh thạch" + (gift == null ? "" : " · " + goods[gift][0]),
+      };
     }
     if (a === "buy") {
       check(
@@ -383,6 +442,7 @@ const Dao = (() => {
       replay.at = now;
       p.last = now;
       p.attempt++;
+      tasks.counts[5]++;
       let delta = replay.win
         ? Math.max(2, Math.round(32 / (1 + 10 ** ((p.score - q.score) / 400))))
         : -10;
@@ -399,6 +459,7 @@ const Dao = (() => {
   }
   return {
     goods,
+    gifts,
     companion: (p, k) =>
       goods.find((x) => x[4] === k && x[5] === p[k])?.[0] || "Chưa trang bị",
     goals,

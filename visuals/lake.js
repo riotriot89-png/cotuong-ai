@@ -107,6 +107,24 @@
     [0, 416, 418, 380, "#40caff"],
     [839, 827, 415, 423, "#37ffb2"],
   ];
+  const beasts = ["fauna", "fauna2"].map((name) => {
+    const img = new Image();
+    img.src = "visuals/" + name + ".webp";
+    return img;
+  });
+  const sheet = (id) => (id <= 3 ? atlas : beasts[id <= 12 ? 0 : 1]);
+  "8ee5ff ff7041 b488ff ffe9b1 6c96ff ff5933 e0adff 52f8df ffcc71 39bfff ff9f39 ffbade ff4358 38f6bf ffd64a 99ffe1 ff673b 79afff"
+    .split(" ")
+    .forEach((tone, i) => {
+      const j = i % 9;
+      boxes.push([
+        (j % 3) * 418 + 3,
+        Math.floor(j / 3) * 418,
+        412,
+        406,
+        "#" + tone,
+      ]);
+    });
   const portraits = [];
   function spirit(c, id, x, y, d) {
     if (!portraits[id]) {
@@ -126,7 +144,7 @@
       g.shadowBlur = 14;
       // Static gilded surround. Three different silhouettes share the same atlas.
       g.save();
-      const tips = [0, 12, 8, 9][id];
+      const tips = [0, 12, 8, 9][id] || 8 + (id % 6);
       const rim = g.createLinearGradient(-220, -180, 220, 180);
       [color, "#fff7d5", color, "#ffda89", color].forEach((v, k) =>
         rim.addColorStop(k / 4, v),
@@ -161,20 +179,21 @@
       const height = (400 * sh) / sw;
       for (const blur of [32, 9]) {
         g.shadowBlur = blur;
-        g.drawImage(atlas, sx, sy, sw, sh, -200, -height / 2, 400, height);
+        g.drawImage(sheet(id), sx, sy, sw, sh, -200, -height / 2, 400, height);
       }
       portraits[id] = plate;
     }
     c.drawImage(portraits[id], x - d * 0.85, y - d * 0.85, d * 1.7, d * 1.7);
   }
   beastPreview = function (target, kind, id, animated) {
-    if (kind !== "mount" || !boxes[id])
-      return preview(target, kind, id, animated);
+    if (kind === "pet") id += 18;
+    if (!boxes[id]) return preview(target, kind, id, animated);
     function show() {
       const c = target.getContext("2d");
       c.clearRect(0, 0, 320, 200);
       spirit(c, id, 160, 100, 178);
     }
+    const atlas = sheet(id);
     if (atlas.naturalWidth) show();
     else if (atlas.complete) preview(target, kind, id, false);
     else atlas.addEventListener("load", show, { once: true });
@@ -199,7 +218,7 @@
     const s = reduced ? 0 : t * 0.001,
       id = worn(p),
       [jade, gold] = palettes[id];
-    const paired = boxes[p.mount] && atlas.naturalWidth;
+    const paired = boxes[p.mount] && sheet(p.mount).naturalWidth;
     const span = desktop ? w - 380 : w;
     const compact = span < unit * 4.5;
     const x = center,
@@ -265,18 +284,13 @@
       if (side === -1) {
         const phase = (1 - cos(s * 1.1)) * 4;
         sprite(monk, Math.round(phase), 3, x, cy, r * 1.85);
-        if (p.pet)
-          creature(
-            ctx,
-            "pet",
-            p.pet,
-            paired ? x - r * 1.01 : x - r * (1.04 + 0.055 * sin(s)),
-            paired
-              ? cy + r * (0.56 + 0.06 * cos(s * 2))
-              : y + r * 0.12 * cos(s * 2),
-            r * 0.006,
-            s,
-          );
+        if (p.pet && boxes[p.pet + 18] && sheet(p.pet + 18).naturalWidth) {
+          ctx.save();
+          ctx.translate(x - r * 0.99, cy + r * (0.52 + 0.04 * cos(s * 2)));
+          ctx.scale(-1, 1);
+          spirit(ctx, 18 + p.pet, 0, 0, r * 0.86);
+          ctx.restore();
+        }
       }
     }
     for (let i = 0; i < 3; i++) {

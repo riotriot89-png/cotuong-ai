@@ -166,6 +166,34 @@ module.exports = async (req, res) => {
       u.until = now + 2592000000;
     }
     if (!u) return fail("Hãy đăng nhập", 401);
+    if (a === "chat" || a === "messages") {
+      const messages = (world.messages ??= []);
+      if (a === "chat") {
+        const text =
+          typeof val === "string"
+            ? val
+                .normalize("NFC")
+                .replace(/[\p{Cc}\p{Cf}\s]+/gu, " ")
+                .trim()
+            : "";
+        if (!text || text.length > 160)
+          return fail("Tin nhắn cần từ 1 đến 160 ký tự");
+        if (now - (u.lastChat || 0) < 4000)
+          return fail("Chờ 4 giây giữa hai tin nhắn", 429);
+        u.lastChat = now;
+        const hero = u.p;
+        messages.push({
+          at: now,
+          name: hero.name,
+          frame: hero.frame || 0,
+          realm: D.realms[hero.lv] + " · " + D.info(hero).stage,
+          text,
+        });
+        if (messages.length > 40) messages.splice(0, messages.length - 40);
+        await save();
+      }
+      return res.json({ messages });
+    }
     let result = {};
     if (!["state", "login", "register"].includes(a)) {
       try {
