@@ -1,8 +1,18 @@
-const { get, put, BlobPreconditionFailedError } = require("@vercel/blob"),
+const { get, head, put, BlobPreconditionFailedError } = require("@vercel/blob"),
   crypto = require("node:crypto"),
   derive = require("node:util").promisify(crypto.scrypt),
   D = require("../rules");
 const hash = (v) => crypto.createHash("sha256").update(v).digest("hex");
+// GET exposes an HTTP entity tag. Blob metadata supplies the storage token.
+function revision(tag) {
+  if (typeof tag !== "string") return "";
+  const value = tag
+    .trim()
+    .replace(/^W\//, "")
+    .replace(/^"([^"]+)"$/, "$1");
+  return value === "*" || value.includes('"') ? "" : value;
+}
+class RevisionChanged extends Error {}
 const file = "world-v1.json";
 // Serialize local mutations. Other instances still coordinate through ifMatch.
 let writes = Promise.resolve();
@@ -76,10 +86,14 @@ module.exports = async (req, res) => {
   )
     return fail("Hãy đăng nhập", 401);
   const start = Date.now();
-  let stage;
+  let stage, rejected, tagFormat;
   async function transact() {
     stage = "read";
-    const doc = await get(file, { access: "private", useCache: false });
+    const doc = await get(file, {
+      access: "private",
+      useCache: false,
+      headers: { "accept-encoding": "identity" },
+    });
     stage = "decode";
     const raw = doc ? await new Response(doc.stream).json() : [];
     const world = Array.isArray(raw)
@@ -90,7 +104,29 @@ module.exports = async (req, res) => {
     const { users, offers, audit } = world;
     stage = "apply";
     async function save() {
-      if (doc && !doc.blob?.etag) throw new Error("missing revision");
+      const httpTag = doc?.blob?.etag;
+      let match = revision(httpTag);
+      if (doc && !match) throw new Error("missing revision");
+      tagFormat = !doc
+        ? "initial"
+        : httpTag.startsWith("W/")
+          ? "weak"
+          : httpTag === match
+            ? "plain"
+            : "quoted";
+      if (doc && (httpTag !== match || rejected === match)) {
+        stage = "read";
+        const metadata = await head(file);
+        // Never attach a newer revision to an older body.
+        if (revision(metadata.etag) !== match) throw new RevisionChanged();
+        match = metadata.etag;
+        if (rejected === match) {
+          const bare = revision(match);
+          match = bare === match ? '"' + bare + '"' : bare;
+        }
+      }
+      rejected = match;
+      stage = "encode";
       const body = JSON.stringify(world);
       stage = "write";
       await put(file, body, {
@@ -98,7 +134,7 @@ module.exports = async (req, res) => {
         addRandomSuffix: false,
         contentType: "application/json",
         ...(doc
-          ? { allowOverwrite: true, ifMatch: doc.blob.etag }
+          ? { allowOverwrite: true, ifMatch: match }
           : { allowOverwrite: false }),
       });
       stage = "respond";
@@ -298,10 +334,11 @@ module.exports = async (req, res) => {
     } catch (e) {
       const kind = e?.constructor?.name || "Unknown";
       const conflict =
-        stage === "write" &&
-        ((BlobPreconditionFailedError &&
-          e instanceof BlobPreconditionFailedError) ||
-          kind === "BlobPreconditionFailedError");
+        e instanceof RevisionChanged ||
+        (stage === "write" &&
+          ((BlobPreconditionFailedError &&
+            e instanceof BlobPreconditionFailedError) ||
+            kind === "BlobPreconditionFailedError"));
       const status =
         Number(/Failed to fetch blob: (\d{3})/.exec(e.message)?.[1]) ||
         undefined;
@@ -339,7 +376,14 @@ module.exports = async (req, res) => {
       ].includes(a)
         ? a
         : "other";
-      console.error("world", { operation, stage, kind, status, attempt });
+      console.error("world", {
+        operation,
+        stage,
+        kind,
+        status,
+        attempt,
+        tagFormat,
+      });
       if (conflict)
         return fail(
           "Có lượt lưu khác cùng lúc. Thao tác này chưa được lưu, hãy thử lại.",

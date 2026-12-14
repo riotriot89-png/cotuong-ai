@@ -29,7 +29,9 @@ for (let k = 0; k < 10; k++)
 assert.equal(p.log.length, 3);
 assert.throws(() => D.act(p, "pk", q.name, Date.UTC(2026, 1, 1, 2), [p, q]));
 const { BlobPreconditionFailedError } = require("@vercel/blob");
-let uncertain = false,
+let staleMetadata = false,
+  quotedRead = false,
+  uncertain = false,
   conflicts = 0,
   readsFailed = 0,
   writes = 0;
@@ -38,12 +40,24 @@ let data,
 require.cache[require.resolve("@vercel/blob")] = {
   exports: {
     BlobPreconditionFailedError,
+    head: async () => {
+      if (staleMetadata) {
+        staleMetadata = false;
+        return { etag: String(version + 1) };
+      }
+      return { etag: String(version) };
+    },
     get: async () => {
       if (readsFailed > 0) {
         readsFailed--;
         throw new Error("temporary read failure");
       }
-      return data ? { stream: data, blob: { etag: String(version) } } : null;
+      return data
+        ? {
+            stream: data,
+            blob: { etag: quotedRead ? `W/"${version}"` : String(version) },
+          }
+        : null;
     },
     put: async (_, value, options) => {
       writes++;
@@ -208,12 +222,21 @@ async function call(body, cookie = "", adminKey = "") {
     (await call({ a: "order", val: 0, quote: 140 }, two.cookie)).value.p.g,
     460,
   );
+  // One player, no competing write. HTTP and storage encode the same revision differently.
+  quotedRead = true;
+  const beforeConsume = writes;
   assert.equal(
     (await call({ a: "consume", val: 0 }, two.cookie)).value.p.xp,
     60,
   );
+  quotedRead = false;
+  assert.equal(writes - beforeConsume, 1);
   assert.equal((await call({ a: "consume", val: 0 }, two.cookie)).code, 400);
-  await call({ a: "daily" }, two.cookie);
+  quotedRead = staleMetadata = true;
+  const dailyStart = writes;
+  assert.ok((await call({ a: "daily" }, two.cookie)).value.p);
+  assert.equal(writes - dailyStart, 1, "discard stale body before put");
+  quotedRead = false;
   assert((await call({ a: "mission", val: 0 }, two.cookie)).value.result.msg);
   assert.equal((await call({ a: "mission", val: 0 }, two.cookie)).code, 400);
   const appearance = await call({ a: "state" }, two.cookie);
