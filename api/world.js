@@ -1,4 +1,4 @@
-const { get, put } = require("@vercel/blob"),
+const { get, put, BlobPreconditionFailedError } = require("@vercel/blob"),
   crypto = require("node:crypto"),
   derive = require("node:util").promisify(crypto.scrypt),
   D = require("../rules");
@@ -59,15 +59,31 @@ module.exports = async (req, res) => {
     )
       return fail("Vui lòng đăng nhập quản trị", 403);
   }
-  try {
+  if (
+    !admin &&
+    !["register", "login"].includes(a) &&
+    !req.headers.cookie?.includes("dao=")
+  )
+    return fail("Hãy đăng nhập", 401);
+  const start = Date.now();
+  let stage;
+  async function transact() {
+    stage = "read";
     const doc = await get(file, { access: "private", useCache: false });
+    stage = "decode";
     const raw = doc ? await new Response(doc.stream).json() : [];
     const world = Array.isArray(raw)
       ? { users: raw, offers: {}, audit: [] }
       : raw;
+    world.offers ??= {};
+    world.audit ??= [];
     const { users, offers, audit } = world;
+    stage = "apply";
     async function save() {
-      await put(file, JSON.stringify(world), {
+      if (doc && !doc.blob?.etag) throw new Error("missing revision");
+      const body = JSON.stringify(world);
+      stage = "write";
+      await put(file, body, {
         access: "private",
         addRandomSuffix: false,
         contentType: "application/json",
@@ -75,6 +91,7 @@ module.exports = async (req, res) => {
           ? { allowOverwrite: true, ifMatch: doc.blob.etag }
           : { allowOverwrite: false }),
       });
+      stage = "respond";
     }
 
     const now = Date.now(),
@@ -255,8 +272,69 @@ module.exports = async (req, res) => {
       ),
       result,
     });
-  } catch (e) {
-    console.error(e.name);
-    return fail("Máy chủ đang bận, hãy thử lại.", 503);
+  }
+  // Only replay confirmed rejected writes. An ambiguous write could have committed.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await transact();
+    } catch (e) {
+      const kind = e?.constructor?.name || "Unknown";
+      const conflict =
+        stage === "write" &&
+        ((BlobPreconditionFailedError &&
+          e instanceof BlobPreconditionFailedError) ||
+          kind === "BlobPreconditionFailedError");
+      const status =
+        Number(/Failed to fetch blob: (\d{3})/.exec(e.message)?.[1]) ||
+        undefined;
+      const limited = kind === "BlobServiceRateLimited" || status === 429;
+      const temporaryRead =
+        stage === "read" && !limited && (!status || status >= 500);
+      if (
+        (conflict || temporaryRead) &&
+        attempt < (conflict ? 3 : 2) &&
+        Date.now() - start < 6500
+      ) {
+        await new Promise((resolve) =>
+          setTimeout(resolve, 70 * 2 ** attempt + Math.random() * 100),
+        );
+        continue;
+      }
+      const operation = [
+        "admin",
+        "register",
+        "login",
+        "state",
+        "chat",
+        "messages",
+        "order",
+        "consume",
+        "claim",
+        "daily",
+        "trial",
+        "mission",
+        "buy",
+        "pk",
+      ].includes(a)
+        ? a
+        : "other";
+      console.error("world", { operation, stage, kind, status, attempt });
+      if (conflict)
+        return fail(
+          "Dữ liệu vừa thay đổi. Chưa lưu thao tác, hãy thử lại.",
+          409,
+        );
+      if (limited)
+        return fail(
+          "Kho dữ liệu đang giới hạn lượt truy cập. Hãy chờ một phút.",
+          429,
+        );
+      if (stage === "write")
+        return fail(
+          "Chưa xác nhận được lần lưu. Hãy tải lại để kiểm tra trước khi thử lại.",
+          503,
+        );
+      return fail("Chưa tải được dữ liệu game. Vui lòng thử lại sau.", 503);
+    }
   }
 };

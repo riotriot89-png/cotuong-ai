@@ -28,16 +28,38 @@ for (let k = 0; k < 10; k++)
   D.act(p, "pk", q.name, Date.UTC(2026, 1, 1, 1) + k * 31000, [p, q]);
 assert.equal(p.log.length, 3);
 assert.throws(() => D.act(p, "pk", q.name, Date.UTC(2026, 1, 1, 2), [p, q]));
+const { BlobPreconditionFailedError } = require("@vercel/blob");
+let uncertain = false,
+  conflicts = 0,
+  readsFailed = 0,
+  writes = 0;
 let data,
   version = 0;
 require.cache[require.resolve("@vercel/blob")] = {
   exports: {
-    get: async () =>
-      data ? { stream: data, blob: { etag: String(version) } } : null,
+    BlobPreconditionFailedError,
+    get: async () => {
+      if (readsFailed > 0) {
+        readsFailed--;
+        throw new Error("temporary read failure");
+      }
+      return data ? { stream: data, blob: { etag: String(version) } } : null;
+    },
     put: async (_, value, options) => {
-      if (version) assert.equal(options.ifMatch, String(version));
+      writes++;
+      if (conflicts > 0) {
+        conflicts--;
+        const current = JSON.parse(data);
+        current.users[0].p.g += 11;
+        data = JSON.stringify(current);
+        version++;
+        throw new BlobPreconditionFailedError();
+      }
+      if (version && options.ifMatch !== String(version))
+        throw new BlobPreconditionFailedError();
       data = value;
       version++;
+      if (uncertain) throw new Error("lost response");
     },
   },
 };
@@ -78,6 +100,40 @@ async function call(body, cookie = "", adminKey = "") {
   };
   let one = await call(reg),
     two = await call({ ...reg, name: "Tiểu Vân" });
+  conflicts = 1;
+  const before = writes;
+  const retry = await call({ a: "daily" }, one.cookie);
+  assert.equal(retry.value.p?.g, 141, "concurrent grant plus one daily reward");
+  assert.equal(writes - before, 2);
+  assert.equal((await call({ a: "daily" }, one.cookie)).code, 400);
+  readsFailed = 1;
+  assert.equal((await call({ a: "state" }, one.cookie)).value.p.g, 141);
+  const both = await Promise.all([
+    call({ a: "mission", val: 0 }, one.cookie),
+    call({ ...reg, name: "Đạo Nhân" }),
+  ]);
+  assert.equal(both[0].value.p.g, 151);
+  assert.equal(both[1].value.all.length, 3);
+  assert.equal((await call({ a: "state" }, one.cookie)).value.p.g, 151);
+  const callsBefore = writes;
+  uncertain = true;
+  const report = console.error;
+  try {
+    console.error = () => {};
+    assert.equal(
+      (await call({ a: "chat", val: "Thử lưu" }, both[1].cookie)).code,
+      503,
+    );
+  } finally {
+    uncertain = false;
+    console.error = report;
+  }
+  assert.equal(writes, callsBefore + 1);
+  assert.equal(
+    (await call({ a: "messages" }, one.cookie)).value.messages.length,
+    1,
+  );
+  console.log("Concurrent saves and read recovery passed");
   assert.equal(two.value.all.length, 2);
   assert.equal((await call({ a: "state" })).code, 401);
   assert.equal(
@@ -87,10 +143,10 @@ async function call(body, cookie = "", adminKey = "") {
   assert.equal((await call({ a: "messages" })).code, 401);
   await call({ a: "chat", val: "Chào đạo hữu", name: "Khác" }, one.cookie);
   const feed = (await call({ a: "messages" }, two.cookie)).value.messages;
-  assert.equal(feed[0].name, reg.name);
-  assert.equal(feed[0].frame, 0);
-  assert.equal(feed[0].realm, "Phàm Nhân · Sơ kỳ");
-  assert.equal(feed[0].text, "Chào đạo hữu");
+  assert.equal(feed.at(-1).name, reg.name);
+  assert.equal(feed.at(-1).frame, 0);
+  assert.equal(feed.at(-1).realm, "Phàm Nhân · Sơ kỳ");
+  assert.equal(feed.at(-1).text, "Chào đạo hữu");
   assert.equal((await call({ a: "chat", val: "Lại" }, one.cookie)).code, 429);
   let duel = await call({ a: "pk", val: "Tiểu Vân" }, one.cookie);
   assert(duel.value.result.replay.turns.length > 0);
@@ -117,7 +173,7 @@ async function call(body, cookie = "", adminKey = "") {
   assert.equal((await call({ ...login, name: "guest" })).code, 403);
   const key = (await call(login)).value.access;
   let dash = (await call(admin, "", key)).value;
-  assert.equal(dash.players.length, 2);
+  assert.equal(dash.players.length, 3);
   assert(!JSON.stringify(dash).includes("salt"));
   let grant = {
     a: "admin",
