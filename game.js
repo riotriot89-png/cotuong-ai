@@ -27,6 +27,7 @@ function panelView(title, html) {
   $("bodyView").innerHTML = html;
   $("error").textContent = "";
   if (!$("panel").open) $("panel").showModal();
+  syncRims();
 }
 function row(a, b) {
   return '<div class="row"><span>' + a + "</span><b>" + b + "</b></div>";
@@ -47,6 +48,8 @@ function render() {
   const s = D.info(p),
     max = p.lv === D.realms.length - 1;
   $("account").textContent = online ? "Tài khoản" : "Đăng nhập";
+  $("portrait").innerHTML = rimCanvas(p.frame || 0);
+  syncRims();
   $("portrait").className = "avatar trim" + (p.frame || 0);
   $("nameTag").textContent = p.name;
   $("rank").textContent = D.realms[p.lv];
@@ -297,7 +300,7 @@ function missions() {
 }
 const worn = (q) => q.aura ?? (q.goldAura ? 1 : 0);
 function portrait(id = 0) {
-  return '<i class="avatar trim' + id + '"></i>';
+  return '<i class="avatar trim' + id + '">' + rimCanvas(id) + "</i>";
 }
 let shelf = 0;
 function product(i) {
@@ -420,7 +423,7 @@ function showPreview(id) {
       c.translate(180, 125);
       const z = reduced ? 0 : t * 0.00028;
       c.globalCompositeOperation = "lighter";
-      drawEmblem(c, id, z, 116);
+      drawEmblem(c, id, z, 96);
       c.restore();
       if (monk.naturalWidth)
         c.drawImage(
@@ -843,8 +846,284 @@ function emblem(id) {
   designs.set(id, layers);
   return layers;
 }
+// Shared motifs for the orbit, avatar rim and inventory previews.
+function motif(c, kind, t, s, color) {
+  c.save();
+  c.scale(s, s);
+  c.lineJoin = "round";
+  c.lineCap = "round";
+  c.fillStyle = color;
+  c.strokeStyle = color;
+  c.lineWidth = 0.12;
+  if (kind === 3 || kind === 5) {
+    const flap = 0.22 + 0.78 * (0.5 + 0.5 * Math.sin(t * 4));
+    for (let d of [-1, 1]) {
+      c.save();
+      c.scale(d, 1);
+      for (let j = 0; j < 5; j++) {
+        c.save();
+        c.rotate(j * 0.22 - flap * 0.76);
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.quadraticCurveTo(0.45, -0.42, 1.2 - j * 0.13, -0.39);
+        c.quadraticCurveTo(0.64, 0.06, 0, 0);
+        c.fillStyle = j % 2 ? color : kind === 3 ? "#fff397" : "#fff";
+        c.fill();
+        c.restore();
+      }
+      c.restore();
+    }
+  } else if (kind === 0 || kind === 4) {
+    c.beginPath();
+    c.moveTo(0, 1);
+    if (kind === 0) {
+      c.quadraticCurveTo(-0.66, -0.28, 0.34, -1);
+      c.quadraticCurveTo(0.6, 0.05, 0, 1);
+    } else {
+      c.bezierCurveTo(-1.2, -0.1, -0.51, -1.6, 0, -0.62);
+      c.bezierCurveTo(0.47, -1.6, 1.2, -0.1, 0, 1);
+    }
+    c.fill();
+    c.strokeStyle = "#ffffe2";
+    c.lineWidth = 0.075;
+    c.beginPath();
+    c.moveTo(0, 1);
+    c.lineTo(0, -0.5);
+    c.stroke();
+  } else if (kind === 2) {
+    c.beginPath();
+    for (let i = 0; i < 6; i++) {
+      c.rotate(tau / 6);
+      c.moveTo(0, 0);
+      c.lineTo(0, -1);
+      c.moveTo(-0.26, -0.76);
+      c.lineTo(0, -0.55);
+      c.lineTo(0.26, -0.76);
+    }
+    c.stroke();
+  } else if (kind === 1 || kind === 7) {
+    for (let j = 12; j >= 0; j--) {
+      c.fillStyle = j % 2 ? color : "#fff1b3";
+      c.beginPath();
+      c.arc(
+        -j * 0.2,
+        0.18 * Math.sin(t * 6 - j * 0.58),
+        0.22 - j * 0.014,
+        0,
+        tau,
+      );
+      c.fill();
+    }
+    c.beginPath();
+    c.moveTo(0.56, 0);
+    c.lineTo(-0.4, -0.52);
+    c.lineTo(-0.17, 0);
+    c.lineTo(-0.4, 0.52);
+    c.closePath();
+    c.fill();
+  } else {
+    c.beginPath();
+    for (let k = 0; k < 8; k++) {
+      let a = (k * tau) / 8,
+        d = k % 2 ? 0.2 : 1;
+      c.lineTo(Math.cos(a) * d, Math.sin(a) * d);
+    }
+    c.fill();
+  }
+  c.restore();
+}
+const trimColors = [
+  "#bdfa7a",
+  "#36ffce",
+  "#b6f3ff",
+  "#ff762e",
+  "#ff9ec5",
+  "#c2ecff",
+  "#ff3556",
+  "#ffcb50",
+  "#c998ff",
+];
+function animateRim(node, t) {
+  const c = node.getContext("2d"),
+    id = +node.dataset.trim,
+    color = trimColors[id];
+  c.setTransform(1, 0, 0, 1, 80, 80);
+  c.clearRect(-80, -80, 160, 160);
+  c.save();
+  c.rotate(t * (id % 2 ? -0.87 : 0.91));
+  c.lineCap = "round";
+  for (let i = 0; i < 2; i++) {
+    c.rotate(Math.PI);
+    c.beginPath();
+    c.arc(0, 0, 51, -1.2, 0);
+    c.strokeStyle = color + "66";
+    c.lineWidth = 4;
+    c.stroke();
+    c.beginPath();
+    c.arc(0, 0, 51, -0.56, 0);
+    c.strokeStyle = "#fff7bc";
+    c.lineWidth = 1.8;
+    c.stroke();
+    c.drawImage(id % 3 === 0 ? amber : ice, 36, -15, 30, 30);
+    c.save();
+    c.translate(51, 0);
+    c.rotate(t * 2);
+    motif(c, 8, t, 6 + 2 * Math.sin(t * 4), "#fffde0");
+    c.restore();
+  }
+  c.restore();
+  if (id === 3 || id === 5) {
+    c.save();
+    c.translate(0, id === 3 ? -50 : 50);
+    motif(c, id, t, 29, color);
+    c.restore();
+  }
+  for (let i = 0; i < 6; i++) {
+    let u = (t * 0.36 + i * 0.617) % 1,
+      a = i * 2.4 + t * 0.43;
+    c.save();
+    if ([0, 2, 4].includes(id)) {
+      c.translate(
+        (i % 2 ? 1 : -1) * (46 + 11 * Math.sin(u * 5 + i)),
+        u * 130 - 65,
+      );
+      c.rotate(a + u * 3);
+    } else {
+      c.rotate(a);
+      c.translate(57 + 7 * Math.sin(t * 2 + i), 0);
+      c.rotate(Math.PI / 2);
+    }
+    c.globalAlpha = 0.92 * Math.sin(Math.PI * u);
+    motif(
+      c,
+      id === 3 || id === 5 ? 8 : id,
+      t,
+      id === 1 || id === 7 ? 12 : 7,
+      color,
+    );
+    c.restore();
+  }
+  if (id === 6 || id === 8) {
+    c.strokeStyle = color;
+    c.lineWidth = 1.6;
+    c.beginPath();
+    for (let i = 0; i <= 84; i++) {
+      let a = (i * tau) / 84,
+        d = 57 + Math.sin(8 * a + t * 5) * 3 + Math.sin(a * 29 - t * 9) * 4;
+      c.lineTo(d * Math.cos(a), d * Math.sin(a));
+    }
+    c.stroke();
+  }
+}
+// Only visible portraits are drawn, at most 24 frames a second.
+const activeRims = new Set();
+let rimObserver;
+function rimCanvas(id) {
+  return (
+    '<canvas aria-hidden="true" class="rim" width="160" height="160" data-trim="' +
+    id +
+    '"></canvas>'
+  );
+}
+function syncRims() {
+  if (!document.querySelectorAll) return;
+  if (!rimObserver)
+    rimObserver = new IntersectionObserver((items) => {
+      for (const item of items)
+        if (item.isIntersecting) activeRims.add(item.target);
+        else activeRims.delete(item.target);
+    });
+  rimObserver.disconnect();
+  activeRims.clear();
+  document.querySelectorAll(".rim").forEach((n) => rimObserver.observe(n));
+}
+let rimTime = -100;
+function rimLoop(t) {
+  if (t - rimTime < 42) return;
+  rimTime = t;
+  for (const n of activeRims)
+    if (n.isConnected && !movie && (!$("panel").open || n.closest("dialog")))
+      animateRim(n, reduced ? 1 : t * 0.001);
+}
+function celestial(c, id, z, r) {
+  const [color, trim] = palettes[id],
+    kind = [0, 7, 0, 2, 3, 4, 8, 6, 1, 8][id];
+  c.save();
+  c.scale(r, r);
+  c.lineCap = "round";
+  // Curved luminous streamers travel between the orbiting bodies.
+  for (let j = 0; j < 3; j++) {
+    c.save();
+    c.rotate(z * (1 + j * 0.66) + (j * tau) / 3);
+    const d = 0.94 + 0.055 * Math.sin(z * 3 + j);
+    c.beginPath();
+    for (let k = 0; k <= 32; k++) {
+      let a = k * 0.052,
+        rad = d + Math.sin(4 * a - z * 4) * 0.044;
+      c.lineTo(rad * Math.cos(a), rad * Math.sin(a));
+    }
+    c.strokeStyle = color;
+    c.globalAlpha = 0.19;
+    c.lineWidth = 0.035;
+    c.stroke();
+    c.strokeStyle = trim;
+    c.globalAlpha = 0.85;
+    c.lineWidth = 0.005;
+    c.stroke();
+    c.globalAlpha = 1;
+    c.drawImage(hues[id], d - 0.19, -0.19, 0.38, 0.38);
+    c.translate(d, 0);
+    c.rotate(z * 4);
+    motif(c, 8, z, 0.093, "#fff8d7");
+    c.restore();
+  }
+  // The transient wave scales out and vanishes without obscuring the face.
+  const pulse = (z * 0.93) % 1;
+  c.globalAlpha = 0.42 * Math.sin(pulse * Math.PI);
+  ring(c, 0.84 + pulse * 0.39, trim, 0.004);
+  c.globalAlpha = 1;
+  const count = quality < 0.9 ? 7 : 14;
+  for (let j = 0; j < count; j++) {
+    let phase = (j * 0.618 + z * 0.83) % 1,
+      a = (j * tau) / count - z * (0.55 + id * 0.033);
+    c.save();
+    c.rotate(a);
+    c.translate(0.96 + phase * 0.29, 0);
+    c.rotate(Math.PI / 2 + Math.sin(z * 3 + j) * 0.48);
+    c.globalAlpha = Math.sin(phase * Math.PI);
+    motif(
+      c,
+      kind,
+      z * 2 + j,
+      0.045 + 0.024 * Math.sin(j * 5 + z * 4),
+      j % 3 ? color : trim,
+    );
+    c.restore();
+  }
+  if (id === 7 || id === 6 || id === 9) {
+    c.beginPath();
+    for (let j = 0; j <= 96; j++) {
+      let a = (tau * j) / 96 + z,
+        d =
+          1 +
+          0.09 * Math.sin(a * 9 + z * 4) +
+          0.035 * Math.cos(j * 33 + z * 21);
+      c.lineTo(d * Math.cos(a), d * Math.sin(a));
+    }
+    c.globalAlpha = 0.68;
+    traceRing(c, color);
+  }
+  c.restore();
+}
+function traceRing(c, color) {
+  c.strokeStyle = color;
+  c.lineWidth = 0.008;
+  c.stroke();
+}
+
 function drawEmblem(c, id, z, r) {
   const layers = emblem(id);
+  if (r > 75) celestial(c, id, z, r);
   for (let j = 0; j < 3; j++) {
     c.save();
     c.rotate(z * [0.65, -1, 1.65][j]);
@@ -1069,18 +1348,23 @@ function duel(m, w, h) {
   if ($("detail").textContent !== text) $("detail").textContent = text;
 }
 function meditate(t, w, h) {
+  const desktop = !movie && w > 900 && h > 590;
   const wide = !movie && h <= 545 && w > h,
     x = wide ? w * 0.26 : w / 2,
     y = movie
       ? h * (h < 600 ? 0.44 : 0.47)
       : wide
         ? h * 0.48
-        : Math.min(h * 0.395, (h - (h <= 710 ? 225 : 285)) / 2 + 36),
-    r = Math.min(
-      h * (wide ? 0.29 : movie && h < 600 ? 0.16 : 0.198),
-      w * (wide ? 0.17 : 0.34),
-      movie || wide ? 999 : (h - (h <= 710 ? 305 : 350)) * 0.43,
-    ),
+        : desktop
+          ? (h - 148) * 0.52 + 10
+          : Math.min(h * 0.395, (h - (h <= 710 ? 225 : 285)) / 2 + 36),
+    r = desktop
+      ? Math.min((h - 160) * 0.235, w * 0.177)
+      : Math.min(
+          h * (wide ? 0.29 : movie && h < 600 ? 0.16 : 0.198),
+          w * (wide ? 0.17 : 0.34),
+          movie || wide ? 999 : (h - (h <= 710 ? 305 : 350)) * 0.43,
+        ),
     time = movie ? movie.t : t,
     ok = movie?.result.trial,
     state = movie ? stormScene(time, w, h, x, y, r) : null,
@@ -1093,7 +1377,7 @@ function meditate(t, w, h) {
   if (shock && !reduced)
     ctx.translate(Math.sin(time) * shock * 5, Math.cos(time * 2) * shock * 4);
   ctx.globalCompositeOperation = "source-over";
-  glow(darkInk, x, y, r * 1.85, 1);
+  glow(darkInk, x, y, r * 1.7, 0.48);
   ctx.globalCompositeOperation = "lighter";
   const id = worn(p);
   const light = end ? (ok ? amber : rose) : hues[id];
@@ -1187,6 +1471,7 @@ let last = 0,
   quality = 1;
 function frame(t) {
   requestAnimationFrame(frame);
+  rimLoop(t);
   if (t - last < (quality < 0.9 ? 31 : 15)) return;
   if (!movie && $("panel").open) return;
   const dt = t - last;
@@ -1223,3 +1508,9 @@ render();
 setInterval(tick, 1000);
 requestAnimationFrame(frame);
 send("state");
+function zenMode() {
+  const hidden = $("scene").classList.toggle("zen");
+  const label = hidden ? "Hiện giao diện" : "Ẩn giao diện";
+  $("zen").title = label;
+  $("zen").setAttribute("aria-label", label);
+}
