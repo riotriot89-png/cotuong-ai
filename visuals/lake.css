@@ -456,8 +456,8 @@
   width: 94px;
   height: 94px;
   max-width: 100%;
-  background-image: url(selves.webp);
-  background-size: 405% 405%;
+  background-image: url(masters.webp);
+  background-size: 418% 418%;
   margin: auto;
   filter: drop-shadow(0 0 6px #56b0c463);
 }
@@ -472,92 +472,92 @@
   background: radial-gradient(ellipse at center, #23546c, #071927 85%);
 }
 .look1 {
-  background-position: 0.207% 0.207%;
+  background-position: 0.7338% 0.5241%;
 }
 .avatar.face1 {
-  background: #102c42 url(selves.webp) 8.333% 0.417%/1000% 1000% no-repeat;
+  background: #102c42 url(masters.webp) 10.9266% 0.8741%/1140% 1140% no-repeat;
 }
 .look2 {
-  background-position: 33.402% 0.207%;
+  background-position: 33.5430% 0.5241%;
 }
 .avatar.face2 {
-  background: #102c42 url(selves.webp) 36.111% 0.417%/1000% 1000% no-repeat;
+  background: #102c42 url(masters.webp) 37.7622% 2.0979%/1140% 1140% no-repeat;
 }
 .look3 {
-  background-position: 66.598% 0.207%;
+  background-position: 66.3522% 0.5241%;
 }
 .avatar.face3 {
-  background: #102c42 url(selves.webp) 63.889% 0.417%/1000% 1000% no-repeat;
+  background: #102c42 url(masters.webp) 64.6853% 1.2238%/1140% 1140% no-repeat;
 }
 .look4 {
-  background-position: 99.793% 0.207%;
+  background-position: 99.3711% 0.5241%;
 }
 .avatar.face4 {
-  background: #102c42 url(selves.webp) 91.667% 0.417%/1000% 1000% no-repeat;
+  background: #102c42 url(masters.webp) 96.9406% 4.2832%/1140% 1140% no-repeat;
 }
 .look5 {
-  background-position: 0.207% 33.402%;
+  background-position: 0.7338% 33.3333%;
 }
 .avatar.face5 {
-  background: #102c42 url(selves.webp) 8.333% 28.194%/1000% 1000% no-repeat;
+  background: #102c42 url(masters.webp) 10.1399% 31.8182%/1140% 1140% no-repeat;
 }
 .look6 {
-  background-position: 33.402% 33.402%;
+  background-position: 33.5430% 33.3333%;
 }
 .avatar.face6 {
-  background: #102c42 url(selves.webp) 36.111% 28.194%/1000% 1000% no-repeat;
+  background: #102c42 url(masters.webp) 36.9755% 27.9720%/1140% 1140% no-repeat;
 }
 .look7 {
-  background-position: 66.598% 33.402%;
+  background-position: 66.3522% 33.3333%;
 }
 .avatar.face7 {
-  background: #102c42 url(selves.webp) 63.889% 28.194%/1000% 1000% no-repeat;
+  background: #102c42 url(masters.webp) 63.2867% 28.5839%/1140% 1140% no-repeat;
 }
 .look8 {
-  background-position: 99.793% 33.402%;
+  background-position: 99.3711% 33.3333%;
 }
 .avatar.face8 {
-  background: #102c42 url(selves.webp) 91.667% 28.194%/1000% 1000% no-repeat;
+  background: #102c42 url(masters.webp) 93.7937% 27.7098%/1140% 1140% no-repeat;
 }
 .look9 {
-  background-position: 0.207% 66.598%;
+  background-position: 0.7338% 65.9329%;
 }
 .avatar.face9 {
-  background: #102c42 url(selves.webp) 8.333% 55.972%/1000% 1000% no-repeat;
+  background: #102c42 url(masters.webp) 10.1399% 55.5944%/1140% 1140% no-repeat;
 }
 .look10 {
-  background-position: 33.402% 66.598%;
+  background-position: 33.5430% 65.9329%;
 }
 .avatar.face10 {
-  background: #102c42 url(selves.webp) 36.111% 55.972%/1000% 1000% no-repeat;
+  background: #102c42 url(masters.webp) 35.7517% 55.4196%/1140% 1140% no-repeat;
 }
 .look11 {
-  background-position: 66.598% 66.598%;
+  background-position: 66.3522% 65.9329%;
 }
 .avatar.face11 {
-  background: #102c42 url(selves.webp) 63.889% 55.972%/1000% 1000% no-repeat;
+  background: #102c42 url(masters.webp) 63.8986% 55.9441%/1140% 1140% no-repeat;
 }
 .look12 {
-  background-position: 99.793% 66.598%;
+  background-position: 99.3711% 65.9329%;
 }
 .avatar.face12 {
-  background: #102c42 url(selves.webp) 91.667% 55.972%/1000% 1000% no-repeat;
+  background: #102c42 url(masters.webp) 88.2867% 55.6818%/1140% 1140% no-repeat;
 }
 .look13 {
-  background-position: 0.207% 99.793%;
+  background-position: 0.7338% 98.8470%;
 }
 .avatar.face13 {
-  background: #102c42 url(selves.webp) 8.333% 83.75%/1000% 1000% no-repeat;
+  background: #102c42 url(masters.webp) 9.6154% 82.3427%/1140% 1140% no-repeat;
 }
 .look14 {
-  background-position: 33.402% 99.793%;
+  background-position: 33.5430% 98.8470%;
 }
 .avatar.face14 {
-  background: #102c42 url(selves.webp) 36.111% 83.75%/1000% 1000% no-repeat;
+  background: #102c42 url(masters.webp) 36.8881% 81.9930%/1140% 1140% no-repeat;
 }
 .look15 {
-  background-position: 66.598% 99.793%;
+  background-position: 66.3522% 98.8470%;
 }
 .avatar.face15 {
-  background: #102c42 url(selves.webp) 63.889% 83.75%/1000% 1000% no-repeat;
+  background: #102c42 url(masters.webp) 63.9860% 83.0420%/1140% 1140% no-repeat;
 }

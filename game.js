@@ -895,20 +895,13 @@ function imageFor(src) {
 const monk = imageFor("meditate"),
   fighter = imageFor("hero"),
   immortals = imageFor("visuals/selves");
+const masters = imageFor("visuals/masters");
+// Top left of each 300px portrait in the 1254px atlas, in skin ID order.
+const skinOrigins = [[7,5],[320,5],[633,5],[948,5],[7,318],[320,318],[633,318],[948,318],[7,629],[320,629],[633,629],[948,629],[7,943],[320,943],[633,943]];
 function drawSkin(c, id, x, y, d) {
-  if (!id || !immortals.naturalWidth) return false;
-  const cell = immortals.naturalWidth / 4;
-  c.drawImage(
-    immortals,
-    Math.round(((id - 1) % 4) * cell) + 2,
-    Math.round(Math.floor((id - 1) / 4) * cell) + 3,
-    Math.floor(cell) - 5,
-    Math.floor(cell) - 7,
-    x - d / 2,
-    y - d / 2,
-    d,
-    d,
-  );
+  const origin = skinOrigins[id - 1];
+  if (!origin || !masters.naturalWidth) return false;
+  c.drawImage(masters, origin[0], origin[1], 300, 300, x - d / 2, y - d / 2, d, d);
   return true;
 }
 function play(r, result) {
