@@ -182,7 +182,7 @@ async function send(a, val, extra = {}) {
       return;
     }
     if (a === "order" || a === "consume") {
-      market(3);
+      restoreShelf();
       $("error").textContent = result.msg;
       return;
     }
@@ -487,7 +487,13 @@ function portrait(id = 0, skin = 0) {
     "</i>"
   );
 }
-let shelf = 0;
+let shelf = 0,
+  bagFilter = 0,
+  shelfScroll = 0;
+function restoreShelf() {
+  market(shelf, bagFilter);
+  $("panel").scrollTop = shelfScroll;
+}
 function product(i) {
   const [name, desc, price, icon, kind, code] = D.goods[i];
   if (kind === "mount" || kind === "pet")
@@ -510,18 +516,19 @@ function product(i) {
 }
 function market(tab = 0, filter = 0) {
   shelf = tab;
+  bagFilter = filter;
   const bag = tab === 3,
     prices = online ? offers : {};
   const tabs = [
     "Vật phẩm",
     "Vòng sáng",
     "Khung",
-    "Túi đồ",
+    null,
     "Thú cưỡi",
     "Linh thú",
     "Nhân vật",
   ]
-    .map((t, k) => btn(t, "market(" + k + ")", k === tab))
+    .map((t, k) => (t ? btn(t, "market(" + k + ")", k === tab) : ""))
     .join("");
   const rows = D.goods
     .map(([name, desc, cost, icon, kind, code], i) => {
@@ -535,63 +542,44 @@ function market(tab = 0, filter = 0) {
       )
         return "";
       const active = group && (kind === "aura" ? worn(p) : p[kind]) === code;
-      const label = active
-        ? "Đang dùng"
-        : group && count
-          ? "Đã có"
-          : bag
-            ? "× " + count
-            : num(price) + " ♦";
-      return (
-        '<button class="ware" onclick="purchase(' +
-        i +
-        ')">' +
-        product(i) +
-        "<span>" +
-        name +
-        "<small>" +
-        desc +
-        (D.goods[i][6] ? " · " + D.realms[D.goods[i][6]] : "") +
-        "</small></span><b>" +
-        label +
-        " ›</b></button>"
-      );
+      const owned = group && count;
+      const label = bag
+        ? active
+          ? "Đang dùng"
+          : owned
+            ? "Trang bị"
+            : "× " + count
+        : owned
+          ? "Đã sở hữu"
+          : num(price) + " ♦";
+      return `<button class="ware ${bag && active ? "equipped" : ""}" onclick="purchase(${i})">
+        ${product(i)}<span>${name}${bag ? "" : "<small>" + desc + (D.goods[i][6] ? " · " + D.realms[D.goods[i][6]] : "") + "</small>"}</span>
+        <b>${label}</b></button>`;
     })
     .join("");
+  const ownedCount = D.goods.filter((_, i) => p.bag?.[i] > 0).length;
+  const controls = bag
+    ? row("Bộ sưu tập", ownedCount + " loại") + bagFilters(filter)
+    : row("Linh thạch", num(p.g) + " ♦") +
+      '<div class="shopTabs">' +
+      tabs +
+      "</div>";
   panelView(
-    bag ? "Túi đồ" : "Bảo các",
-    '<div class="walletLine">' +
-      (online ? "Vân Hải" : "Chơi khách") +
-      "<b>" +
-      num(p.g) +
-      ' ♦</b></div><div class="switch storeTabs">' +
-      (bag
-        ? btn("Cửa hàng", "market()") +
-          btn("Thú cưỡi", "market(4)") +
-          btn("Linh thú", "market(5)")
-        : tabs) +
-      "</div>" +
-      (bag ? bagFilters(filter) : "") +
-      ([4, 5].includes(tab)
-        ? "<p>Mỗi loại dùng một con. Mua một lần, đổi tự do trong Túi đồ. Khi đổi thú, game tự thu phần đã tích lũy.</p>"
-        : "") +
-      (rows
-        ? '<div class="' +
-          (bag || tab >= 4 ? "gallery" : "catalog") +
-          '">' +
-          rows +
-          "</div>"
-        : "<p>" +
-          (bag
-            ? "Chưa có vật phẩm trong mục này."
-            : "Chưa có món nào đang bán.") +
-          "</p>"),
+    bag ? "Túi đồ" : "Cửa hàng",
+    `<div class="${bag ? "satchel" : "emporium"}">${controls}
+    ${rows ? '<div class="gallery">' + rows + "</div>" : '<p class="emptyShelf">' + (bag ? "Chưa có vật phẩm trong mục này." : "Chưa có món nào đang bán.") + "</p>"}</div>`,
   );
   document
     .querySelectorAll?.(".ware .beast")
     ?.forEach((n) => beastPreview(n, n.dataset.kind, +n.dataset.id, false));
 }
-function purchase(i) {
+function purchase(i, fromTrial = false) {
+  if (fromTrial) {
+    shelf = 0;
+    bagFilter = 0;
+  }
+  shelfScroll = fromTrial ? 0 : $("panel").scrollTop;
+  const inBag = shelf === 3;
   const [name, desc, cost, icon, kind, code] = D.goods[i],
     price = (online ? offers[i] : null) ?? cost,
     count = p.bag?.[i] || 0;
@@ -601,16 +589,19 @@ function purchase(i) {
     kind === "aura"
       ? '<canvas id="showcase" width="360" height="250"></canvas>'
       : '<div class="bigProduct">' + product(i) + "</div>";
-  const use = count
-    ? btn(
-        permanent ? (active ? "Tháo" : "Trang bị") : "Dùng một",
-        "send('consume'," + i + ")",
-        true,
-      )
-    : "";
+  const use =
+    inBag && count
+      ? btn(
+          permanent ? (active ? "Tháo" : "Trang bị") : "Dùng một",
+          "send('consume'," + i + ")",
+          true,
+        )
+      : "";
   const buy =
-    !price || (permanent && count)
-      ? ""
+    inBag || !price || (permanent && count)
+      ? !inBag && permanent && count
+        ? "<p>Đã sở hữu · Trang bị trong Túi đồ</p>"
+        : ""
       : p.lv < D.goods[i][6]
         ? "<p>Mở ở " + D.realms[D.goods[i][6]] + "</p>"
         : price > p.g
@@ -633,11 +624,11 @@ function purchase(i) {
         : "") +
       (permanent ? " · Sở hữu vĩnh viễn" : " · Đang có " + count) +
       "</p>" +
-      row("Linh thạch", num(p.g) + " ♦") +
+      (inBag ? "" : row("Linh thạch", num(p.g) + " ♦")) +
       '<div class="checkout">' +
       use +
       buy +
-      btn("Trở lại", "market(" + shelf + ")") +
+      btn(inBag ? "Về túi đồ" : "Về cửa hàng", "restoreShelf()") +
       "</div>",
   );
   if (kind === "mount" || kind === "pet")
@@ -760,7 +751,7 @@ function prepare() {
       ? btn("Dùng Lôi Ấn", "send('consume',1)")
       : online && offers[1] === 0
         ? "Lôi Ấn tạm ẩn"
-        : btn("Xem Lôi Ấn", "purchase(1)");
+        : btn("Xem Lôi Ấn", "purchase(1,true)");
   const chance = Math.min(100, s.chance + 10);
   const actions = remaining()
     ? row(
@@ -897,11 +888,37 @@ const monk = imageFor("meditate"),
   immortals = imageFor("visuals/selves");
 const masters = imageFor("visuals/masters");
 // Top left of each 300px portrait in the 1254px atlas, in skin ID order.
-const skinOrigins = [[7,5],[320,5],[633,5],[948,5],[7,318],[320,318],[633,318],[948,318],[7,629],[320,629],[633,629],[948,629],[7,943],[320,943],[633,943]];
+const skinOrigins = [
+  [7, 5],
+  [320, 5],
+  [633, 5],
+  [948, 5],
+  [7, 318],
+  [320, 318],
+  [633, 318],
+  [948, 318],
+  [7, 629],
+  [320, 629],
+  [633, 629],
+  [948, 629],
+  [7, 943],
+  [320, 943],
+  [633, 943],
+];
 function drawSkin(c, id, x, y, d) {
   const origin = skinOrigins[id - 1];
   if (!origin || !masters.naturalWidth) return false;
-  c.drawImage(masters, origin[0], origin[1], 300, 300, x - d / 2, y - d / 2, d, d);
+  c.drawImage(
+    masters,
+    origin[0],
+    origin[1],
+    300,
+    300,
+    x - d / 2,
+    y - d / 2,
+    d,
+    d,
+  );
   return true;
 }
 function play(r, result) {

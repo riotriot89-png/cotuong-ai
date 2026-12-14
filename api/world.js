@@ -4,6 +4,16 @@ const { get, put, BlobPreconditionFailedError } = require("@vercel/blob"),
   D = require("../rules");
 const hash = (v) => crypto.createHash("sha256").update(v).digest("hex");
 const file = "world-v1.json";
+// Serialize local mutations. Other instances still coordinate through ifMatch.
+let writes = Promise.resolve();
+function enqueue(run) {
+  const task = writes.then(run);
+  writes = task.then(
+    () => {},
+    () => {},
+  );
+  return task;
+}
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (
@@ -276,7 +286,15 @@ module.exports = async (req, res) => {
   // Only replay confirmed rejected writes. An ambiguous write could have committed.
   for (let attempt = 0; ; attempt++) {
     try {
-      return await transact();
+      if (a === "state" || a === "messages") return await transact();
+      return await enqueue(() =>
+        Date.now() - start > 8000
+          ? fail(
+              "Đang có nhiều lượt lưu. Thao tác chưa được thực hiện, hãy thử lại.",
+              503,
+            )
+          : transact(),
+      );
     } catch (e) {
       const kind = e?.constructor?.name || "Unknown";
       const conflict =
@@ -292,11 +310,14 @@ module.exports = async (req, res) => {
         stage === "read" && !limited && (!status || status >= 500);
       if (
         (conflict || temporaryRead) &&
-        attempt < (conflict ? 3 : 2) &&
+        attempt < (conflict ? 6 : 2) &&
         Date.now() - start < 6500
       ) {
         await new Promise((resolve) =>
-          setTimeout(resolve, 70 * 2 ** attempt + Math.random() * 100),
+          setTimeout(
+            resolve,
+            Math.min(1200, 100 * 2 ** attempt) * (0.6 + Math.random()),
+          ),
         );
         continue;
       }
@@ -321,7 +342,7 @@ module.exports = async (req, res) => {
       console.error("world", { operation, stage, kind, status, attempt });
       if (conflict)
         return fail(
-          "Dữ liệu vừa thay đổi. Chưa lưu thao tác, hãy thử lại.",
+          "Có lượt lưu khác cùng lúc. Thao tác này chưa được lưu, hãy thử lại.",
           409,
         );
       if (limited)

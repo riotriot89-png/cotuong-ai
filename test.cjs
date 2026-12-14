@@ -108,10 +108,16 @@ async function call(body, cookie = "", adminKey = "") {
   assert.equal((await call({ a: "daily" }, one.cookie)).code, 400);
   readsFailed = 1;
   assert.equal((await call({ a: "state" }, one.cookie)).value.p.g, 141);
+  const beforeBoth = writes;
   const both = await Promise.all([
     call({ a: "mission", val: 0 }, one.cookie),
     call({ ...reg, name: "Đạo Nhân" }),
   ]);
+  assert.equal(
+    writes - beforeBoth,
+    2,
+    "parallel local actions each write once",
+  );
   assert.equal(both[0].value.p.g, 151);
   assert.equal(both[1].value.all.length, 3);
   assert.equal((await call({ a: "state" }, one.cookie)).value.p.g, 151);

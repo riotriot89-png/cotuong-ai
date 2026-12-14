@@ -478,7 +478,7 @@
   background: #102c42 url(masters.webp) 10.9266% 0.8741%/1140% 1140% no-repeat;
 }
 .look2 {
-  background-position: 33.5430% 0.5241%;
+  background-position: 33.543% 0.5241%;
 }
 .avatar.face2 {
   background: #102c42 url(masters.webp) 37.7622% 2.0979%/1140% 1140% no-repeat;
@@ -502,10 +502,10 @@
   background: #102c42 url(masters.webp) 10.1399% 31.8182%/1140% 1140% no-repeat;
 }
 .look6 {
-  background-position: 33.5430% 33.3333%;
+  background-position: 33.543% 33.3333%;
 }
 .avatar.face6 {
-  background: #102c42 url(masters.webp) 36.9755% 27.9720%/1140% 1140% no-repeat;
+  background: #102c42 url(masters.webp) 36.9755% 27.972%/1140% 1140% no-repeat;
 }
 .look7 {
   background-position: 66.3522% 33.3333%;
@@ -526,7 +526,7 @@
   background: #102c42 url(masters.webp) 10.1399% 55.5944%/1140% 1140% no-repeat;
 }
 .look10 {
-  background-position: 33.5430% 65.9329%;
+  background-position: 33.543% 65.9329%;
 }
 .avatar.face10 {
   background: #102c42 url(masters.webp) 35.7517% 55.4196%/1140% 1140% no-repeat;
@@ -544,20 +544,99 @@
   background: #102c42 url(masters.webp) 88.2867% 55.6818%/1140% 1140% no-repeat;
 }
 .look13 {
-  background-position: 0.7338% 98.8470%;
+  background-position: 0.7338% 98.847%;
 }
 .avatar.face13 {
   background: #102c42 url(masters.webp) 9.6154% 82.3427%/1140% 1140% no-repeat;
 }
 .look14 {
-  background-position: 33.5430% 98.8470%;
+  background-position: 33.543% 98.847%;
 }
 .avatar.face14 {
-  background: #102c42 url(masters.webp) 36.8881% 81.9930%/1140% 1140% no-repeat;
+  background: #102c42 url(masters.webp) 36.8881% 81.993%/1140% 1140% no-repeat;
 }
 .look15 {
-  background-position: 66.3522% 98.8470%;
+  background-position: 66.3522% 98.847%;
 }
 .avatar.face15 {
-  background: #102c42 url(masters.webp) 63.9860% 83.0420%/1140% 1140% no-repeat;
+  background: #102c42 url(masters.webp) 63.986% 83.042%/1140% 1140% no-repeat;
+}
+
+/* Shop and inventory */
+#panel .shopTabs,
+#panel .satchel .bagFilters {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin: 10px 0 14px;
+}
+#panel .satchel .bagFilters button:first-child {
+  grid-column: 1/-1;
+}
+#panel :is(.shopTabs, .bagFilters) button {
+  padding: 5px 1px;
+  font-size: 13px;
+  min-height: 36px;
+  border-radius: 9px;
+}
+#panel .satchel .bagFilters .gold {
+  background: linear-gradient(#b6ffe7, #55cebb);
+  border-color: #b9ffed;
+  color: #092e36;
+}
+#panel .satchel .gallery {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+#panel .satchel button.ware {
+  border-radius: 11px;
+  background: radial-gradient(at top, #215057, #081d29);
+  padding: 9px 2px;
+  border-color: #427069;
+}
+#panel .satchel .ware span {
+  font-size: 12px;
+  white-space: normal;
+  line-height: 1.25;
+}
+#panel .satchel .ware b {
+  margin-top: auto;
+  color: #9de2d5;
+  font-size: 11px;
+}
+#panel .satchel .ware.equipped {
+  border-color: #76ffe4;
+  box-shadow: inset 0 0 16px #29ffcf40;
+}
+#panel .satchel .skinCard {
+  width: min(18vw, 82px);
+  height: min(18vw, 82px);
+}
+#panel .satchel .beast {
+  width: 100%;
+  height: auto;
+}
+#panel .emporium button.ware {
+  border-radius: 15px;
+  border-color: #a78353;
+  background: radial-gradient(ellipse at top, #365267, #0a192c 78%);
+  padding: 14px 6px;
+  gap: 9px;
+}
+#panel .emporium .ware b {
+  margin-top: auto;
+  border-top: 1px solid #eabc6f4d;
+  padding-top: 7px;
+  width: 90%;
+  font-size: 14px;
+}
+#panel .emporium .ware small {
+  margin-top: 4px;
+  color: #bcd1de;
+}
+#panel .emptyShelf {
+  padding: 36px 8px;
+  text-align: center;
+  border: 1px dashed #679494;
+  border-radius: 12px;
 }
