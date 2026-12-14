@@ -1,526 +1,581 @@
-const names = ["Vạn Kiếm", "Lôi Kiếp", "Phá Thiên"],
-  icons = ["劍", "雷", "天"],
-  colors = ["#08b4ad", "#9051ee", "#ed771c"],
-  cd = [4, 7, 12],
-  buttons = names.map((n, i) => {
-    let el = document.createElement("button");
-    el.innerHTML = '<i style="--c:' + colors[i] + '">' + icons[i] + "</i>" + n;
-    el.onclick = () => hit(i);
-    document.querySelector("section").append(el);
-    return el;
-  });
-let s = JSON.parse(localStorage.nguyet2 || "null") || {
-    xp: 0,
-    lv: 1,
-    g: 120,
-    k: 0,
-    q: 0,
-    start: Date.now(),
-    auto: true,
-    life: 1200,
-  },
-  ready = [0, 0, 0],
-  effects = [],
-  timer;
-const max = () => 1200 + 100 * s.k,
-  price = () => s.lv * 60,
-  loot = () =>
-    Math.floor(Math.min(28800, (Date.now() - s.start) / 1000)) * (s.lv + 1),
-  goal = () => 3 * (s.q + 1);
-function msg(t) {
-  toast.textContent = t;
-  clearTimeout(timer);
-  timer = setTimeout(() => (toast.textContent = ""), 1800);
+const $ = (id) => document.getElementById(id),
+  num = (n) => n.toLocaleString("vi-VN"),
+  D = Dao;
+const esc = (s) =>
+  String(s).replace(/[&<>"']/g, (k) => "&#" + k.charCodeAt(0) + ";");
+const menu = [
+  ["Nhân vật", "profile(p)", "M4 21Q4 14 12 14T20 21 M12 3a4 4 0 1 0 .01 0"],
+  [
+    "Động phủ",
+    "shop()",
+    "M2 10L12 3L22 10H2M5 10V20H19V10M10 20V14H14V20M2 20H22",
+  ],
+  [
+    "Điểm danh",
+    "send('daily')",
+    "M3 6H21V21H3ZM7 3V8M17 3V8M3 10H21M8 15L11 18L16 13",
+  ],
+  ["Xếp hạng", "board()", "M2 20V10H8V20ZM8 20V4H16V20ZM16 20V13H22V20Z"],
+  [
+    "PK",
+    "arena()",
+    "M3 3L8 4L20 19L19 20L4 8ZM21 3L16 4L4 19L5 20L20 8ZM3 14L10 21M14 21L21 14",
+  ],
+  ["Chiến tích", "historyView()", "M4 4H20V19H4ZM8 8H16M8 12H16M8 16H13"],
+];
+menu.forEach(
+  ([name, click, d], i) =>
+    ($(i < 3 ? "left" : "right").innerHTML +=
+      '<button onclick="' +
+      click +
+      '"><svg viewBox="0 0 24 24"><path d="' +
+      d +
+      '"/></svg>' +
+      name +
+      "</button>"),
+);
+let guest =
+    JSON.parse(localStorage.daoGuest || "null") ||
+    D.fresh("Ẩn sĩ", 0, Date.now()),
+  p = guest,
+  all = [],
+  online = false,
+  pending = false,
+  offset = 0,
+  movie = null,
+  notice;
+localStorage.daoGuest = JSON.stringify(guest);
+const now = () => Date.now() + offset;
+function say(s) {
+  $("toast").textContent = s;
+  clearTimeout(notice);
+  notice = setTimeout(() => ($("toast").textContent = ""), 3000);
+}
+function panelView(title, html) {
+  $("heading").textContent = title;
+  $("bodyView").innerHTML = html;
+  $("error").textContent = "";
+  if (!$("panel").open) $("panel").showModal();
+}
+function row(a, b) {
+  return '<div class="row"><span>' + a + "</span><b>" + b + "</b></div>";
+}
+function btn(text, action, primary = false) {
+  return (
+    '<button class="' +
+    (primary ? "gold" : "") +
+    '" onclick="' +
+    action +
+    '">' +
+    text +
+    "</button>"
+  );
 }
 function render() {
-  localStorage.nguyet2 = JSON.stringify(s);
-  level.textContent = realm(s.lv);
-  qi.textContent = "Tu vi  " + Math.min(price(), s.xp) + " / " + price();
-  gold.textContent = "♦ " + s.g.toLocaleString("vi") + " Linh thạch";
-  auto.textContent = s.auto ? "◉ Tự đánh" : "○ Thủ công";
-  stage.textContent = "NGUYỆT VỰC  ·  ẢI " + (s.k + 1);
-  hp.max = max();
-  hp.value = s.life;
-  health.textContent = s.life + " / " + max();
-  task.textContent =
-    s.k >= goal() ? "Nhận thưởng ✦" : "Diệt Huyết Ma  " + (s.k % 3) + "/3  ›";
-  bank.textContent = "+" + loot() + " ♦";
-  cost.textContent =
-    s.xp >= price() ? "Sẵn sàng độ kiếp" : "Cần " + (price() - s.xp) + " tu vi";
+  let s = D.info(p),
+    rank = all.filter((q) => D.info(q).power > s.power).length + 1;
+  $("account").textContent = online
+    ? p.name + " · #" + rank
+    : "Khách · Đăng nhập";
+  $("rank").textContent = D.paths[p.path] + "  ·  " + D.realms[p.lv];
+  $("wallet").textContent = "♦ " + num(p.g) + " linh thạch";
+  $("power").innerHTML = "Lực chiến <b>" + num(s.power) + "</b>";
+  $("realm").textContent = "Tu vi   " + num(p.xp) + " / " + num(s.need);
+  $("fill").style.width = Math.min(100, (p.xp / s.need) * 100) + "%";
+  $("income").textContent =
+    "+" +
+    num(s.rate * 60) +
+    " linh thạch/phút   •   +" +
+    num(s.qi * 60) +
+    " tu vi/phút";
+  $("trial").textContent =
+    p.lv === 11 ? "Đã phi thăng" : p.xp >= s.need ? "✦ Độ kiếp ✦" : "Độ kiếp";
+  tick();
 }
-function show(t, f, ok) {
-  panel.innerHTML =
-    t +
-    '<br><button id=claim>Nhận thưởng</button> <button onclick="panel.close()">Đóng</button>';
-  claim.disabled = !ok;
-  claim.onclick = () => {
-    panel.close();
-    f();
+function tick() {
+  let b = D.bank(p, now());
+  $("claim").innerHTML =
+    "Thu hoạch<br><strong>+" +
+    num(b.g) +
+    " ♦</strong> · " +
+    num(b.xp) +
+    " tu vi";
+}
+async function send(a, val, extra = {}) {
+  if (pending || movie) return;
+  pending = true;
+  try {
+    let result = {};
+    if (online || ["register", "login", "state"].includes(a)) {
+      let res = await fetch("/api/world", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ a, val, ...extra }),
+        signal: AbortSignal.timeout(12000),
+      });
+      if (res.status === 401 || (a === "logout" && res.ok)) {
+        p = guest;
+        online = false;
+        all = [];
+        offset = 0;
+        $("panel").close();
+        render();
+        if (a !== "state" && a !== "logout") accountView();
+        return;
+      }
+      let data = await res.json();
+      if (!res.ok) throw Error(data.error);
+      p = data.p;
+      all = data.all;
+      online = true;
+      offset = data.now - Date.now();
+      result = data.result;
+    } else {
+      result = D.act(p, a, val, now(), []);
+      localStorage.daoGuest = JSON.stringify(p);
+    }
     render();
-  };
-  panel.showModal();
-}
-function quests() {
-  show(
-    "<h2>Trừ ma</h2>Đánh bại Huyết Ma " +
-      Math.min(3, s.k - s.q * 3) +
-      "/3<br>Thưởng 200 linh thạch và 20 tu vi",
-    () => {
-      s.q++;
-      s.xp += 20;
-      s.g += 200;
-      msg("+200 linh thạch");
-    },
-    s.k >= goal(),
-  );
-}
-function reward() {
-  let v = loot(),
-    xp = Math.floor(v / (s.lv + 1));
-  show(
-    "<h2>Tu luyện treo máy</h2>" +
-      (s.lv + 1) +
-      " linh thạch/giây · Tối đa 8 giờ<br>Đã tích lũy " +
-      v +
-      " linh thạch và " +
-      xp +
-      " tu vi",
-    () => {
-      s.xp += xp;
-      s.g += v;
-      s.start = Date.now();
-      msg("+" + v + " linh thạch");
-    },
-    v > 0,
-  );
-}
-function hit(i) {
-  if (storm) return;
-  let t = performance.now();
-  if (t < ready[i]) return;
-  ready[i] = t + cd[i] * 1000;
-  let d = [1, 2, 4][i] * (85 + s.lv * 25);
-  effects.push([i, t, d]);
-  swing = t;
-  style = i;
-  s.life -= d;
-  if (s.life <= 0) {
-    s.k++;
-    s.xp += 15;
-    s.life = max();
-    s.g += 60;
-    msg("Vượt ải " + s.k + "   ✦   +60 linh thạch");
-  }
-  render();
-}
-const realms = [
-  "Luyện Khí",
-  "Trúc Cơ",
-  "Kết Đan",
-  "Nguyên Anh",
-  "Hóa Thần",
-  "Anh Biến",
-  "Vấn Đỉnh",
-  "Toái Niết",
-  "Thiên Nhân",
-];
-const realm = (l) => realms[l - 1] || "Chân Tiên • Tầng " + (l - realms.length);
-let storm = null,
-  swing = -5000,
-  style = 0;
-const sprites = ["hero", "demon"].map((n) => {
-  let a = new Image();
-  a.src = n + ".webp";
-  return a;
-});
-function upgrade() {
-  if (s.xp < price()) {
-    msg("Cần thêm " + (price() - s.xp) + " tu vi • Nhận thưởng Treo máy");
-    return;
-  }
-  panel.innerHTML =
-    "<h2>Thiên kiếp • " +
-    realm(s.lv + 1) +
-    '</h2>Chặn ít nhất 2 trong 3 đạo thiên lôi.<br>Nhấn Hộ thể khi nút sáng xanh.<br>Thất bại vẫn giữ tu vi.<br><button onclick="begin(false)">Tự canh</button> <button onclick="begin(true)" ' +
-    (s.g < 150 ? "disabled" : "") +
-    '>Tự hộ thể · 150 ♦</button><br><button onclick="panel.close()">Để sau</button>';
-  panel.showModal();
-}
-function begin(bot) {
-  if (storm || s.xp < price() || (bot && s.g < 150)) return;
-  if (bot) s.g -= 150;
-  panel.close();
-  storm = { time: performance.now(), bot, count: 0, won: 0, armed: false };
-  trial.hidden = false;
-  document.querySelector("main").classList.add("storm");
-  effects = [];
-  render();
-}
-function guard() {
-  if (!storm || storm.bot) return;
-  let dt = performance.now() - storm.time;
-  if (dt >= 1200 && dt < 2300) storm.armed = true;
-}
-function judgment(t, x, y, r) {
-  let a = storm,
-    dt = t - a.time;
-  if (a.bot && dt >= 1200) a.armed = true;
-  wave.textContent =
-    "THIÊN KIẾP   " + (a.count + 1) + " / 3    •    Đã chặn " + a.won;
-  sign.textContent =
-    dt < 1200
-      ? "Lôi vân tụ đỉnh…"
-      : dt < 2300
-        ? "Thiên lôi sắp giáng!"
-        : a.armed
-          ? "Đã hóa giải!"
-          : "Trúng lôi kiếp!";
-  shield.className = dt >= 1200 && dt < 2300 ? "now" : "";
-  shield.textContent = a.armed
-    ? "✦ Kết giới đã dựng"
-    : dt < 1200
-      ? "Chờ tụ lực"
-      : dt < 2300
-        ? "HỘ THỂ NGAY"
-        : "Lôi giáng";
-  f.save();
-  f.translate(x, y);
-  f.shadowBlur = 22;
-  f.shadowColor = "#987aff";
-  if (a.armed) {
-    ring(f, r * 1.2, "#7affff", 5);
-    ring(f, r * 1.27, "#eeeaff", 1);
-  }
-  if (dt > 1200)
-    for (let k = -2; k <= 2; k++) {
-      let path = Array.from({ length: 24 }, (_, n) => [
-        (Math.random() - 0.5) * r * 0.35 + k * (24 - n) * r * 0.017,
-        -y + (n / 23) * (y - (dt < 2300 ? 1.4 * r : a.armed ? r : 0)),
-      ]);
-      line(f, path, "#7540fd", dt < 2300 ? 2 : 11);
-      line(f, path, "white", dt < 2300 ? 1 : 3);
+    if (a === "buy") {
+      shop();
+      $("error").textContent = result.msg;
+      return;
     }
-  f.restore();
-  if (dt >= 3000) {
-    a.won += Number(a.armed);
-    a.armed = false;
-    a.time = t;
-    if (++a.count === 3) {
-      if (a.won >= 2) {
-        s.g += loot();
-        s.start = Date.now();
-        s.xp = Math.max(0, s.xp - price());
-        s.lv++;
-        msg("Độ kiếp thành công • " + realm(s.lv));
-        effects.push([3, t, 0]);
-      } else msg("Độ kiếp thất bại • Có thể thử lại");
-      storm = null;
-      trial.hidden = true;
-      document.querySelector("main").classList.remove("storm");
-      render();
-    }
-  }
-}
-function actors(t, x, z, y, r, W, H) {
-  let phase = t - swing,
-    combo = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
-    idle = [0, 1, 2, 3, 2, 1][Math.floor(t / 155) % 6];
-  function pose(im, n, X, size, opacity = 1) {
-    let sheet = sprites[im];
-    if (!sheet.naturalWidth) return;
-    let b = sheet.naturalWidth / 4;
-    f.save();
-    f.globalAlpha = opacity;
-    f.imageSmoothingQuality = "low";
-    f.drawImage(
-      sheet,
-      Math.round((n % 4) * b),
-      Math.round(Math.floor(n / 4) * b),
-      Math.floor(b),
-      Math.floor(b),
-      X - size / 2,
-      y + r - size * 0.95,
-      size,
-      size,
-    );
-    f.restore();
-  }
-  let attack = phase < 900 && !storm,
-    step = attack ? combo[Math.floor(phase / 75)] : idle;
-  let dash = attack
-    ? Math.max(0, Math.sin(((phase - 140) / 760) * Math.PI)) *
-      (z - x) *
-      (style === 2 ? 0.63 : 0.19)
-    : 0;
-  let size = r * 2.25;
-  for (let p of storm ? [x] : [x, z]) {
-    f.save();
-    f.translate(p, y + r);
-    paint(f, p === x ? "floor1" : "floor2", r, (f) => {
-      f.scale(1, 0.16);
+    $("panel").close();
 
-      f.shadowBlur = 20;
-      f.shadowColor = p === x ? "cyan" : "red";
-      for (let k = 0; k < 3; k++)
-        ring(f, r * (1 + k * 0.12), p === x ? "#66fff3" : "#ff8766", 3);
-    });
-    f.restore();
+    if (result.replay) play(result.replay);
+    else if (a === "trial") play(null, result);
+    else if (result.msg) say(result.msg);
+  } catch (e) {
+    let msg =
+      e instanceof SyntaxError || e instanceof TypeError
+        ? "Chưa kết nối được máy chủ"
+        : e.message;
+    if ($("panel").open) $("error").textContent = msg;
+    else say(msg);
+  } finally {
+    pending = false;
   }
-  if (!storm) {
-    let b = t % 4300;
-    let dn =
-      phase > 370 && phase < 610
-        ? 12 + Math.floor((phase - 370) / 60)
-        : b < 960
-          ? combo[Math.floor(b / 80)]
-          : idle;
-    pose(
-      1,
-      dn,
-      z - Math.sin(Math.min(1, b / 960) * Math.PI) * r * 0.5,
-      r * 2.34,
+}
+function accountView() {
+  if (online)
+    return panelView(
+      "Tài khoản",
+      row("Đạo danh", esc(p.name)) +
+        row("Máy chủ", "Vân Hải") +
+        btn("Đăng xuất", "send('logout')"),
     );
-    if (b > 390 && b < 850) {
-      f.save();
-      f.translate(z, y);
-      f.shadowBlur = 24;
-      f.shadowColor = "red";
-      let q = (b - 390) / 460;
-      for (let i = -1; i <= 1; i++) {
-        f.beginPath();
-        f.arc(-r * 0.5, i * r * 0.17, r * q * 1.7, 2, 4.2);
-        f.lineWidth = 6 * (1 - q);
-        f.strokeStyle = "#ff7955";
-        f.stroke();
-      }
-      f.restore();
+  panelView(
+    "Vân Hải • Online",
+    `<form onsubmit="event.preventDefault();auth(event.submitter.value)"><label>Đạo danh<input required id="username" maxlength="18" minlength="2" autocomplete="username"></label><label>Mật khẩu<input required id="pass" type="password" minlength="8" maxlength="100" autocomplete="current-password"></label><label>Hệ khi tạo nhân vật<select id="path"><option>Kiếm Tu · Bạo kích</option><option>Thể Tu · Sinh lực</option><option>Pháp Tu · Xuyên giáp</option></select></label><button value="login">Đăng nhập</button> <button value="register" class="gold">Tạo tài khoản</button></form><p><small>Nhân vật online khởi đầu riêng. Bản khách lưu trên máy, không tham gia xếp hạng. Hãy dùng mật khẩu riêng cho game.</small></p>`,
+  );
+}
+function auth(a) {
+  send(a, null, {
+    name: $("username").value.trim().normalize("NFC"),
+    password: $("pass").value,
+    path: $("path").selectedIndex,
+  });
+}
+function profile(q) {
+  let s = D.info(q);
+  panelView(
+    q.name,
+    row(D.paths[q.path], D.realms[q.lv]) +
+      row("Lực chiến", num(s.power)) +
+      row("Công / Thủ", s.atk + " / " + s.def) +
+      row("Sinh lực", num(s.hp)) +
+      row("Bạo kích", Math.round(s.crit * 100) + "%") +
+      D.skills.map((x, i) => row(x, "Cấp " + q.gear[i])).join("") +
+      (q.name !== p.name
+        ? btn(
+            "Khiêu chiến",
+            "send('pk',all[" + all.indexOf(q) + "].name)",
+            true,
+          )
+        : ""),
+  );
+}
+function shop() {
+  let s = D.info(p);
+  panelView(
+    "Động phủ",
+    row("Linh thạch", num(p.g) + " ♦") +
+      D.skills
+        .map((x, i) =>
+          row(
+            x +
+              " · " +
+              p.gear[i] +
+              "<br><small>" +
+              [
+                "Tăng công kích",
+                "Tăng máu và thủ",
+                "+1 tu vi và 1 ♦ mỗi giây",
+                "+6% vượt kiếp",
+              ][i] +
+              "</small>",
+            p.gear[i] < 30
+              ? btn("↑ " + num(s.cost[i]) + " ♦", "send('buy'," + i + ")")
+              : "Tối đa",
+          ),
+        )
+        .join("") +
+      "<small>Nâng trận tự thu hoạch. Thu nhập tích lũy cả khi đóng game, tối đa 24 giờ.</small>",
+  );
+}
+function prepare() {
+  let s = D.info(p);
+  if (p.lv === 11) return say("Đã đạt Chân Tiên");
+  panelView(
+    "Thiên kiếp",
+    row(D.realms[p.lv] + " →", D.realms[p.lv + 1]) +
+      row("Tu vi", num(p.xp) + " / " + num(s.need)) +
+      row("Thành công", s.chance + "%") +
+      "<p><small>Ba đợt sét tự động. Thất bại mất 10% tu vi yêu cầu, tăng 10% cơ hội lần sau. Nâng Hộ lôi phù để tăng tỷ lệ.</small></p>" +
+      (p.xp < s.need
+        ? btn("Thu hoạch", "send('claim')")
+        : btn("Độ kiếp", "send('trial',false)", true) +
+          " " +
+          btn(
+            "Dùng đan • " +
+              num(s.need * 2) +
+              " ♦ (" +
+              Math.min(100, s.chance + 20) +
+              "%)",
+            "send('trial',true)",
+          )),
+  );
+}
+async function board(mode = 0, refresh = true) {
+  if (!online) return accountView();
+  if (refresh) {
+    if (pending) return;
+    await send("state");
+    if (!online) return;
+  }
+  const score = (q) => [D.info(q).power, q.score, q.lv, q.g][mode];
+  let list = all
+    .slice()
+    .sort((a, b) => score(b) - score(a) || (mode === 2 ? b.xp - a.xp : 0));
+  panelView(
+    "Thiên bảng",
+    '<select onchange="board(+this.value,false)">' +
+      ["Lực chiến", "Điểm PK", "Cảnh giới", "Linh thạch"]
+        .map(
+          (x, i) =>
+            '<option value="' +
+            i +
+            '" ' +
+            (mode === i ? "selected" : "") +
+            ">" +
+            x +
+            "</option>",
+        )
+        .join("") +
+      "</select><p><small>Hạng của bạn #" +
+      (1 + list.findIndex((q) => q.name === p.name)) +
+      " · " +
+      list.length +
+      " đạo hữu</small></p>" +
+      list
+        .map((q, i) =>
+          row(
+            "#" +
+              (i + 1) +
+              " " +
+              btn(esc(q.name), "profile(all[" + all.indexOf(q) + "])"),
+            mode === 2 ? D.realms[q.lv] : num(score(q)),
+          ),
+        )
+        .join(""),
+  );
+}
+function arena() {
+  panelView(
+    "Đấu trường",
+    row("Điểm PK", p.score) +
+      row("Trận thắng", p.wins) +
+      "<p>Chọn tên trong bảng xếp hạng để xem chỉ số và khiêu chiến, kể cả khi đối thủ đang offline.</p><p><small>10 lượt mỗi ngày · Nghỉ 30 giây giữa hai trận. Thắng nhận 80 ♦ và điểm PK, thua mất 10 điểm.</small></p>" +
+      btn(online ? "Tìm đối thủ" : "Đăng nhập PK", "board(1)", true) +
+      " " +
+      btn("Đấu tập", "practice()") +
+      "<p><small>Đấu tập với phân thân không tính điểm.</small></p>",
+  );
+}
+function practice() {
+  $("panel").close();
+  play(D.fight(p, { ...p, name: "Phân thân" }, Math.random));
+}
+function historyView() {
+  panelView(
+    "Ba trận gần nhất",
+    p.log.length
+      ? p.log
+          .map((r, i) =>
+            row(
+              esc(r.name) + " • " + (r.win ? "Thắng" : "Thua"),
+              btn("Xem lại", "play(p.log[" + i + "])"),
+            ),
+          )
+          .join("")
+      : "Chưa có trận PK xếp hạng.",
+  );
+}
+const ctx = $("art").getContext("2d"),
+  tau = 2 * Math.PI;
+function imageFor(src) {
+  let i = new Image();
+  i.src = src + ".webp";
+  return i;
+}
+const monk = imageFor("meditate"),
+  fighter = imageFor("hero");
+function play(r, result) {
+  $("panel").close();
+  movie = {
+    r,
+    result,
+    t: 0,
+    speed: 1,
+    last: performance.now(),
+    duration: r ? Math.max(14500, r.turns.length * 600) : 8200,
+  };
+  $("scene").classList.add("watch");
+  $("film").hidden = false;
+  $("speed").textContent = "×1";
+  $("titleFilm").textContent = r ? p.name + "   ×   " + r.name : "Thiên kiếp";
+}
+function faster() {
+  if (movie) {
+    movie.speed = (movie.speed % 4) * 2 || 1;
+    $("speed").textContent = "×" + movie.speed;
+  }
+}
+function finish() {
+  if (!movie) return;
+  let { r, result } = movie;
+  movie = null;
+  $("scene").classList.remove("watch");
+  $("film").hidden = true;
+  say(
+    r
+      ? (r.win ? "Chiến thắng" : "Thất bại") +
+          (r.delta
+            ? " • " + (r.delta > 0 ? "+" : "") + r.delta + " điểm"
+            : " • Đấu tập")
+      : result.msg,
+  );
+}
+function sprite(img, n, cols, x, y, size, flip = false) {
+  if (!img.naturalWidth) return;
+  let b = img.naturalWidth / cols,
+    h = img.naturalHeight / cols;
+  ctx.save();
+  ctx.translate(x, y);
+  if (flip) ctx.scale(-1, 1);
+  ctx.drawImage(
+    img,
+    Math.round((n % cols) * b),
+    Math.round(Math.floor(n / cols) * h),
+    Math.floor(b),
+    Math.floor(h),
+    -size / 2,
+    -size / 2,
+    size,
+    size,
+  );
+  ctx.restore();
+}
+function ring(c, r, color, w) {
+  c.strokeStyle = color;
+  c.lineWidth = w;
+  c.beginPath();
+  c.arc(0, 0, r, 0, tau);
+  c.stroke();
+}
+let seal, key;
+function sigil(r, color) {
+  if (key === r + color) return;
+  key = r + color;
+  seal = document.createElement("canvas");
+  seal.width = seal.height = Math.ceil(r * 2.6);
+  let c = seal.getContext("2d");
+  c.translate(seal.width / 2, seal.height / 2);
+  c.shadowColor = color;
+  c.shadowBlur = 8;
+  for (let n of [1, 0.97, 0.82, 0.76]) ring(c, n * r, color, 1.4);
+  c.strokeStyle = color;
+  c.beginPath();
+  for (let i = 0; i < 96; i++) {
+    c.rotate(tau / 96);
+    c.moveTo(0, -r * 0.96);
+    c.lineTo(0, -r * (i % 4 ? 0.93 : 0.85));
+    if (!(i % 12)) c.rect(-0.54 * r, -0.54 * r, 1.08 * r, 1.08 * r);
+  }
+  c.stroke();
+  c.fillStyle = color;
+  c.font = Math.round(r * 0.09) + "px serif";
+  c.textAlign = "center";
+  for (let char of "乾坤震巽坎離艮兌") {
+    c.fillText(char, 0, -r * 0.845);
+    c.rotate(tau / 8);
+  }
+}
+function duel(m, w, h) {
+  let r = m.r,
+    k = (m.t / m.duration) * r.turns.length,
+    n = Math.min(r.turns.length - 1, Math.floor(k)),
+    v = k - n,
+    hit = r.turns[n],
+    life = v < 0.48 ? (n ? r.turns[n - 1].life : r.max) : hit.life;
+  let size = Math.min(h * 0.48, w * 0.42),
+    y = h * 0.61;
+  for (let i = 0; i < 2; i++) {
+    let x = w * (i ? 0.74 : 0.26),
+      dir = i ? -1 : 1,
+      attacking = i === hit.i;
+    ctx.fillStyle = "#171824";
+    ctx.fillRect(x - w * 0.18, h * 0.3, w * 0.36, 8);
+    ctx.fillStyle = i ? "#ff7863" : "#72ffec";
+    ctx.fillRect(x - w * 0.18, h * 0.3, (w * 0.36 * life[i]) / r.max[i], 8);
+    sprite(
+      fighter,
+      attacking ? 4 + Math.floor(v * 12) : v > 0.45 && v < 0.75 ? 12 : 1,
+      4,
+      x + dir * (attacking ? Math.sin(v * Math.PI) * w * 0.17 : 0),
+      y,
+      size,
+      !!i,
+    );
+    if (!attacking && v > 0.35) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.globalAlpha = Math.min(1, (1 - v) * 3);
+      ctx.strokeStyle = hit.spell ? "#eca5ff" : "#8ffff2";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(
+        dir * size * 0.32,
+        0,
+        v * size * 0.6,
+        i ? -0.9 : 2.24,
+        i ? 0.9 : 4.04,
+      );
+      ctx.stroke();
+      ctx.fillStyle = "#ffda84";
+      ctx.textAlign = "center";
+      ctx.font = "bold 26px Georgia";
+      ctx.fillText("−" + hit.damage, 0, -v * size * 0.55);
+      ctx.restore();
     }
   }
-  if (dash > 0)
-    for (let k = 3; k > 0; k--)
-      pose(0, step, x + dash * (1 - k * 0.22), size, 0.22 / k);
-  pose(0, storm && storm.armed ? 7 : step, x + dash, size);
-  if (attack && phase > 250 && phase < 800) {
-    let u = (phase - 250) / 550;
-    f.save();
-    f.translate(x + dash, y);
-    f.rotate(u * 3.4 - 1.8);
-    f.globalAlpha = 1 - u;
-    paint(f, colors[style], r, (f) => {
-      f.shadowColor = colors[style];
-      f.shadowBlur = 18;
-      for (let k = 0; k < 14; k++) {
-        f.beginPath();
-        f.arc(0, 0, r * (1.22 - k * 0.018), -2 + k * 0.11, 1.4);
-        f.globalAlpha = 1 - k / 15;
-        f.strokeStyle = k ? "#65fff1" : "white";
-        f.lineWidth = 4;
-        f.stroke();
-      }
-    });
-    f.restore();
+  let text =
+    life[0] +
+    " HP   •   " +
+    (hit.crit ? "Bạo kích" : hit.spell ? "Lôi kiếm" : "Trảm") +
+    "   •   " +
+    life[1] +
+    " HP";
+  if ($("detail").textContent !== text) $("detail").textContent = text;
+}
+function meditate(t, w, h) {
+  const x = w / 2,
+    y = h * (w < 761 && h > 600 ? 0.48 : 0.49),
+    r = Math.min(h * 0.224, w * 0.31),
+    color = ["#83ffec", "#93ffac", "#ffdb7e", "#d69bff", "#92cfff", "#ffa789"][
+      p.lv % 6
+    ];
+  sigil(r, color);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(t * 0.00013);
+  ctx.globalAlpha = 0.78;
+  ctx.drawImage(seal, -seal.width / 2, -seal.height / 2);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(x, y + r * 0.8);
+  ctx.scale(1, 0.18);
+  ctx.rotate(-t * 0.00032);
+  ctx.drawImage(seal, -seal.width / 2, -seal.height / 2);
+  ctx.restore();
+  let cycle = movie ? movie.t : t,
+    n = [0, 1, 2, 1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1][
+      Math.floor(cycle / 185) % 20
+    ];
+  sprite(monk, n, 3, x, y, r * 1.69);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.globalCompositeOperation = "lighter";
+  for (let j = 0; j < 84; j++) {
+    let k = 1 - ((j * 0.618 + t * 0.00028) % 1),
+      a = t * 0.0006 + j * 2.4 + k * 3;
+    ctx.fillStyle = j % 3 ? color : "#ffd893";
+    ctx.globalAlpha = 0.75 * (1 - k);
+    ctx.fillRect(
+      Math.cos(a) * r * k * 2,
+      Math.sin(a) * r * k * 1.5 + r * 0.13,
+      2.4,
+      2.4,
+    );
   }
-  if (storm) judgment(t, x, y, r);
+  ctx.globalAlpha = 0.8;
+  for (let j = 0; j < 3; j++) {
+    let u = t * 0.0013 + (j * tau) / 3;
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.ellipse(0, r * 0.5, r * 1.35, r * 0.29, 0.13, u, u + 1.1);
+    ctx.stroke();
+  }
+  if (movie) {
+    let phase = movie.t % 2600,
+      round = Math.min(3, 1 + Math.floor(movie.t / 2600)),
+      label = "Đạo thiên lôi " + round + " / 3";
+    if ($("detail").textContent !== label) $("detail").textContent = label;
+    if (phase > 1450 && phase < 2220) {
+      ring(ctx, r * 1.1, "#d2beff", 4);
+      for (let j = -2; j <= 2; j++) {
+        ctx.beginPath();
+        ctx.moveTo(j * r, -y);
+        for (let k = 1; k <= 22; k++)
+          ctx.lineTo(
+            j * r * (1 - k / 22) + r * 0.2 * (Math.random() - 0.5),
+            -y + ((y - r) * k) / 22,
+          );
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = "#803fb5";
+        ctx.stroke();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#fff";
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+}
+let last = 0;
+function frame(t) {
+  requestAnimationFrame(frame);
+  if (t - last < 1000 / 50) return;
+  last = t;
+  let a = $("art"),
+    w = a.clientWidth,
+    h = a.clientHeight;
+  if (!w || !h) return;
+  if (a.width !== w || a.height !== h) {
+    a.width = w;
+    a.height = h;
+  }
+  ctx.clearRect(0, 0, w, h);
+  if (movie) {
+    movie.t += Math.max(0, t - movie.last) * movie.speed;
+    movie.last = t;
+    if (movie.t >= movie.duration) finish();
+  }
+  if (movie?.r) duel(movie, w, h);
+  else meditate(t, w, h);
 }
 render();
-setInterval(() => {
-  bank.textContent = "+" + loot() + " ♦";
-  if (s.auto && !storm) {
-    let i = ready.findIndex((x) => x <= performance.now());
-    if (i >= 0) hit(i);
-  }
-}, 1100);
-let c = halo.getContext("2d"),
-  f = fx.getContext("2d"),
-  tau = 2 * Math.PI;
-function line(ctx, pts, col, w) {
-  ctx.strokeStyle = col;
-  ctx.lineWidth = w;
-  ctx.beginPath();
-  for (let p of pts) ctx.lineTo(...p);
-  ctx.stroke();
-}
-function ring(ctx, r, col, w = 1) {
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, tau);
-  ctx.strokeStyle = col;
-  ctx.lineWidth = w;
-  ctx.stroke();
-}
-// Cache glow passes at the current viewport scale. Only transforms change each tick.
-const layers = new Map();
-function paint(ctx, key, r, draw) {
-  const size = Math.ceil(r * 1.35 + 42);
-  let item = layers.get(key);
-  if (!item || item.r !== r) {
-    const tile = document.createElement("canvas");
-    tile.width = tile.height = size * 2;
-    const brush = tile.getContext("2d");
-    brush.translate(size, size);
-    draw(brush);
-    item = { tile, r };
-    layers.set(key, item);
-  }
-  ctx.drawImage(item.tile, -size, -size);
-}
-function frame(t) {
-  let W = innerWidth,
-    H = innerHeight;
-  for (let a of [halo, fx]) {
-    if (a.width != W || a.height != H) {
-      a.width = W;
-      a.height = H;
-    }
-    a.getContext("2d").clearRect(0, 0, W, H);
-  }
-  let m = W <= 760,
-    x = W * (m ? 0.22 : 0.28),
-    z = W * (m ? 0.76 : 0.72),
-    r = Math.min(H * 0.205, W * 0.17),
-    y = H * (m ? 0.61 : 0.7) - r;
-  if (storm) {
-    x = W / 2;
-    y = H * 0.47;
-  }
-  for (let j of storm ? [0] : [0, 1]) {
-    let col = j ? "#ff3838" : "#47fff3";
-    c.save();
-    c.translate(j ? z : x, y);
-    c.rotate((t / 6500) * (j ? -1 : 1));
-    paint(c, col, r, (c) => {
-      c.shadowColor = col;
-      c.shadowBlur = 10;
-      c.globalCompositeOperation = "lighter";
-      c.globalAlpha = 0.68;
-      for (let a of [1, 1.04, 0.86]) ring(c, r * a, col, 1.5);
-      for (let k = 0; k < 48; k++) {
-        c.rotate(tau / 48);
-        line(
-          c,
-          [
-            [0, -r],
-            [0, -r * (k % 6 ? 0.95 : 0.8)],
-          ],
-          col,
-          2,
-        );
-        if (k % 6 == 0)
-          line(
-            c,
-            [
-              [0, -r * 0.9],
-              [r * 0.9, 0],
-              [0, r * 0.9],
-              [-r * 0.9, 0],
-              [0, -r * 0.9],
-            ],
-            col,
-            0.6,
-          );
-      }
-    });
-    c.restore();
-  }
-  actors(t, x, z, y, r, W, H);
-  for (let k = 0; k < 115; k++) {
-    f.fillStyle = k % 2 ? "#fff5bc" : "#87fffa";
-    f.globalAlpha = 0.5 + 0.5 * Math.sin(t / 460 + k);
-    f.fillRect(
-      (k * 137.74 + t * 0.009) % W,
-      H - ((k * 73 + t * 0.04) % H),
-      2,
-      2,
-    );
-  }
-  f.globalAlpha = 1;
-  buttons.forEach((b, i) => {
-    let n = Math.ceil((ready[i] - t) / 1000);
-    if (b.disabled !== n > 0) b.disabled = n > 0;
-    const label = n > 0 ? String(n) : icons[i];
-    if (b.firstChild.textContent !== label) b.firstChild.textContent = label;
-  });
-  effects = effects.filter(([i, a, d]) => {
-    let u = (t - a - 260) / 950;
-    if (u < 0) return true;
-    if (u >= 1) return false;
-    f.save();
-    f.globalAlpha = Math.min(1, 2 - 2 * u);
-    let col = colors[i] || "#ffda71";
-    f.shadowColor = col;
-    f.shadowBlur = 6;
-    f.translate(i == 3 ? x : z, y);
-    if (i == 0)
-      for (let k = -3; k <= 3; k++) {
-        let h = (x - z) * Math.max(0, 1 - u * 3 + Math.abs(k) * 0.05);
-        line(
-          f,
-          [
-            [h - r, k * r * 0.36],
-            [h, 0],
-          ],
-          "#aaffff",
-          4,
-        );
-      }
-    if (i == 1)
-      for (let k = -2; k <= 2; k++)
-        line(
-          f,
-          Array.from({ length: 15 }, (_, n) => [
-            n ? (k * n * 0.04 + Math.random() * 0.3 - 0.15) * r : 0,
-            (-n * y) / 13,
-          ]),
-          "#eeeaff",
-          3,
-        );
-    if (i == 2) {
-      f.rotate(-0.65);
-      line(
-        f,
-        [
-          [-W, 0],
-          [W, 0],
-        ],
-        "#ffb245",
-        32 * (1 - u),
-      );
-      line(
-        f,
-        [
-          [-W, 0],
-          [W, 0],
-        ],
-        "white",
-        7,
-      );
-    }
-    ring(f, r * u * 1.6, col, 6 * (1 - u));
-    f.beginPath();
-    for (let k = 0; k < 40; k++) {
-      const l = u * r * (1 + (k % 4) * 0.3),
-        dx = Math.sin(k * 2.4),
-        dy = Math.cos(k * 2.4);
-      f.moveTo(-dx * l, dy * l);
-      f.lineTo(-dx * (l + 12), dy * (l + 12));
-    }
-    f.strokeStyle = "#fff9bd";
-    f.lineWidth = 2;
-    f.shadowBlur = 0;
-    f.stroke();
-    f.restore();
-    if (d && !storm) {
-      f.save();
-      f.globalAlpha = 1 - u * u;
-      f.textAlign = "center";
-      f.font = "bold " + (m ? 26 : 42) + "px Georgia";
-      f.shadowBlur = 6;
-      f.shadowColor = "black";
-      f.fillStyle = "#ffdf87";
-      f.fillText("−" + d, z, y - u * r);
-      f.restore();
-    }
-    return true;
-  });
-  requestAnimationFrame(frame);
-}
+setInterval(tick, 1000);
 requestAnimationFrame(frame);
+send("state");

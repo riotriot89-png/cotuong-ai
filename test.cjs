@@ -1,36 +1,88 @@
-let fs = require("fs"),
-  assert = require("assert"),
-  html = fs.readFileSync("public/index.html", "utf8"),
-  ctx = new Proxy({}, { get: () => () => {} }),
-  stub = () => ({
-    classList: { add() {}, remove() {} },
-    append() {},
-    showModal() {},
-    close() {},
-    getContext() {
-      return ctx;
+const assert = require("node:assert/strict"),
+  D = require("./rules"),
+  t = Date.now(),
+  p = D.fresh("Mây", 0, t);
+assert.equal(D.bank(p, t + 1e9).t, 86400);
+assert.throws(() => D.act(p, "trial", false, t, []));
+D.act(p, "claim", null, t + 60000, []);
+assert.equal(p.xp, 60);
+assert.throws(() => D.act(p, "claim", null, t + 60000, []));
+D.act(p, "trial", false, t + 60000, [], () => 0.99);
+assert.equal(p.lv, 0);
+assert.equal(p.xp, 54);
+D.act(p, "claim", null, t + 67000, []);
+D.act(p, "trial", false, t + 67000, [], () => 0.5);
+assert.equal(p.lv, 1);
+assert.equal(p.xp, 1);
+const power = D.info(p).power;
+D.act(p, "buy", 0, t + 67000, []);
+assert(D.info(p).power > power);
+D.act(p, "daily", null, t, []);
+assert.throws(() => D.act(p, "daily", null, t, []));
+const q = D.fresh("Hạ", 1, t);
+for (let k = 0; k < 10; k++)
+  D.act(p, "pk", q.name, Date.UTC(2026, 1, 1, 1) + k * 31000, [p, q]);
+assert.equal(p.log.length, 3);
+assert.throws(() => D.act(p, "pk", q.name, Date.UTC(2026, 1, 1, 2), [p, q]));
+let data,
+  version = 0;
+require.cache[require.resolve("@vercel/blob")] = {
+  exports: {
+    get: async () =>
+      data ? { stream: data, blob: { etag: String(version) } } : null,
+    put: async (_, value, options) => {
+      if (version) assert.equal(options.ifMatch, String(version));
+      data = value;
+      version++;
     },
-    firstChild: {},
-  });
-for (let [, id] of html.matchAll(/id="?(\w+)/g)) global[id] = stub();
-global.Image = class {
-  naturalWidth = 1254;
+  },
 };
-global.innerWidth = 1280;
-global.innerHeight = 720;
-global.claim = stub();
-global.document = { createElement: stub, querySelector: stub };
-global.localStorage = {};
-global.requestAnimationFrame = global.setInterval = () => {};
-eval(
-  fs.readFileSync("public/game.js", "utf8") +
-    `
-hit(0);frame(performance.now()+400);assert.equal(s.life,1090);begin(false);assert(!storm)
-s.start-=30000000;reward();claim.onclick();assert.equal(s.xp,28800);upgrade();begin(false)
-for(let i=0;i<3;i++)frame(storm.time+3010)
-assert.equal(s.lv,1);assert(!storm);begin(true)
-for(let i=0;i<3;i++)frame(storm.time+3010)
-assert.equal(s.lv,2);assert.equal(s.xp,28740);s.xp=120;begin(false)
-for(let i=0;i<3;i++){storm.time=performance.now()-1700;if(i<2)guard();frame(storm.time+3050)}
-assert.equal(s.lv,3);console.log('pass');clearTimeout(timer)`,
-);
+const api = require("./api/world");
+async function call(body, cookie = "") {
+  let r = {
+    setHeader(name, value) {
+      if (name === "Set-Cookie") this.cookie = value.split(";")[0];
+    },
+    status(code) {
+      this.code = code;
+      return this;
+    },
+    json(v) {
+      this.value = v;
+    },
+  };
+  await api(
+    {
+      body,
+      method: "POST",
+      headers: { cookie, "content-type": "application/json" },
+    },
+    r,
+  );
+  return r;
+}
+(async () => {
+  const reg = {
+    a: "register",
+    name: "Cửu Thiên",
+    password: "test-password",
+    path: 2,
+  };
+  let one = await call(reg),
+    two = await call({ ...reg, name: "Tiểu Vân" });
+  assert.equal(two.value.all.length, 2);
+  assert.equal((await call({ a: "state" })).code, 401);
+  assert.equal(
+    (await call({ ...reg, a: "login", password: "wrongpassword" })).code,
+    400,
+  );
+  let duel = await call({ a: "pk", val: "Tiểu Vân" }, one.cookie);
+  assert(duel.value.result.replay.turns.length > 0);
+  assert.equal(
+    (await call({ a: "pk", val: "Tiểu Vân" }, one.cookie)).code,
+    400,
+  );
+  assert.equal((await call({ ...reg, a: "login" })).value.p.log.length, 1);
+  assert(!JSON.stringify(two.value).includes("salt"));
+  console.log("Passed progression, ranked duels and two-account API tests");
+})();
