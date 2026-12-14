@@ -136,6 +136,7 @@ const Dao = (() => {
     }
     return {
       name: q.name,
+      skins: [p.skin || 0, q.skin || 0],
       at: 0,
       turns,
       max: stats.map((x) => x.hp),

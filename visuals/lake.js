@@ -301,7 +301,8 @@
       ctx.restore();
       if (side === -1) {
         const phase = (1 - cos(s * 1.1)) * 4;
-        sprite(monk, Math.round(phase), 3, x, cy, r * 1.85);
+        if (!standing || !actor(p.skin, x, cy + r * 0.88, r * 2.18))
+          sprite(monk, Math.round(phase), 3, x, cy, r * 1.85);
         if (p.pet && boxes[p.pet + 18] && sheet(p.pet + 18).naturalWidth) {
           ctx.save();
           ctx.translate(x - r * 0.99, cy + r * (0.52 + 0.04 * cos(s * 2)));

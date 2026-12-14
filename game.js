@@ -932,7 +932,7 @@ function play(r, result) {
     last: performance.now(),
     storm: r ? null : result.storm || D.info(p).storm,
     duration: r
-      ? Math.max(14500, r.turns.length * 600)
+      ? Math.max(1, r.turns.length) * 960
       : (result.storm || D.info(p).storm).waves * 2500 + 2200,
   };
   $("scene").classList.add("watch");
@@ -2331,6 +2331,179 @@ function stormScene(t, w, h, x, y, r) {
   ctx.restore();
   return { impact, end, round, phase, u };
 }
+const stance = imageFor("visuals/stance"),
+  cast = imageFor("visuals/cast");
+let standing = false;
+function changePose(value) {
+  standing = value;
+  $("pose").textContent = value ? "Ngồi" : "Đứng";
+  try {
+    localStorage.setItem("daoPose", value ? "stand" : "sit");
+  } catch {}
+}
+try {
+  if (localStorage.getItem("daoPose") === "stand") changePose(true);
+} catch {}
+// Feet are aligned separately per row, including the default hero in slot 16.
+function actor(id, x, feet, height, attack = false, dir = 1) {
+  const img = attack ? cast : stance;
+  if (!img.naturalWidth) return false;
+  const index = id >= 1 && id <= 15 ? id - 1 : 15,
+    row = index >> 2,
+    col = index % 4;
+  const edges = attack
+    ? [0, 256, 512, 768, 1024]
+    : [
+        [0, 250, 507, 768, 1024],
+        [0, 244, 497, 755, 1024],
+        [0, 229, 498, 760, 1024],
+        [0, 229, 483, 748, 1024],
+      ][row];
+  const bottom = (attack ? [341, 714, 1098, 1490] : [374, 755, 1133, 1527])[
+    row
+  ];
+  const sourceH = attack ? 303 : 374,
+    scale = height / 374,
+    width = edges[col + 1] - edges[col];
+  ctx.save();
+  ctx.translate(x, feet);
+  ctx.scale(dir, 1);
+  ctx.drawImage(
+    img,
+    edges[col],
+    bottom - sourceH,
+    width,
+    sourceH,
+    (-width * scale) / 2,
+    -sourceH * scale,
+    width * scale,
+    sourceH * scale,
+  );
+  ctx.restore();
+  return true;
+}
+function exchange(m, w, h, hit, v, sz) {
+  const side = hit.i,
+    d = side ? -1 : 1,
+    base = w * (side ? 0.74 : 0.26),
+    target = w - base;
+  const skins = m.r.skins || [
+    p.skin,
+    all.find((q) => q.name === m.r.name)?.skin,
+  ];
+  const ease = (t) => {
+    t = Math.min(1, Math.max(0, t));
+    return t * t * (3 - 2 * t);
+  };
+  const charge = ease(v / 0.21),
+    rush = ease((v - 0.21) / 0.21),
+    back = ease((v - 0.59) / 0.34),
+    impact = Math.max(0, (v - 0.48) / 0.45);
+  const lunge = (hit.spell ? 0.05 : 0.23) * w;
+  const x =
+    base + d * (lunge * rush - 0.034 * w * charge * (1 - rush)) * (1 - back);
+  const kick = Math.sin(Math.PI * impact) * Math.exp(-impact * 2.4);
+  const y = h * 0.61,
+    feet = y + sz * 0.52,
+    tx = target + d * kick * w * (hit.crit ? 0.16 : 0.1);
+  const striking = v > 0.265 && v < 0.66;
+  const tint = hit.spell ? "#c399ff" : side ? "#ff9954" : "#54efff";
+  ctx.save();
+  function ring(cx, cy, r, ry, opacity) {
+    ctx.save();
+    ctx.globalAlpha = opacity;
+    ctx.strokeStyle = tint;
+    ctx.lineWidth = 2;
+    ctx.shadowColor = tint;
+    ctx.shadowBlur = 9;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, r, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  for (const px of [base, target]) ring(px, feet, sz * 0.34, sz * 0.055, 0.68);
+  function draw(id, px, py, a, dir) {
+    if (!actor(id, px, py, sz, a, dir))
+      sprite(fighter, a ? 7 : 1, 4, px, py - sz * 0.5, sz, dir < 0);
+  }
+  draw(skins[1 - side], tx, feet - kick * sz * 0.16, false, -d);
+  const lift = hit.spell
+    ? sz * 0.105 * Math.sin(Math.PI * v)
+    : sz * 0.055 * Math.sin(Math.PI * rush);
+  if (striking && rush < 1) {
+    for (let j = 3; j > 0; j--) {
+      ctx.globalAlpha = 0.33 / j;
+      draw(skins[side], x - d * j * w * 0.044 * rush, feet - lift, true, d);
+    }
+    ctx.globalAlpha = 1;
+  }
+  draw(skins[side], x, feet - lift, striking, d);
+  const palm = x + d * sz * (striking ? 0.29 : 0.12),
+    py = feet - lift - sz * (striking ? 0.55 : 0.58);
+  ctx.globalCompositeOperation = "lighter";
+  if (v < 0.59) {
+    const progress = ease((v - 0.29) / 0.19),
+      ex = palm + (target - palm) * progress,
+      ey = py + (y - py) * progress;
+    ctx.shadowColor = tint;
+    ctx.shadowBlur = 4;
+    if (v > 0.29) {
+      for (let j = -1; j <= 1; j++) {
+        ctx.strokeStyle = j ? tint : "#fff";
+        ctx.lineWidth = sz * (j ? 0.014 : 0.03);
+        ctx.beginPath();
+        ctx.moveTo(palm, py);
+        for (let i = 1; i <= 20; i++) {
+          const f = i / 20;
+          ctx.lineTo(
+            palm + (ex - palm) * f,
+            py +
+              (ey - py) * f +
+              Math.sin(f * Math.PI) *
+                sz *
+                (hit.spell ? 0.08 * Math.sin(i * 4 + v * 68 + j) : 0.1 * j),
+          );
+        }
+        ctx.stroke();
+      }
+    }
+    const radius = sz * (hit.spell ? 0.145 : 0.105) * (0.1 + charge);
+    const glow = ctx.createRadialGradient(ex, ey, 0, ex, ey, radius);
+    glow.addColorStop(0, "white");
+    glow.addColorStop(0.26, tint);
+    glow.addColorStop(1, tint + "00");
+    ctx.fillStyle = glow;
+    ctx.fillRect(ex - radius, ey - radius, radius * 2, radius * 2);
+  }
+  if (impact > 0 && impact < 1) {
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 1 - impact;
+    const r = sz * (0.08 + Math.sqrt(impact) * (hit.crit ? 0.68 : 0.43));
+    ring(target, y, r * 0.54, r, 1 - impact);
+    for (let i = 0; i < (hit.crit ? 32 : 16); i++) {
+      const a = i * 2.4,
+        dx = Math.cos(a) * r * (1 + (i % 3) * 0.35),
+        dy = Math.sin(a) * r;
+      ctx.beginPath();
+      ctx.moveTo(target + dx * 0.55, y + dy * 0.55);
+      ctx.lineTo(target + dx, y + dy);
+      ctx.strokeStyle = i % 2 ? tint : "#fff";
+      ctx.lineWidth = 1 + (i % 3);
+      ctx.stroke();
+    }
+    ctx.globalCompositeOperation = "source-over";
+    ctx.textAlign = "center";
+    ctx.font = "bold " + (hit.crit ? 29 : 22) + "px Be";
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#101229";
+    ctx.fillStyle = hit.crit ? "#ffd255" : "white";
+    const label = "−" + hit.damage,
+      top = y - sz * (0.38 + 0.26 * impact);
+    ctx.strokeText(label, target, top);
+    ctx.fillText(label, target, top);
+  }
+  ctx.restore();
+}
 function duel(m, w, h) {
   let r = m.r,
     k = (m.t / m.duration) * r.turns.length,
@@ -2338,51 +2511,19 @@ function duel(m, w, h) {
     v = k - n,
     hit = r.turns[n],
     life = v < 0.48 ? (n ? r.turns[n - 1].life : r.max) : hit.life;
-  let size = Math.min(h * 0.48, w * 0.42),
-    y = h * 0.61;
+  let size = Math.min(h * 0.45, w * 0.55);
   for (let i = 0; i < 2; i++) {
-    let x = w * (i ? 0.74 : 0.26),
-      dir = i ? -1 : 1,
-      attacking = i === hit.i;
+    let x = w * (i ? 0.74 : 0.26);
     ctx.fillStyle = "#171824";
-    ctx.fillRect(x - w * 0.18, h * 0.3, w * 0.36, 8);
+    ctx.fillRect(x - w * 0.18, h * 0.61 - size * 0.65, w * 0.36, 8);
     ctx.fillStyle = i ? "#ff7863" : "#72ffec";
-    ctx.fillRect(x - w * 0.18, h * 0.3, (w * 0.36 * life[i]) / r.max[i], 8);
-    sprite(
-      fighter,
-      attacking ? 4 + Math.floor(v * 12) : v > 0.45 && v < 0.75 ? 12 : 1,
-      4,
-      x + dir * (attacking ? Math.sin(v * Math.PI) * w * 0.17 : 0),
-      y,
-      size,
-      !!i,
-    );
-    if (!attacking && v > 0.35) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.globalAlpha = Math.min(1, (1 - v) * 3);
-      ctx.strokeStyle = hit.spell ? "#eca5ff" : "#8ffff2";
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.arc(
-        dir * size * 0.32,
-        0,
-        v * size * 0.6,
-        i ? -0.9 : 2.24,
-        i ? 0.9 : 4.04,
-      );
-      ctx.stroke();
-      ctx.fillStyle = "#ffda84";
-      ctx.textAlign = "center";
-      ctx.font = "bold 26px Be";
-      ctx.fillText("−" + hit.damage, 0, -v * size * 0.55);
-      ctx.restore();
-    }
+    ctx.fillRect(x - w * 0.18, h * 0.61 - size * 0.65, (w * 0.36 * life[i]) / r.max[i], 8);
   }
+  exchange(m, w, h, hit, v, size);
   let text =
     life[0] +
     " HP   •   " +
-    (hit.crit ? "Bạo kích" : hit.spell ? "Lôi kiếm" : "Trảm") +
+    (hit.crit ? "Bạo kích" : hit.spell ? "Lôi chưởng" : "Chưởng") +
     "   •   " +
     life[1] +
     " HP";
