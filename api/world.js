@@ -25,11 +25,88 @@ module.exports = async (req, res) => {
     cookie("");
     return res.json({});
   }
+
+  const admin = a === "admin";
+  if (admin) {
+    const expected = process.env.TD_ADMIN_KEY;
+    if (!expected || expected.length < 32)
+      return fail("Chưa cấu hình khóa quản trị trên máy chủ", 503);
+    const supplied = req.headers["x-admin-key"];
+    if (
+      typeof supplied !== "string" ||
+      !crypto.timingSafeEqual(
+        Buffer.from(hash(supplied)),
+        Buffer.from(hash(expected)),
+      )
+    )
+      return fail("Khóa quản trị không hợp lệ", 403);
+  }
   try {
     const doc = await get(file, { access: "private", useCache: false });
-    const users = doc ? await new Response(doc.stream).json() : [];
+    const raw = doc ? await new Response(doc.stream).json() : [];
+    const world = Array.isArray(raw)
+      ? { users: raw, offers: {}, audit: [] }
+      : raw;
+    const { users, offers, audit } = world;
+    async function save() {
+      await put(file, JSON.stringify(world), {
+        access: "private",
+        addRandomSuffix: false,
+        contentType: "application/json",
+        ...(doc
+          ? { allowOverwrite: true, ifMatch: doc.blob.etag }
+          : { allowOverwrite: false }),
+      });
+    }
+
     const now = Date.now(),
       all = users.map((x) => x.p);
+
+    if (admin) {
+      if (val !== "view") {
+        const { amount, id, reason, previous } = req.body;
+        if (
+          !Number.isSafeInteger(amount) ||
+          amount < 0 ||
+          amount > 1000000 ||
+          typeof reason !== "string" ||
+          reason.trim().length < 2 ||
+          reason.length > 120
+        )
+          return fail("Kiểm tra số lượng và lý do");
+        let entry;
+        if (val === "grant") {
+          const target = all.find((o) => o.name === name);
+          if (!target || !amount || target.g !== previous)
+            return fail("Số dư đã thay đổi, hãy tải lại");
+          target.g += amount;
+          entry = "Cấp " + amount + " ♦ cho " + target.name;
+        } else if (val === "offer") {
+          if (
+            !Number.isInteger(id) ||
+            !D.goods[id] ||
+            (offers[id] ?? D.goods[id][2]) !== previous
+          )
+            return fail("Tải lại bảng giá");
+          offers[id] = amount;
+          entry = D.goods[id][0] + " · " + previous + " → " + amount + " ♦";
+        } else return fail("Thao tác không hợp lệ");
+        audit.unshift({ at: now, entry, reason });
+        audit.splice(100);
+        await save();
+      }
+      return res.json({
+        players: all.map((o) => ({
+          name: o.name,
+          g: o.g,
+          lv: o.lv,
+          score: o.score,
+          power: D.info(o).power,
+        })),
+        offers,
+        audit,
+      });
+    }
     let token = req.headers.cookie?.match(/(?:^|; *)dao=([a-f0-9]{64})/i)?.[1];
     let u =
       token && users.find((x) => x.session === hash(token) && now < x.until);
@@ -73,24 +150,20 @@ module.exports = async (req, res) => {
           now,
           all,
           () => crypto.randomInt(1000000) / 1000000,
+          offers,
+          req.body.quote,
         );
       } catch (e) {
         return fail(e.message);
       }
     }
     if (a !== "state") {
-      await put(file, JSON.stringify(users), {
-        access: "private",
-        addRandomSuffix: false,
-        contentType: "application/json",
-        ...(doc
-          ? { allowOverwrite: true, ifMatch: doc.blob.etag }
-          : { allowOverwrite: false }),
-      });
+      await save();
       if (["register", "login"].includes(a)) cookie(token);
     }
     return res.json({
       p: u.p,
+      offers,
       now,
       all: all.map(({ name, path, lv, gear, score, wins, g, xp }) => ({
         name,

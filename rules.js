@@ -44,7 +44,12 @@ const Dao = (() => {
       need: Math.round(60 * 2.6 ** p.lv),
       chance: Math.min(
         100,
-        90 - p.lv * 4 + d * 6 + p.loss * 10 + Math.min(10, (a + b) * 2),
+        90 +
+          (p.seal ? 15 : 0) -
+          p.lv * 4 +
+          d * 6 +
+          p.loss * 10 +
+          Math.min(10, (a + b) * 2),
       ),
       cost: p.gear.map((v, i) => Math.ceil([100, 100, 250, 160][i] * 1.6 ** v)),
     };
@@ -87,7 +92,26 @@ const Dao = (() => {
       win: life[0] / stats[0].hp > life[1] / stats[1].hp,
     };
   }
-  function act(p, a, val, now, players, rng = Math.random) {
+
+  const goods = [
+    ["Tụ Khí Đan", "Nhận ngay 60 tu vi", 300, "orb"],
+    ["Lôi Ấn", "Thêm 15% cho lần độ kiếp kế tiếp", 500, "bolt"],
+    ["Linh Phù", "Nhận 600 tu vi", 2400, "scroll"],
+    ["Kim Quang", "Mở hào quang vàng vĩnh viễn", 6000, "crown"],
+  ];
+  const goals = [
+    ["Điểm danh", 1, 80],
+    ["Thu hoạch linh thạch", 300, 120],
+    ["Nâng cấp Động phủ", 1, 150],
+    ["Độ kiếp", 1, 300],
+  ];
+  function daily(p, now) {
+    let day = Math.floor((now + 25200000) / 86400000);
+    return p.tasks?.day === day
+      ? p.tasks
+      : { day, counts: [p.day === day ? 1 : 0, 0, 0, 0], taken: [] };
+  }
+  function act(p, a, val, now, players, rng = Math.random, offers = {}, quote) {
     const s = info(p),
       b = bank(p, now),
       day = Math.floor((now + 7 * 3600000) / 86400000);
@@ -98,7 +122,55 @@ const Dao = (() => {
       check(p.g >= n, "Chưa đủ linh thạch");
       p.g -= n;
     }
+
+    let tasks = (p.tasks = daily(p, now));
+    if (a === "mission") {
+      check(
+        Number.isInteger(val) && val >= 0 && val < goals.length,
+        "Sai nhiệm vụ",
+      );
+      check(
+        !tasks.taken.includes(val) && tasks.counts[val] >= goals[val][1],
+        "Chưa thể nhận thưởng",
+      );
+      tasks.taken.push(val);
+      p.g += goals[val][2];
+      return { msg: "Đã nhận " + goals[val][2] + " linh thạch" };
+    }
+    if (a === "order" || a === "consume") {
+      check(
+        Number.isInteger(val) && val >= 0 && val < goods.length,
+        "Sai vật phẩm",
+      );
+      const item = goods[val];
+      p.bag ??= [0, 0, 0, 0];
+      if (a === "order") {
+        const price = offers[val] ?? item[2];
+        check(price > 0, "Mặt hàng đang tạm ẩn");
+        check(price === quote, "Giá đã thay đổi, mở lại cửa hàng");
+        check(val !== 3 || !p.bag[3], "Đã sở hữu");
+        spend(price);
+        p.bag[val]++;
+        if (val === 3) p.goldAura = true;
+        return { msg: "Đã mua " + item[0] };
+      }
+      check(p.bag[val] > 0, "Chưa sở hữu vật phẩm");
+      if (val === 3) {
+        p.goldAura = !p.goldAura;
+        return {
+          msg: p.goldAura ? "Đã bật Kim Quang" : "Đã đổi về màu mặc định",
+        };
+      }
+      if (val === 1) {
+        check(!p.seal && p.lv < 11 && s.chance < 100, "Không cần thêm Lôi Ấn");
+        p.seal = true;
+      } else p.xp += val === 0 ? 60 : 600;
+      p.bag[val]--;
+      return { msg: "Đã dùng " + item[0] };
+    }
     if (a === "claim") {
+      tasks.counts[1] += b.g;
+
       check(b.t, "Đang tích lũy");
       p.g += b.g;
       p.xp += b.xp;
@@ -108,6 +180,7 @@ const Dao = (() => {
     if (a === "daily") {
       check(p.day !== day, "Đã điểm danh hôm nay");
       p.day = day;
+      tasks.counts[0] = 1;
       p.g += 200;
       return { msg: "+200 linh thạch" };
     }
@@ -123,11 +196,14 @@ const Dao = (() => {
         p.at = now;
       }
       p.gear[val]++;
+      tasks.counts[2]++;
       return { msg: skills[val] + " tăng lên cấp " + p.gear[val] };
     }
     if (a === "trial") {
       check(p.lv < realms.length - 1 && p.xp >= s.need, "Cần thu đủ tu vi");
       if (val === true) spend(s.need * 2);
+      tasks.counts[3]++;
+      p.seal = false;
       let ok = rng() * 100 < s.chance + (val === true ? 20 : 0);
       if (ok) {
         p.g += b.g;
@@ -173,6 +249,18 @@ const Dao = (() => {
     }
     throw Error("Thao tác không hợp lệ");
   }
-  return { fresh, info, bank, act, fight, realms, skills, paths };
+  return {
+    goods,
+    goals,
+    daily,
+    fresh,
+    info,
+    bank,
+    act,
+    fight,
+    realms,
+    skills,
+    paths,
+  };
 })();
 if (typeof module !== "undefined") module.exports = Dao;

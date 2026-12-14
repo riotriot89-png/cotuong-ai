@@ -124,7 +124,7 @@ main {
       #10081f 97%
     ),
     radial-gradient(ellipse at center, transparent 30%, #0e051e91),
-    url(dusk.webp) center 38% / cover;
+    url(night.webp) center 38% / cover;
 }
 canvas,
 #veil {
@@ -823,5 +823,44 @@ dialog.busy #bodyView button {
   }
   #film button {
     padding: 3px 12px;
+  }
+}
+.product,
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.product .icon {
+  width: 42px;
+}
+.switch {
+  margin-bottom: 18px;
+}
+.switch button {
+  flex: 1;
+}
+.product small {
+  display: block;
+  max-width: 210px;
+}
+.row > b {
+  flex-shrink: 0;
+}
+@media (max-width: 450px) {
+  .product .icon {
+    width: 28px;
+  }
+  .product {
+    gap: 6px;
+  }
+  .product small {
+    font-size: 11px;
+  }
+  .row > b button {
+    padding: 7px;
+  }
+  .row {
+    gap: 6px;
   }
 }

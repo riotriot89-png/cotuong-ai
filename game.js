@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id),
   D = Dao;
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (k) => "&#" + k.charCodeAt(0) + ";");
+let offers = {};
 let guest =
     JSON.parse(localStorage.daoGuest || "null") ||
     D.fresh("Ẩn sĩ", 0, Date.now()),
@@ -77,9 +78,12 @@ function tick() {
       "Độ kiếp<small>" +
       (b.xp >= needed ? "Thu hoạch để mở" : "Thiếu " + num(needed) + " tu vi") +
       "</small>";
-  $("daily").className = claimed ? "" : "new";
-  $("daily").disabled = claimed;
-  $("daily").lastChild.textContent = claimed ? "Đã nhận" : "Điểm danh";
+  const tasks = D.daily(p, now());
+  $("daily").className =
+    !claimed ||
+    D.goals.some((g, i) => tasks.counts[i] >= g[1] && !tasks.taken.includes(i))
+      ? "new"
+      : "";
 }
 async function send(a, val, extra = {}) {
   if (movie) return;
@@ -107,13 +111,14 @@ async function send(a, val, extra = {}) {
       }
       let data = await res.json();
       if (!res.ok) throw Error(data.error);
+      offers = data.offers || {};
       p = data.p;
       all = data.all;
       online = true;
       offset = data.now - Date.now();
       result = data.result;
     } else {
-      result = D.act(p, a, val, now(), []);
+      result = D.act(p, a, val, now(), [], Math.random, {}, extra.quote);
       localStorage.daoGuest = JSON.stringify(p);
     }
     render();
@@ -123,6 +128,22 @@ async function send(a, val, extra = {}) {
       $("heading").textContent === "Thiên kiếp"
     ) {
       prepare();
+      $("error").textContent = result.msg;
+      return;
+    }
+    if (a === "order" || a === "consume") {
+      market(true);
+      $("error").textContent = result.msg;
+      return;
+    }
+    if (
+      a === "mission" ||
+      a === "daily" ||
+      (a === "claim" &&
+        $("panel").open &&
+        $("heading").textContent === "Nhiệm vụ ngày")
+    ) {
+      missions();
       $("error").textContent = result.msg;
       return;
     }
@@ -200,6 +221,112 @@ function profile(q) {
         : ""),
   );
 }
+function missions() {
+  const tasks = D.daily(p, now());
+  panelView(
+    "Nhiệm vụ ngày",
+    "<small>Làm mới lúc 00:00 giờ Việt Nam</small>" +
+      D.goals
+        .map(([title, limit, reward], i) => {
+          let done = tasks.taken.includes(i),
+            v = tasks.counts[i];
+          let action = done
+            ? "Đã nhận"
+            : v >= limit
+              ? btn(
+                  "Nhận " + num(reward) + " ♦",
+                  "send('mission'," + i + ")",
+                  true,
+                )
+              : [
+                  btn("Điểm danh", "send('daily')"),
+                  btn("Thu hoạch", "send('claim')"),
+                  btn("Động phủ", "shop()"),
+                  btn("Độ kiếp", "prepare()"),
+                ][i];
+          return row(
+            title +
+              "<br><small>" +
+              Math.min(v, limit) +
+              " / " +
+              limit +
+              " · +" +
+              reward +
+              " ♦</small>",
+            action,
+          );
+        })
+        .join(""),
+  );
+}
+function market(bag = false) {
+  const prices = online ? offers : {};
+  const tabs =
+    '<div class="switch">' +
+    btn("Cửa hàng", "market()", !bag) +
+    btn("Túi đồ", "market(true)", bag) +
+    "</div>";
+  let rows = D.goods
+    .map(([name, desc, cost, icon], i) => {
+      const count = p.bag?.[i] || 0,
+        price = prices[i] ?? cost;
+      if (bag ? !count : !price) return "";
+      let label = i === 3 ? (p.goldAura ? "Tháo" : "Trang bị") : "Dùng";
+      let action = bag
+        ? btn(label, "send('consume'," + i + ")")
+        : i === 3 && count
+          ? "Đã có"
+          : btn(num(price) + " ♦", "purchase(" + i + ")");
+      return row(
+        '<span class="product"><i class="icon ' +
+          icon +
+          '"></i><span>' +
+          name +
+          (bag ? " × " + count : "") +
+          "<br><small>" +
+          desc +
+          "</small></span></span>",
+        action,
+      );
+    })
+    .join("");
+  panelView(
+    "Bảo các",
+    tabs +
+      row(online ? "Vân Hải" : "Chế độ khách", num(p.g) + " ♦") +
+      (rows ||
+        "<p>" +
+          (bag
+            ? "Túi đang trống. Mua vật phẩm ở Cửa hàng."
+            : "Chưa có mặt hàng nào.") +
+          "</p>") +
+      "<small>" +
+      (p.seal ? "Lôi Ấn đang hoạt động. " : "") +
+      "Vật phẩm mua bằng linh thạch. Mở Túi đồ để sử dụng.</small>",
+  );
+}
+function purchase(i) {
+  const [name, desc, cost] = D.goods[i],
+    price = (online ? offers[i] : null) ?? cost;
+  panelView(
+    name,
+    "<p>" +
+      desc +
+      "</p>" +
+      row("Giá", num(price) + " ♦") +
+      row("Số dư", num(p.g) + " ♦") +
+      (price > p.g
+        ? "<p>Cần thêm " + num(price - p.g) + " linh thạch.</p>"
+        : btn(
+            "Xác nhận mua",
+            "send('order'," + i + ",{quote:" + price + "})",
+            true,
+          )) +
+      " " +
+      btn("Quay lại", "market()"),
+  );
+}
+
 function shop() {
   let s = D.info(p);
   panelView(
@@ -235,7 +362,7 @@ function prepare() {
     "Thiên kiếp",
     row(D.realms[p.lv] + " →", D.realms[p.lv + 1]) +
       row("Tu vi", num(p.xp) + " / " + num(s.need)) +
-      row("Thành công", s.chance + "%") +
+      row(p.seal ? "Đã kích hoạt Lôi Ấn" : "Thành công", s.chance + "%") +
       btn("Xem thử thiên kiếp", "preview()") +
       "<p><small>Ba đợt sét tự động. Thất bại mất 10% tu vi yêu cầu, tăng 10% cơ hội lần sau. Nâng Hộ lôi phù để tăng tỷ lệ.</small></p>" +
       (p.xp < s.need
@@ -305,6 +432,8 @@ function arena() {
       btn(online ? "Tìm đối thủ" : "Đăng nhập PK", "board(1)", true) +
       " " +
       btn("Đấu tập", "practice()") +
+      " " +
+      btn("Chiến tích", "historyView()") +
       "<p><small>Đấu tập với phân thân không tính điểm.</small></p>",
   );
 }
@@ -726,8 +855,21 @@ function meditate(t, w, h) {
     ? ok
       ? amber
       : rose
-    : [violet, ice, violet, amber][p.lv % 4];
+    : p.goldAura
+      ? amber
+      : [violet, ice, violet, amber][p.lv % 4];
   glow(light, x, y, r * 1.6, 0.65);
+  if (p.goldAura) {
+    wheel(1, x, y, size * 1.54, -z, 1);
+    for (let k = 0; k < 12; k++)
+      glow(
+        amber,
+        x + Math.cos((k * tau) / 12 + z) * size * 1.13,
+        y + Math.sin((k * tau) / 12 + z) * size * 1.13,
+        r * 0.24,
+        0.86,
+      );
+  }
   wheel(0, x, y, size * 1.26, z, 0.72);
   wheel(1, x, y, size * 1.31, -z * 1.4, 0.92);
   wheel(2, x, y, size * 1.31, z * 0.62, 0.85);
