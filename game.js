@@ -231,7 +231,7 @@ function actors(t, x, z, y, r, W, H) {
     let b = sheet.naturalWidth / 4;
     f.save();
     f.globalAlpha = opacity;
-    f.imageSmoothingQuality = "high";
+    f.imageSmoothingQuality = "low";
     f.drawImage(
       sheet,
       Math.round((n % 4) * b),
@@ -256,12 +256,14 @@ function actors(t, x, z, y, r, W, H) {
   for (let p of storm ? [x] : [x, z]) {
     f.save();
     f.translate(p, y + r);
-    f.scale(1, 0.16);
-    f.rotate(t * 0.001);
-    f.shadowBlur = 20;
-    f.shadowColor = p === x ? "cyan" : "red";
-    for (let k = 0; k < 3; k++)
-      ring(f, r * (1 + k * 0.12), p === x ? "#66fff3" : "#ff8766", 3);
+    paint(f, p === x ? "floor1" : "floor2", r, (f) => {
+      f.scale(1, 0.16);
+
+      f.shadowBlur = 20;
+      f.shadowColor = p === x ? "cyan" : "red";
+      for (let k = 0; k < 3; k++)
+        ring(f, r * (1 + k * 0.12), p === x ? "#66fff3" : "#ff8766", 3);
+    });
     f.restore();
   }
   if (!storm) {
@@ -303,16 +305,19 @@ function actors(t, x, z, y, r, W, H) {
     f.save();
     f.translate(x + dash, y);
     f.rotate(u * 3.4 - 1.8);
-    f.shadowColor = colors[style];
-    f.shadowBlur = 18;
-    for (let k = 0; k < 14; k++) {
-      f.beginPath();
-      f.arc(0, 0, r * (1.22 - k * 0.018), -2 + k * 0.11, 1.4);
-      f.globalAlpha = (1 - u) * (1 - k / 15);
-      f.strokeStyle = k ? "#65fff1" : "white";
-      f.lineWidth = 4;
-      f.stroke();
-    }
+    f.globalAlpha = 1 - u;
+    paint(f, colors[style], r, (f) => {
+      f.shadowColor = colors[style];
+      f.shadowBlur = 18;
+      for (let k = 0; k < 14; k++) {
+        f.beginPath();
+        f.arc(0, 0, r * (1.22 - k * 0.018), -2 + k * 0.11, 1.4);
+        f.globalAlpha = 1 - k / 15;
+        f.strokeStyle = k ? "#65fff1" : "white";
+        f.lineWidth = 4;
+        f.stroke();
+      }
+    });
     f.restore();
   }
   if (storm) judgment(t, x, y, r);
@@ -342,6 +347,22 @@ function ring(ctx, r, col, w = 1) {
   ctx.lineWidth = w;
   ctx.stroke();
 }
+// Cache glow passes at the current viewport scale. Only transforms change each tick.
+const layers = new Map();
+function paint(ctx, key, r, draw) {
+  const size = Math.ceil(r * 1.35 + 42);
+  let item = layers.get(key);
+  if (!item || item.r !== r) {
+    const tile = document.createElement("canvas");
+    tile.width = tile.height = size * 2;
+    const brush = tile.getContext("2d");
+    brush.translate(size, size);
+    draw(brush);
+    item = { tile, r };
+    layers.set(key, item);
+  }
+  ctx.drawImage(item.tile, -size, -size);
+}
 function frame(t) {
   let W = innerWidth,
     H = innerHeight;
@@ -366,36 +387,38 @@ function frame(t) {
     c.save();
     c.translate(j ? z : x, y);
     c.rotate((t / 6500) * (j ? -1 : 1));
-    c.shadowColor = col;
-    c.shadowBlur = 10;
-    c.globalCompositeOperation = "lighter";
-    c.globalAlpha = 0.68;
-    for (let a of [1, 1.04, 0.86]) ring(c, r * a, col, 1.5);
-    for (let k = 0; k < 48; k++) {
-      c.rotate(tau / 48);
-      line(
-        c,
-        [
-          [0, -r],
-          [0, -r * (k % 6 ? 0.95 : 0.8)],
-        ],
-        col,
-        2,
-      );
-      if (k % 6 == 0)
+    paint(c, col, r, (c) => {
+      c.shadowColor = col;
+      c.shadowBlur = 10;
+      c.globalCompositeOperation = "lighter";
+      c.globalAlpha = 0.68;
+      for (let a of [1, 1.04, 0.86]) ring(c, r * a, col, 1.5);
+      for (let k = 0; k < 48; k++) {
+        c.rotate(tau / 48);
         line(
           c,
           [
-            [0, -r * 0.9],
-            [r * 0.9, 0],
-            [0, r * 0.9],
-            [-r * 0.9, 0],
-            [0, -r * 0.9],
+            [0, -r],
+            [0, -r * (k % 6 ? 0.95 : 0.8)],
           ],
           col,
-          0.6,
+          2,
         );
-    }
+        if (k % 6 == 0)
+          line(
+            c,
+            [
+              [0, -r * 0.9],
+              [r * 0.9, 0],
+              [0, r * 0.9],
+              [-r * 0.9, 0],
+              [0, -r * 0.9],
+            ],
+            col,
+            0.6,
+          );
+      }
+    });
     c.restore();
   }
   actors(t, x, z, y, r, W, H);
@@ -412,8 +435,9 @@ function frame(t) {
   f.globalAlpha = 1;
   buttons.forEach((b, i) => {
     let n = Math.ceil((ready[i] - t) / 1000);
-    b.disabled = n > 0;
-    b.firstChild.textContent = n > 0 ? n : icons[i];
+    if (b.disabled !== n > 0) b.disabled = n > 0;
+    const label = n > 0 ? String(n) : icons[i];
+    if (b.firstChild.textContent !== label) b.firstChild.textContent = label;
   });
   effects = effects.filter(([i, a, d]) => {
     let u = (t - a - 260) / 950;
@@ -423,7 +447,7 @@ function frame(t) {
     f.globalAlpha = Math.min(1, 2 - 2 * u);
     let col = colors[i] || "#ffda71";
     f.shadowColor = col;
-    f.shadowBlur = 18;
+    f.shadowBlur = 6;
     f.translate(i == 3 ? x : z, y);
     if (i == 0)
       for (let k = -3; k <= 3; k++) {
@@ -471,19 +495,18 @@ function frame(t) {
       );
     }
     ring(f, r * u * 1.6, col, 6 * (1 - u));
+    f.beginPath();
     for (let k = 0; k < 40; k++) {
-      let l = u * r * (1 + (k % 4) * 0.3);
-      line(
-        f,
-        [
-          [0, l],
-          [0, l + 12],
-        ],
-        "#fff9bd",
-        2,
-      );
-      f.rotate(2.4);
+      const l = u * r * (1 + (k % 4) * 0.3),
+        dx = Math.sin(k * 2.4),
+        dy = Math.cos(k * 2.4);
+      f.moveTo(-dx * l, dy * l);
+      f.lineTo(-dx * (l + 12), dy * (l + 12));
     }
+    f.strokeStyle = "#fff9bd";
+    f.lineWidth = 2;
+    f.shadowBlur = 0;
+    f.stroke();
     f.restore();
     if (d && !storm) {
       f.save();
