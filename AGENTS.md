@@ -8,5 +8,6 @@ Bản Hồ Trăng đã tích hợp vào main. Khi cập nhật gameplay giữ l�
 - Kiểm tra bằng bash build.sh và node test.cjs sau npm ci. Thử màn hình dọc, ngang, trang bị, cửa hàng, giảm chuyển động, PK và độ kiếp. Có thể tắt lớp mới bằng cách bỏ hai dòng nạp visuals trong index.html.
 
 ## Thú đồng hành
-- Khi p.mount có giá trị, nhân vật vẫn ngồi thiền. Vân Hạc (1), Hải Dực (2), Thanh Giao (3) đứng hoặc bay bên phải. Không vẽ thú dưới người. p.pet vẫn là linh thú riêng. Giữ ID trang bị, chỉ số và cơ chế sở hữu hiện có.
+- Khi p.mount có giá trị, nhân vật vẫn ngồi thiền. Vân Hạc (1), Hải Dực (2), Thanh Giao (3) bay qua tiền cảnh, vòng ra sau rồi nghỉ bên phải. Không vẽ thú dưới người. p.pet vẫn là linh thú riêng. Giữ ID trang bị, chỉ số và cơ chế sở hữu hiện có.
 - visuals/lake.js dùng visuals/spirits.webp gồm ba hàng theo ID, ba tư thế mỗi hàng. Hàm spirit dùng chung cho động phủ và beastPreview trong cửa hàng. Giữ đường dẫn này khi sửa build. Khi thêm loài, cập nhật boxes và chuyển động tương ứng.
+- visuals/flight.webp chứa chín tư thế bay. Hàm soaring vẽ theo đồng hồ meditate. Giữ thứ tự lớp trước và sau nhân vật. Chế độ giảm chuyển động chỉ hiện tư thế nghỉ. Khi thêm loài mới, bổ sung cells, tones và chu kỳ bay.
