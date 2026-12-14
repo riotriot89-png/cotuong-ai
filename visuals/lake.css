@@ -1,0 +1,106 @@
+#scene {
+  background:
+    linear-gradient(
+      #02112099,
+      #03203c14 24%,
+      #00243642 52%,
+      #031728d9 78%,
+      #02111ff5
+    ),
+    url(lake.webp) center/cover;
+}
+#scene header,
+#scene nav,
+#scene .shortcuts,
+#scene .stats,
+#scene .income {
+  text-shadow:
+    0 1px 4px #00101f,
+    0 0 9px #00101f;
+}
+#scene .level h2 {
+  color: #ffe4a4;
+  text-shadow:
+    0 2px 5px #001326,
+    0 0 20px #ffc15c55;
+}
+#scene #fill {
+  background: linear-gradient(90deg, #117478, #63edd6, #fff5c3);
+}
+#scene .actions button {
+  border-radius: 9px;
+  box-shadow: inset 0 0 18px #ffcf732e;
+}
+#scene #claim {
+  background: linear-gradient(#ffedb3, #efbb69 67%, #d99247);
+  color: #381e10;
+}
+#scene #trial {
+  background: linear-gradient(#175060, #082537);
+  color: #ffe6b0;
+}
+#panel {
+  background:
+    radial-gradient(ellipse at 50% -25%, #245a65, transparent 56%),
+    linear-gradient(145deg, #0b2939, #041321);
+  border-radius: 14px;
+}
+#panel::backdrop {
+  background: #010d1bb8;
+  backdrop-filter: blur(5px);
+}
+#panel h2 {
+  text-align: center;
+  letter-spacing: 0.04em;
+  padding-inline: 30px;
+}
+#panel .ware {
+  border-radius: 8px;
+  background-color: #0d3040;
+}
+#scene button:focus-visible,
+#panel button:focus-visible {
+  outline: 2px solid #ffda88;
+  outline-offset: -3px;
+}
+@media (min-width: 901px) and (min-height: 591px) {
+  #scene nav button,
+  #scene .shortcuts button {
+    background: linear-gradient(90deg, #001426eb, #082239bd 70%, transparent);
+    border-radius: 40px 0 0 40px;
+  }
+  #scene .shortcuts button {
+    background: linear-gradient(-90deg, #001426eb, #082239bd 70%, transparent);
+    border-radius: 0 40px 40px 0;
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  #scene {
+    background-position:
+      center,
+      68% center;
+  }
+  #scene nav button {
+    font-size: clamp(10px, 3vw, 13px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #panel[open] {
+    animation: lake-open 0.24s ease-out;
+  }
+  @keyframes lake-open {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  #scene button {
+    transition: filter 0.18s;
+  }
+  #scene button:hover {
+    filter: brightness(1.18);
+  }
+  #scene button:active {
+    filter: brightness(0.9);
+  }
+}
