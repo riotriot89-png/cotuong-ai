@@ -173,5 +173,5 @@ for (const [i, item] of D.goods.entries()) {
   }
 }
 assert.equal(collector.aura, 9);
-assert.equal(collector.frame, 8);
+assert.equal(collector.frame, 16);
 console.log("Shop passed", D.goods.length, "items");

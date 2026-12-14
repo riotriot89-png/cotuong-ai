@@ -136,6 +136,14 @@ const Dao = (() => {
       1,
     ],
     ["Ngộ Đạo Đan", "Đổi sang Pháp Tu · xuyên giáp", 4500, "scroll", "path", 2],
+    ["Hồng Liên", "Sen hồng tám cánh", 2800, "", "frame", 9],
+    ["Băng Luân", "Mười hai tinh thể lam", 5200, "", "frame", 10],
+    ["Thái Dương", "Nhật miện sáu tia", 8500, "", "frame", 11],
+    ["Ngũ Tinh", "Năm sao thạch anh tím", 12000, "", "frame", 12],
+    ["Bích Ngọc", "Mười lá ngọc lục bảo", 18500, "", "frame", 13],
+    ["Xích Diệm", "Bảy ngọn lửa đỏ", 26000, "", "frame", 14],
+    ["Hải Vương", "Bốn cực biển sâu", 39000, "", "frame", 15],
+    ["Cửu Sắc", "Chín cánh pha lê hồng tím", 55000, "", "frame", 16],
   ];
   const goals = [
     ["Điểm danh", 1, 80],

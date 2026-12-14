@@ -50,7 +50,7 @@ function render() {
   $("account").textContent = online ? "Tài khoản" : "Đăng nhập";
   $("portrait").innerHTML = rimCanvas(p.frame || 0);
   syncRims();
-  $("portrait").className = "avatar trim" + (p.frame || 0);
+  $("portrait").className = frameClass(p.frame || 0);
   $("nameTag").textContent = p.name;
   $("rank").textContent = D.realms[p.lv];
   $("wallet").textContent = num(p.g);
@@ -299,8 +299,11 @@ function missions() {
   );
 }
 const worn = (q) => q.aura ?? (q.goldAura ? 1 : 0);
+function frameClass(id) {
+  return id >= 9 ? "avatar crystal" : "avatar trim" + id;
+}
 function portrait(id = 0) {
-  return '<i class="avatar trim' + id + '">' + rimCanvas(id) + "</i>";
+  return '<i class="' + frameClass(id) + '">' + rimCanvas(id) + "</i>";
 }
 let shelf = 0;
 function product(i) {
@@ -932,6 +935,108 @@ function motif(c, kind, t, s, color) {
   }
   c.restore();
 }
+const prisms = [
+  "#ff408e",
+  "#55faff",
+  "#ffb622",
+  "#9974ff",
+  "#54ff87",
+  "#ff4635",
+  "#428fff",
+  "#ff6cff",
+];
+const jewels = [],
+  stars = new Map();
+function sparkle(c, t, r, n, colors) {
+  c.save();
+  c.globalCompositeOperation = "lighter";
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.39996 + t * (i % 2 ? -0.18 : 0.23),
+      k = 0.5 + 0.5 * Math.sin(i * 31 + t * (2.6 + (i % 5) * 0.6)),
+      d = r * (0.86 + 0.37 * ((i * 0.618) % 1) + 0.04 * Math.sin(t + i));
+    const color = colors[i % colors.length];
+    if (!stars.has(color))
+      stars.set(
+        color,
+        tile(96, (b) => {
+          let g = b.createRadialGradient(0, 0, 0, 0, 0, 48);
+          g.addColorStop(0, "white");
+          g.addColorStop(0.16, color);
+          g.addColorStop(1, color + "00");
+          b.fillStyle = g;
+          b.fillRect(-48, -48, 96, 96);
+          b.fillStyle = "#fff";
+          b.beginPath();
+          for (let j = 0; j < 8; j++) {
+            let l = j % 2 ? 4 : j % 4 ? 46 : 34;
+            b.lineTo(l * Math.cos((j * tau) / 8), l * Math.sin((j * tau) / 8));
+          }
+          b.closePath();
+          b.fill();
+        }),
+      );
+    let s = r * (0.025 + 0.13 * k ** 4) * (n <= 20 ? 1.65 : 1);
+    c.globalAlpha = 0.36 + 0.64 * k;
+    c.drawImage(
+      stars.get(color),
+      Math.cos(a) * d - s,
+      Math.sin(a) * d - s,
+      s * 2,
+      s * 2,
+    );
+  }
+  c.restore();
+}
+function regalia(id) {
+  return (jewels[id] ??= tile(320, (b) => {
+    b.scale(2, 2);
+    let i = id - 9,
+      hue = prisms[i],
+      accent = prisms[(i + 3) % 8],
+      count = [8, 12, 6, 5, 10, 7, 4, 9][i];
+    const gold = b.createLinearGradient(-40, -50, 42, 60);
+    ["#ffec91", "#954420", "#fff8cc", "#df9124", "#fff4b2"].forEach((v, j) =>
+      gold.addColorStop(j / 4, v),
+    );
+    ring(b, 47, gold, 9);
+    ring(b, 47, hue, 5);
+    ring(b, 54, gold, 1);
+    for (let j = 0; j < count; j++) {
+      b.rotate(tau / count);
+      for (let side of [-1, 1]) {
+        b.save();
+        b.scale(side, 1);
+        b.beginPath();
+        b.moveTo(0, -44);
+        b.bezierCurveTo(22, -45, 12, -58, i % 2 ? 18 : 7, -69);
+        b.quadraticCurveTo(3, -57, 0, -62);
+        b.closePath();
+        b.fillStyle = accent;
+        b.fill();
+        b.strokeStyle = gold;
+        b.lineWidth = 1.5;
+        b.stroke();
+        b.restore();
+      }
+      const tip = j % 2 ? 61 : 74;
+      b.beginPath();
+      b.moveTo(0, -tip);
+      b.lineTo(8, -53);
+      b.lineTo(0, -44);
+      b.lineTo(-8, -53);
+      b.closePath();
+      b.fillStyle = hue;
+      b.fill();
+      b.stroke();
+      b.beginPath();
+      b.moveTo(0, -tip + 3);
+      b.lineTo(-5, -54);
+      b.lineTo(0, -49);
+      b.fillStyle = "#fffbd7";
+      b.fill();
+    }
+  }));
+}
 const trimColors = [
   "#bdfa7a",
   "#36ffce",
@@ -942,6 +1047,7 @@ const trimColors = [
   "#ff3556",
   "#ffcb50",
   "#c998ff",
+  ...prisms,
 ];
 function animateRim(node, t) {
   const c = node.getContext("2d"),
@@ -949,6 +1055,7 @@ function animateRim(node, t) {
     color = trimColors[id];
   c.setTransform(1, 0, 0, 1, 80, 80);
   c.clearRect(-80, -80, 160, 160);
+  if (id >= 9) c.drawImage(regalia(id), -80, -80, 160, 160);
   c.save();
   c.rotate(t * (id % 2 ? -0.87 : 0.91));
   c.lineCap = "round";
@@ -996,7 +1103,11 @@ function animateRim(node, t) {
     c.globalAlpha = 0.92 * Math.sin(Math.PI * u);
     motif(
       c,
-      id === 3 || id === 5 ? 8 : id,
+      id >= 9
+        ? [4, 2, 3, 8, 0, 6, 1, 5][id - 9]
+        : id === 3 || id === 5
+          ? 8
+          : id,
       t,
       id === 1 || id === 7 ? 12 : 7,
       color,
@@ -1014,6 +1125,7 @@ function animateRim(node, t) {
     }
     c.stroke();
   }
+  sparkle(c, t, 58, 16, [color, "#ffd35a", prisms[(id + 2) % 8]]);
 }
 // Only visible portraits are drawn, at most 24 frames a second.
 const activeRims = new Set();
@@ -1051,6 +1163,13 @@ function celestial(c, id, z, r) {
   c.save();
   c.scale(r, r);
   c.lineCap = "round";
+  sparkle(c, z * 3.57, 1, quality < 0.9 ? 36 : 72, [
+    color,
+    trim,
+    "#ffbd38",
+    "#66dfff",
+    "#ff65dd",
+  ]);
   // Curved luminous streamers travel between the orbiting bodies.
   for (let j = 0; j < 3; j++) {
     c.save();

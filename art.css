@@ -1088,3 +1088,44 @@ dialog .row button:has(.avatar) {
     }
   }
 }
+.avatar.crystal:after,
+.avatar.crystal:before {
+  display: none;
+}
+.avatar.crystal .rim {
+  mix-blend-mode: normal;
+}
+.profile .avatar {
+  width: clamp(54px, 9vh, 80px);
+  margin: 12px 23px;
+}
+.ware:has(.avatar) {
+  grid-template-columns: 90px 1fr auto;
+  min-height: 100px;
+}
+.ware .avatar {
+  width: 52px;
+  margin: 12px 17px;
+}
+.row .avatar {
+  width: 40px;
+  margin: 14px;
+}
+.bigProduct:has(.avatar) {
+  padding: 52px 0;
+}
+.bigProduct .avatar {
+  width: min(138px, 36vw);
+}
+@media (max-width: 700px), (max-height: 710px) {
+  .profile .avatar {
+    width: 52px;
+    margin: 10px 16px;
+  }
+}
+@media (max-width: 360px), (max-height: 545px) {
+  .profile .avatar {
+    width: 44px;
+    margin: 8px 13px;
+  }
+}
