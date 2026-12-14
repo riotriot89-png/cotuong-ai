@@ -129,13 +129,21 @@
         <small>VÂN HẢI &nbsp; / &nbsp; QUẢN TRỊ</small>
         <h2>Quản trị máy chủ</h2>
         <label
-          >Khóa quản trị<input
-            type="password"
+          >Tài khoản<input
             required
-            id="key"
-            autocomplete="off"
-            placeholder="Nhập khóa riêng" /></label
-        ><button class="gold">Đăng nhập</button>
+            id="username"
+            autocomplete="username"
+            placeholder="Tên quản trị viên"
+        /></label>
+        <label
+          >Mật khẩu<input
+            required
+            type="password"
+            id="pass"
+            autocomplete="current-password"
+            placeholder="Mật khẩu"
+        /></label>
+        <button class="gold">Đăng nhập</button>
       </form>
       <p role="status" id="status"></p>
       <div id="dashboard" hidden>
@@ -145,7 +153,7 @@
           ><button onclick="tab(1)">Cửa hàng</button
           ><button onclick="tab(2)">Nhật ký</button
           ><button onclick="loadData()">Tải lại</button
-          ><button onclick="location.replace('/admintd')">Thoát</button>
+          ><button onclick="location.reload()">Thoát</button>
         </div>
         <div class="box">
           <input
@@ -193,11 +201,19 @@
         page = 0,
         edit,
         busy = false;
+      window.addEventListener("pagehide", () => {
+        secret = "";
+        el("dashboard").hidden = true;
+        el("login").hidden = false;
+      });
       el("login").onsubmit = (e) => {
         e.preventDefault();
-        secret = el("key").value.trim();
-        el("key").value = "";
-        loadData();
+        loadData({
+          val: "signin",
+          name: el("username").value.trim(),
+          password: el("pass").value,
+        });
+        el("pass").value = "";
       };
       async function loadData(change = { val: "view" }) {
         if (busy) return;
@@ -208,13 +224,24 @@
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              "X-Admin-Key": secret,
+              "X-TD-Session": secret,
             },
             body: JSON.stringify({ a: "admin", ...change }),
             signal: AbortSignal.timeout(12000),
           });
           let d = await res.json();
+          if (res.status === 403) {
+            secret = "";
+            el("dashboard").hidden = true;
+            el("editor").close();
+            el("login").hidden = false;
+          }
           if (!res.ok) throw Error(d.error || "Không thể mở bảng quản trị");
+          if (change.val === "signin") {
+            secret = d.access;
+            busy = false;
+            return loadData();
+          }
           data = d;
           el("login").hidden = true;
           el("dashboard").hidden = false;

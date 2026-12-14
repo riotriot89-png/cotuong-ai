@@ -28,18 +28,36 @@ module.exports = async (req, res) => {
 
   const admin = a === "admin";
   if (admin) {
-    const expected = process.env.TD_ADMIN_KEY;
-    if (!expected || expected.length < 32)
-      return fail("Chưa cấu hình khóa quản trị trên máy chủ", 503);
-    const supplied = req.headers["x-admin-key"];
-    if (
-      typeof supplied !== "string" ||
-      !crypto.timingSafeEqual(
-        Buffer.from(hash(supplied)),
-        Buffer.from(hash(expected)),
+    const verifier = process.env.TD_ADMIN_VERIFIER;
+    if (!verifier || !/^[a-f0-9]{32}\.[a-f0-9]{128}$/.test(verifier))
+      return fail("Máy chủ chưa cấu hình tài khoản quản trị", 503);
+    const sign = (expiry) =>
+      crypto
+        .createHmac("sha256", verifier)
+        .update("admin:" + expiry)
+        .digest("hex");
+    if (val === "signin") {
+      if (
+        name !== "ADMIN" ||
+        typeof password !== "string" ||
+        password.length > 128
       )
+        return fail("Sai tài khoản hoặc mật khẩu", 403);
+      const [salt, stored] = verifier.split(".");
+      const key = await derive(password, salt, 64);
+      if (!crypto.timingSafeEqual(key, Buffer.from(stored, "hex")))
+        return fail("Sai tài khoản hoặc mật khẩu", 403);
+      const expiry = String(Date.now() + 1800000);
+      return res.json({ access: expiry + "." + sign(expiry) });
+    }
+    const [expiry, mac] = (req.headers["x-td-session"] || "").split(".");
+    if (
+      !/^\d{13}$/.test(expiry) ||
+      Date.now() >= Number(expiry) ||
+      !/^[a-f0-9]{64}$/.test(mac || "") ||
+      !crypto.timingSafeEqual(Buffer.from(mac), Buffer.from(sign(expiry)))
     )
-      return fail("Khóa quản trị không hợp lệ", 403);
+      return fail("Vui lòng đăng nhập quản trị", 403);
   }
   try {
     const doc = await get(file, { access: "private", useCache: false });

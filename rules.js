@@ -41,15 +41,18 @@ const Dao = (() => {
       power,
       rate: 2 + c + p.lv,
       qi: 1 + c + p.lv,
-      need: Math.round(60 * 2.6 ** p.lv),
+      need: [
+        1200, 7200, 36000, 144000, 480000, 1200000, 3200000, 7200000, 14400000,
+        28800000, 57600000, 57600000,
+      ][p.lv],
+      settle: [
+        600, 1800, 3600, 7200, 14400, 21600, 28800, 43200, 64800, 86400, 0, 0,
+      ][p.lv],
       chance: Math.min(
         100,
-        90 +
-          (p.seal ? 15 : 0) -
-          p.lv * 4 +
-          d * 6 +
-          p.loss * 10 +
-          Math.min(10, (a + b) * 2),
+        Math.min(85, 82 - p.lv * 5 + Math.min(16, d * 2) + Math.min(6, a + b)) +
+          (p.seal ? 15 : 0) +
+          p.loss * 8,
       ),
       cost: p.gear.map((v, i) => Math.ceil([100, 100, 250, 160][i] * 1.6 ** v)),
     };
@@ -201,25 +204,27 @@ const Dao = (() => {
     }
     if (a === "trial") {
       check(p.lv < realms.length - 1 && p.xp >= s.need, "Cần thu đủ tu vi");
+      check(now >= (p.restUntil || 0), "Cảnh giới chưa ổn định");
       if (val === true) spend(s.need * 2);
       tasks.counts[3]++;
       p.seal = false;
-      let ok = rng() * 100 < s.chance + (val === true ? 20 : 0);
+      let ok = rng() * 100 < s.chance + (val === true ? 10 : 0);
       if (ok) {
         p.g += b.g;
         p.xp += b.xp - s.need;
         p.at = now;
+        p.restUntil = now + s.settle * 1000;
         p.lv++;
         p.loss = 0;
       } else {
-        p.xp -= Math.ceil(s.need * 0.1);
+        p.xp -= Math.ceil(s.need * 0.12);
         p.loss++;
       }
       return {
         trial: ok,
         msg: ok
           ? "Đột phá • " + realms[p.lv]
-          : "Thất bại • Mất 10% tu vi yêu cầu, thêm 10% cơ hội",
+          : "Thất bại • Mất 12% tu vi yêu cầu, thêm 8% cơ hội",
       };
     }
     if (a === "pk") {

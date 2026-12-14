@@ -67,17 +67,46 @@ function render() {
   if (max) $("trialLabel").textContent = "Xem thiên kiếp";
   tick();
 }
+function waitText(seconds) {
+  return [
+    Math.floor(seconds / 3600),
+    Math.floor(seconds / 60) % 60,
+    seconds % 60,
+  ]
+    .map((x) => String(x).padStart(2, "0"))
+    .join(":");
+}
+function remaining() {
+  return Math.max(0, Math.ceil(((p.restUntil || 0) - now()) / 1000));
+}
 function tick() {
   const b = D.bank(p, now()),
     claimed = p.day === Math.floor((now() + 25200000) / 86400000);
   $("amount").textContent = "+" + num(b.g) + " ♦ · +" + num(b.xp) + " tu vi";
   $("claim").disabled = b.t === 0;
   const needed = D.info(p).need - p.xp;
-  if (needed > 0 && p.lv < 11)
+  if (p.lv < 11) {
+    const left = remaining();
+    $("trial").className = left === 0 && needed <= 0 ? "ready" : "";
     $("trialLabel").innerHTML =
       "Độ kiếp<small>" +
-      (b.xp >= needed ? "Thu hoạch để mở" : "Thiếu " + num(needed) + " tu vi") +
+      (left
+        ? "Ổn định · " + waitText(left)
+        : needed <= 0
+          ? "Sẵn sàng"
+          : b.xp >= needed
+            ? "Thu hoạch để mở"
+            : "Thiếu " + num(needed) + " tu vi") +
       "</small>";
+    if (
+      $("panel").open &&
+      $("heading").textContent === "Thiên kiếp" &&
+      $("restClock")
+    ) {
+      if (!left) prepare();
+      else $("restClock").textContent = waitText(left);
+    }
+  }
   const tasks = D.daily(p, now());
   $("daily").className =
     !claimed ||
@@ -343,7 +372,7 @@ function shop() {
                 "Tăng công kích",
                 "Tăng máu và thủ",
                 "+1 tu vi và 1 ♦ mỗi giây",
-                "+6% vượt kiếp",
+                "+2% vượt kiếp · tối đa +16%",
               ][i] +
               "</small>",
             p.gear[i] < 30
@@ -363,20 +392,26 @@ function prepare() {
     row(D.realms[p.lv] + " →", D.realms[p.lv + 1]) +
       row("Tu vi", num(p.xp) + " / " + num(s.need)) +
       row(p.seal ? "Đã kích hoạt Lôi Ấn" : "Thành công", s.chance + "%") +
+      (s.settle ? row("Ổn định sau đột phá", waitText(s.settle)) : "") +
       btn("Xem thử thiên kiếp", "preview()") +
-      "<p><small>Ba đợt sét tự động. Thất bại mất 10% tu vi yêu cầu, tăng 10% cơ hội lần sau. Nâng Hộ lôi phù để tăng tỷ lệ.</small></p>" +
-      (p.xp < s.need
-        ? btn("Thu hoạch tu vi", "send('claim')", true)
-        : btn("Độ kiếp", "send('trial',false)", true) +
-          " " +
-          btn(
-            "Dùng đan • " +
-              num(s.need * 2) +
-              " ♦ (" +
-              Math.min(100, s.chance + 20) +
-              "%)",
-            "send('trial',true)",
-          )),
+      "<p><small>Ba đợt sét tự động. Thất bại mất 12% tu vi yêu cầu, tăng 8% cơ hội lần sau. Nâng Hộ lôi phù để tăng tỷ lệ.</small></p>" +
+      (remaining()
+        ? row(
+            "Ổn định cảnh giới",
+            '<span id="restClock">' + waitText(remaining()) + "</span>",
+          ) + "<small>Vẫn tích lũy tu vi trong thời gian này.</small>"
+        : p.xp < s.need
+          ? btn("Thu hoạch tu vi", "send('claim')", true)
+          : btn("Độ kiếp", "send('trial',false)", true) +
+            " " +
+            btn(
+              "Dùng đan • " +
+                num(s.need * 2) +
+                " ♦ (" +
+                Math.min(100, s.chance + 10) +
+                "%)",
+              "send('trial',true)",
+            )),
   );
 }
 async function board(mode = 0, refresh = true) {
@@ -569,65 +604,110 @@ function glow(tex, x, y, r, amount = 1, ry = r) {
   ctx.drawImage(tex, x - r, y - ry, 2 * r, 2 * ry);
   ctx.globalAlpha = 1;
 }
-function lattice(layer) {
-  return tile(640, (c) => {
-    let gold = layer === 1,
-      col = gold ? "#ffd691" : "#cca2ff";
-    c.strokeStyle = col;
-    c.shadowColor = gold ? "#fb8412" : "#9736ff";
-    c.shadowBlur = 6;
-    c.lineWidth = 1.6;
-    const radii = [
-      [196, 201, 258, 264],
-      [216, 248],
-      [266, 276],
-    ][layer];
-    for (let radius of radii) ring(c, radius, col, 1.6);
-    const n = [16, 24, 12][layer];
+// Alpha gradients, comet tails and filigree are baked once, never blurred per frame.
+function astral(layer) {
+  return tile(480, (c) => {
+    c.scale(0.75, 0.75);
+    const color = ["#b997ff", "#ffcb73", "#7aafff"][layer];
+    const n = [12, 18, 6][layer];
+    c.lineCap = "round";
+    c.lineJoin = "round";
+    function trace(width, alpha, ink = color) {
+      c.globalAlpha = alpha;
+      c.strokeStyle = ink;
+      c.lineWidth = width;
+      c.stroke();
+    }
+    function shine() {
+      trace(19, 0.09);
+      trace(9, 0.22);
+      trace(4, 0.63);
+      trace(1.5, 1, "#fff7ed");
+    }
+    function star(x, y, s) {
+      c.save();
+      c.translate(x, y);
+      c.globalAlpha = 1;
+      c.drawImage(layer === 1 ? amber : violet, -s * 2, -s * 2, s * 4, s * 4);
+      c.fillStyle = "#fffaeb";
+      c.beginPath();
+      for (let k = 0; k < 8; k++) {
+        let a = (k * tau) / 8,
+          r = k % 2 ? s * 0.13 : s;
+        c.lineTo(r * Math.cos(a), r * Math.sin(a));
+      }
+      c.fill();
+      c.restore();
+    }
     c.beginPath();
-    for (let k = 0; k < n; k++) {
+    for (let d of [[163, 207], [213, 247], [265]][layer]) {
+      c.moveTo(d, 0);
+      c.arc(0, 0, d, 0, tau);
+    }
+    shine();
+    for (let j = 0; j < n; j++) {
       c.rotate(tau / n);
       if (layer === 0) {
-        c.moveTo(0, -119);
-        c.bezierCurveTo(-42, -165, -48, -199, 0, -257);
-        c.bezierCurveTo(48, -199, 42, -165, 0, -119);
-        c.moveTo(-19, -213);
-        c.quadraticCurveTo(0, -220, 0, -244);
-        c.quadraticCurveTo(0, -220, 19, -213);
+        c.beginPath();
+        c.moveTo(0, -125);
+        c.bezierCurveTo(-65, -208, -12, -218, 0, -260);
+        c.bezierCurveTo(12, -218, 65, -208, 0, -125);
+        let g = c.createLinearGradient(0, -140, 0, -260);
+        g.addColorStop(0, "#431a9800");
+        g.addColorStop(0.69, "#9d51ed4d");
+        g.addColorStop(1, "#fff1ffbe");
+        c.fillStyle = g;
+        c.fill();
+        shine();
+        c.beginPath();
+        c.moveTo(0, -161);
+        c.quadraticCurveTo(-25, -198, 0, -225);
+        c.quadraticCurveTo(25, -198, 0, -161);
+        trace(1.7, 0.8, "#eee2ff");
+        star(0, -234, 10);
       } else if (layer === 1) {
-        c.moveTo(0, -220);
-        c.lineTo(-8, -232);
-        c.lineTo(0, -245);
-        c.lineTo(8, -232);
-        c.closePath();
-        for (let m = 1; m < 6; m++) {
-          c.rotate(tau / 144);
+        c.beginPath();
+        for (let k = 0; k < 7; k++) {
+          c.rotate(tau / (7 * n));
           c.moveTo(0, -244);
-          c.lineTo(0, -(m === 3 ? 222 : 234));
+          c.lineTo(0, k === 6 ? -215 : -236);
         }
-        c.rotate(tau / 144);
-      } else {
-        c.moveTo(0, -241);
-        c.lineTo(-7, -271);
-        c.lineTo(-24, -278);
-        c.lineTo(-6, -282);
-        c.lineTo(0, -309);
-        c.lineTo(6, -282);
-        c.lineTo(24, -278);
-        c.lineTo(7, -271);
+        c.rotate(-tau / n);
+        c.moveTo(-14, -228);
+        c.lineTo(0, -248);
+        c.lineTo(14, -228);
+        c.lineTo(0, -213);
         c.closePath();
-        c.moveTo(282 * Math.sin(0.07), -282 * Math.cos(0.07));
-        c.arc(0, 0, 282, -Math.PI / 2 + 0.07, -Math.PI / 2 + tau / n - 0.07);
+        trace(5, 0.23);
+        trace(1.6, 1, "#ffe4a0");
+        if (j % 3 === 0) star(0, -231, 23);
+        else {
+          c.beginPath();
+          c.arc(0, -229, 4, 0, tau);
+          c.fillStyle = "#fff0a1";
+          c.fill();
+        }
+      } else {
+        // A tapered ribbon follows each orbiting star.
+        for (let k = 0; k < 22; k++) {
+          c.beginPath();
+          let a = -Math.PI / 2 - k * 0.04;
+          c.arc(0, 0, 278 - k * 0.55, a - 0.042, a);
+          trace(17, 0.14 * (1 - k / 22));
+          trace(6 * (1 - k / 22), 0.95 * (1 - k / 22), "#a3dbff");
+        }
+        star(0, -277, 31);
+        c.beginPath();
+        c.moveTo(0, -294);
+        c.quadraticCurveTo(38, -260, 78, -267);
+        c.lineTo(39, -255);
+        c.closePath();
+        trace(2, 0.95, "#c3daff");
       }
     }
-    c.stroke();
-    c.shadowBlur = 0;
-    c.strokeStyle = "#fff8dc";
-    c.lineWidth = 0.65;
-    c.stroke();
   });
 }
-const seals = [0, 1, 2].map(lattice);
+const seals = [0, 1, 2].map(astral);
 function wheel(id, x, y, r, angle, alpha, flat = 1) {
   ctx.save();
   ctx.translate(x, y);
@@ -844,8 +924,8 @@ function meditate(t, w, h) {
     state = movie ? stormScene(time, w, h, x, y, r) : null,
     end = state?.end || 0,
     shock = state?.impact || 0,
-    z = reduced ? 0 : time * 0.0001,
-    size = r * (1 + 0.018 * Math.sin(z * 15) + shock * 0.04),
+    z = reduced ? 0 : time * 0.00028,
+    size = r * (1 + 0.018 * Math.sin(z * 5) + shock * 0.04),
     base = y + r * 0.79;
   ctx.save();
   if (shock && !reduced)
@@ -870,29 +950,18 @@ function meditate(t, w, h) {
         0.86,
       );
   }
-  wheel(0, x, y, size * 1.26, z, 0.72);
-  wheel(1, x, y, size * 1.31, -z * 1.4, 0.92);
-  wheel(2, x, y, size * 1.31, z * 0.62, 0.85);
-  wheel(1, x, y, size * 0.88, z * 2, 0.69);
-  for (let i = 0; i < 8; i++) {
-    let a = (i * tau) / 8 - z * 1.4;
-    glow(
-      i % 2 ? amber : ice,
-      x + Math.sin(a) * size * 1.19,
-      y + Math.cos(a) * size * 1.19,
-      r * 0.14,
-      0.85,
-    );
-  }
-  for (let j = 0; j < 3; j++)
+  wheel(0, x, y, size * 1.18, z * 0.59, 0.86);
+  wheel(1, x, y, size * 1.29, -z * 1.12, 0.95);
+  wheel(2, x, y, size * 1.33, z * 1.68, 0.91);
+  for (let j = 0; j < 2; j++)
     wheel(
-      j,
+      j + 1,
       x,
-      base + j * r * 0.073,
-      size * (1.04 + j * 0.29),
-      z * (j === 1 ? -3 : 2),
-      0.8,
-      0.15,
+      base + j * r * 0.1,
+      size * (1.33 + j * 0.24),
+      z * (j === 1 ? -1.25 : 1.93),
+      0.92,
+      0.16,
     );
   glow(light, x, base, r * 1.85, 0.72, r * 0.22);
   ctx.globalCompositeOperation = "source-over";
@@ -918,22 +987,30 @@ function meditate(t, w, h) {
     ctx.restore();
     glow(ice, x, y - r, r * 0.78, alpha * 0.85, r * 0.2);
   }
+  // Orbits cross behind the robe on the far side.
   for (let k = 0; k < 3; k++) {
-    let a = z * (k + 2) + k * 2.1;
+    const a = z * (k === 1 ? -2.8 : 2.1) + (k * tau) / 3;
     ctx.save();
-    ctx.translate(x, y + r * (0.12 + k * 0.24));
-    ctx.rotate((k - 1) * 0.16);
-    ctx.scale(1, 0.18);
-    ctx.beginPath();
-    ctx.arc(0, 0, size * (1.05 + k * 0.13), a, a + 2.15);
-    ctx.strokeStyle = k === 1 ? "#ffd994" : "#caa6ff";
-    ctx.lineWidth = 4;
-    ctx.globalAlpha = 0.7;
-    ctx.stroke();
+    ctx.translate(x, y + r * (0.26 + k * 0.09));
+    ctx.rotate((k - 1) * 0.23);
+    const rad = size * (1.12 + k * 0.1);
+    for (let j = 0; j < 9; j++) {
+      const b = a - j * 0.17;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rad, rad * 0.19, 0, b - 0.18, b);
+      ctx.globalAlpha = (1 - j / 9) * (0.57 + 0.38 * Math.sin(b));
+      ctx.strokeStyle = k === 1 ? "#ffe098" : "#ccdaff";
+      ctx.lineWidth = 1 + (1 - j / 9) * 1.8;
+      ctx.stroke();
+    }
+    const bx = Math.cos(a) * rad,
+      by = Math.sin(a) * rad * 0.19;
+    glow(k === 1 ? amber : ice, bx, by, r * 0.18, 0.9);
+    glow(amber, bx, by, r * 0.04, 1);
     ctx.restore();
   }
-  for (let i = 0; i < 55; i++) {
-    let v = (i * 0.618 + z * (movie ? 6 : 1.7)) % 1,
+  for (let i = 0; i < (quality < 0.9 ? 16 : 36); i++) {
+    let v = (i * 0.618 + z * (movie ? 2.3 : 0.62)) % 1,
       a = i * 2.4 + z * 2 + v * 3,
       d = r * (0.63 + v * 0.94);
     glow(
@@ -951,7 +1028,7 @@ let last = 0,
   quality = 1;
 function frame(t) {
   requestAnimationFrame(frame);
-  if (t - last < 1000 / 50) return;
+  if (t - last < (quality < 0.9 ? 31 : 15)) return;
   const dt = t - last;
   last = t;
   if (dt < 200) {

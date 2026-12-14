@@ -4,18 +4,22 @@ const assert = require("node:assert/strict"),
   p = D.fresh("Mây", 0, t);
 assert.equal(D.bank(p, t + 1e9).t, 86400);
 assert.throws(() => D.act(p, "trial", false, t, []));
-D.act(p, "claim", null, t + 60000, []);
-assert.equal(p.xp, 60);
-assert.throws(() => D.act(p, "claim", null, t + 60000, []));
-D.act(p, "trial", false, t + 60000, [], () => 0.99);
+D.act(p, "claim", null, t + 1200000, []);
+assert.equal(p.xp, 1200);
+assert.throws(() => D.act(p, "claim", null, t + 1200000, []));
+D.act(p, "trial", false, t + 1200000, [], () => 0.99);
 assert.equal(p.lv, 0);
-assert.equal(p.xp, 54);
-D.act(p, "claim", null, t + 67000, []);
-D.act(p, "trial", false, t + 67000, [], () => 0.5);
+assert.equal(p.xp, 1056);
+D.act(p, "claim", null, t + 1345000, []);
+D.act(p, "trial", false, t + 1345000, [], () => 0.5);
 assert.equal(p.lv, 1);
 assert.equal(p.xp, 1);
+const fast = { ...p, xp: 100000 };
+assert.throws(() => D.act(fast, "trial", false, t + 1345001, []));
+D.act(fast, "trial", false, t + 1945000, [], () => 0);
+assert.equal(fast.lv, 2);
 const power = D.info(p).power;
-D.act(p, "buy", 0, t + 67000, []);
+D.act(p, "buy", 0, t + 1345000, []);
 assert(D.info(p).power > power);
 D.act(p, "daily", null, t, []);
 assert.throws(() => D.act(p, "daily", null, t, []));
@@ -56,7 +60,7 @@ async function call(body, cookie = "", adminKey = "") {
       body,
       method: "POST",
       headers: {
-        "x-admin-key": adminKey,
+        "x-td-session": adminKey,
         cookie,
         "content-type": "application/json",
       },
@@ -89,12 +93,21 @@ async function call(body, cookie = "", adminKey = "") {
   assert.equal((await call({ ...reg, a: "login" })).value.p.log.length, 1);
   assert(!JSON.stringify(two.value).includes("salt"));
   const admin = { a: "admin", val: "view" };
-  delete process.env.TD_ADMIN_KEY;
+  delete process.env.TD_ADMIN_VERIFIER;
   assert.equal((await call(admin)).code, 503);
-  const key = (process.env.TD_ADMIN_KEY = require("crypto")
-    .randomBytes(32)
-    .toString("hex"));
+  const crypto = require("crypto"),
+    salt = crypto.randomBytes(16).toString("hex"),
+    pw = crypto.randomUUID();
+  process.env.TD_ADMIN_VERIFIER =
+    salt + "." + crypto.scryptSync(pw, salt, 64).toString("hex");
+  const login = { a: "admin", val: "signin", name: "ADMIN", password: pw };
   assert.equal((await call(admin)).code, 403);
+  assert.equal(
+    (await call({ ...login, password: "not-a-password" })).code,
+    403,
+  );
+  assert.equal((await call({ ...login, name: "guest" })).code, 403);
+  const key = (await call(login)).value.access;
   let dash = (await call(admin, "", key)).value;
   assert.equal(dash.players.length, 2);
   assert(!JSON.stringify(dash).includes("salt"));
