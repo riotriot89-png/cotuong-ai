@@ -716,6 +716,7 @@ const monk = imageFor("meditate"),
   fighter = imageFor("hero");
 function play(r, result) {
   $("panel").close();
+  $("toast").textContent = "";
   movie = {
     r,
     result,
@@ -1721,21 +1722,76 @@ function preview() {
     msg: "Xem thử hoàn tất • Không trừ tài nguyên",
   });
 }
-const stormCloud = tile(512, (c) => {
-  c.globalCompositeOperation = "lighter";
-  for (let j = 0; j < 70; j++) {
-    let a = j * 2.4,
-      d = 45 + j * 2.5;
-    c.globalAlpha = 0.32;
-    c.drawImage(
-      j % 3 ? violet : ice,
-      Math.cos(a) * d - 55,
-      Math.sin(a) * d - 55,
-      110,
-      110,
-    );
+// Build the cloud density once. Two drifting layers catch the discharge light.
+const thunderBank = tile(512, (c) => {
+  let seed = 1327;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let j = 0; j < 420; j++) {
+    const x = rand() * 512,
+      y = rand() * 170 + 12,
+      r = 12 + rand() * 62;
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, "rgba(86,102,151,.32)");
+    g.addColorStop(0.72, "rgba(21,29,58,.45)");
+    g.addColorStop(1, "rgba(7,11,27,0)");
+    c.fillStyle = g;
+    c.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
 });
+let strikeCache;
+function strikePaths(w, head, level, round) {
+  const key = [w, head, level, round].join("/");
+  if (strikeCache?.key === key) return strikeCache;
+  let seed = 18461 + round * 1777 + level * 3049;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const groups = [new Path2D(), new Path2D(), new Path2D()];
+  function channel(ax, ay, bx, by, depth) {
+    let points = [
+      [ax, ay],
+      [bx, by],
+    ];
+    for (let n = 0; n < 6 - depth; n++) {
+      const next = [points[0]];
+      for (let i = 1; i < points.length; i++) {
+        const [x, y] = points[i - 1],
+          [a, b] = points[i];
+        const k = (rand() - 0.5) * 0.47,
+          p = 0.38 + 0.24 * rand();
+        next.push(
+          [x + (a - x) * p - (b - y) * k, y + (b - y) * p + (a - x) * k],
+          points[i],
+        );
+      }
+      points = next;
+    }
+    const path = groups[depth];
+    path.moveTo(ax, ay);
+    for (const [x, y] of points) path.lineTo(x, y);
+    if (depth === 2) return;
+    const forks = depth ? 3 : 7 + Math.floor(level * 0.55);
+    for (let i = 0; i < forks; i++) {
+      const v = 0.05 + 0.8 * rand();
+      const [x, y] = points[Math.floor(v * (points.length - 1))];
+      const side = depth ? Math.sign(bx - ax) : rand() > 0.5 ? 1 : -1;
+      const length =
+        (depth ? 0.14 : 0.54) *
+        Math.min(head, w * 0.68) *
+        (0.32 + rand()) *
+        (1 - v * 0.57);
+      channel(
+        x,
+        y,
+        x + side * length,
+        y + length * (0.12 + rand() * 0.94),
+        depth + 1,
+      );
+    }
+  }
+  const origin = w * 0.5 + (rand() - 0.5) * Math.min(w * 0.56, head * 1.14);
+  channel(origin, -5, w / 2, head, 0);
+  strikeCache = { key, groups, origin };
+  return strikeCache;
+}
 function stormScene(t, w, h, x, y, r) {
   const ok = movie.result.trial,
     { waves, level } = movie.storm,
@@ -1759,76 +1815,146 @@ function stormScene(t, w, h, x, y, r) {
         " / " +
         waves;
   if ($("detail").textContent !== text) $("detail").textContent = text;
+  const bank = level >= 8 ? rose : level >= 4 ? violet : ice;
+  const tint = level >= 8 ? "#ff582e" : level >= 4 ? "#9947ff" : "#338aff";
+  const rim = level >= 8 ? "#ffd28a" : level >= 4 ? "#e0bbff" : "#9fefff";
+  const { groups, origin } = strikePaths(w, head, level, round);
+  const leader = clamp((phase - 1290) / 260);
+  const charge = clamp(phase / 1450) * (1 - u) * (1 - end);
+  const flash = reduced ? 0.24 * impact : impact ** 2;
+  const drift = reduced ? 0 : Math.sin(t * 0.00039) * w * 0.045;
   ctx.save();
+  ctx.globalAlpha = 0.87 * (1 - end);
+  ctx.drawImage(
+    thunderBank,
+    -w * 0.09 + drift,
+    -head * 0.27,
+    w * 1.18,
+    head * 1.52,
+  );
+  ctx.globalAlpha = 0.63 * (1 - end);
+  ctx.drawImage(
+    thunderBank,
+    -w * 0.09 - drift,
+    -head * 0.29,
+    w * 1.18,
+    head * 1.24,
+  );
   ctx.globalCompositeOperation = "lighter";
-  ctx.save();
-  ctx.translate(x, head * 0.28);
-  ctx.scale(w / 410, h / 1350);
-  ctx.rotate(t * 0.00032);
-  glow(stormCloud, 0, 0, 320, 0.67 * (1 - end));
-  ctx.restore();
-  wheel(2, x, head * 0.36, r * 1.95, -t * 0.0005, 0.65 * (1 - end), 0.19);
-  wheel(1, x, head * 0.36, r * 1.52, t * 0.00073, 0.7 * (1 - end), 0.2);
-  glow(ice, x, head * 0.36, r * (0.3 + clamp(phase / 1500)), 1 - end, r * 0.36);
-  if (impact > 0) {
-    // Seeded stepped branches keep the same lightning path between frames.
-    let seed = round + 1,
-      rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  glow(
+    bank,
+    origin,
+    head * 0.14,
+    head * 1.35,
+    0.52 * charge + flash,
+    head * 0.44,
+  );
+  glow(bank, x, head, r * 2.1, flash * 0.65);
+  if (!reduced) {
+    for (let i = 0; i < 26; i++) {
+      const v = (i * 0.618 + t * 0.00049) % 1;
+      glow(
+        bank,
+        (w * i * 0.38197 + w * v * 0.033) % w,
+        v * h,
+        1 + (i % 3),
+        0.54 * Math.sin(v * Math.PI),
+        3 + (i % 6),
+      );
+    }
+  }
+  // A faint leader descends before the bright return stroke.
+  if (leader > 0 && u < 1) {
+    ctx.save();
+    const reach = head * (1 - (1 - leader) ** 1.6);
     ctx.beginPath();
-    const forks = Math.min(4, round + Math.floor(level / 4));
-    const spread = Math.min(0.62, (w * 0.45) / (Math.max(1, forks) * r));
-    for (let j = -forks; j <= forks; j++) {
-      let ax = x + j * r * spread,
-        ay = head * 0.36;
-      ctx.moveTo(ax, ay);
-      for (let k = 1; k <= 24; k++) {
-        let v = k / 24,
-          bx =
-            x +
-            j * r * spread * (1 - v * 0.65) +
-            (rand() - 0.5) * r * 0.42 * Math.sin(v * Math.PI),
-          by = head * (0.36 + 0.66 * v);
-        ctx.lineTo(bx, by);
-        if (k % 5 === 0) {
-          for (let b = 1; b <= 5; b++)
-            ctx.lineTo(
-              bx + (b * 0.08 + rand() * 0.13) * r * (k % 2 ? 1 : -1),
-              by + b * 0.052 * r,
-            );
-          ctx.moveTo(bx, by);
-        }
+    ctx.rect(0, 0, w, reach + 2);
+    ctx.clip();
+    const scale = Math.max(0.75, Math.min(1.28, head / 230));
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    const strength =
+      phase < 1550 ? leader * 0.37 : reduced ? 0.48 * impact : impact ** 1.5;
+    for (let i = 2; i >= 0; i--) {
+      const width = [1, 0.39, 0.16][i] * scale;
+      for (const [size, color, alpha] of [
+        [32, tint, 0.08],
+        [14, tint, 0.22],
+        [6, rim, 0.56],
+        [2.25, "#ffffff", 1],
+      ]) {
+        if (i === 2 && size > 6) continue;
+        if (i === 1 && size > 14) continue;
+        ctx.lineWidth = Math.max(0.48, width * size);
+        ctx.globalAlpha = strength * alpha;
+        ctx.strokeStyle = color;
+        ctx.stroke(groups[i]);
       }
     }
-    ctx.lineJoin = "round";
-    for (let [size, color] of [
-      [19 + level, level >= 8 ? "#f53255" : level >= 4 ? "#8933ff" : "#246ce0"],
-      [8, level >= 8 ? "#ffb65c" : level >= 4 ? "#c595ff" : "#79d9ff"],
-      [3, "#ffffff"],
-    ]) {
-      ctx.globalAlpha = clamp(impact * 5) * (size > 10 ? 0.45 : 1);
-      ctx.strokeStyle = color;
-      ctx.lineWidth = size;
-      ctx.stroke();
-    }
-    glow(ice, x, head * 0.67, r * 0.36, impact, head * 0.64);
-    glow(ice, x, head, r * 1.4, impact);
-    glow(amber, x, head, r * 0.55, impact);
-    ctx.save();
-    ctx.translate(x, head);
-    ctx.scale(1, 0.32);
-    ctx.globalAlpha = (1 - u) * 0.9;
-    ring(ctx, r * (0.15 + u * 2.6), "#ffdfb7", 3);
     ctx.restore();
-    for (let i = 0; i < 44 + level * 3; i++) {
-      let a = i * 2.4,
-        d = r * u * (0.6 + (i % 6) * 0.32);
-      glow(
-        i % 3 ? amber : ice,
-        x + d * Math.cos(a),
-        head + d * Math.sin(a) + r * u * u,
-        0.045 * r,
-        1 - u,
-      );
+    if (phase < 1550) glow(bank, x, head, r * 0.47, leader * 0.45);
+  }
+  if (impact > 0) {
+    // Short travelling arcs cling to the curved shield.
+    if (!reduced) {
+      for (const sign of [-1, 1]) {
+        const tip = clamp(u * 1.6) * 2.65;
+        ctx.beginPath();
+        for (let k = 0; k <= 48; k++) {
+          const a = tip * (0.46 + (0.54 * k) / 48);
+          const rad =
+            r *
+            (1.05 +
+              0.019 * Math.sin(k * 35 + round) +
+              0.012 * Math.cos(k * 6.51 + sign));
+          ctx.lineTo(x + sign * rad * Math.sin(a), y - rad * Math.cos(a));
+        }
+        ctx.globalAlpha = impact * 0.36;
+        ctx.strokeStyle = tint;
+        ctx.lineWidth = 6;
+        ctx.stroke();
+        ctx.globalAlpha = impact;
+        ctx.strokeStyle = rim;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        glow(
+          bank,
+          x + sign * r * 1.05 * Math.sin(tip),
+          y - r * 1.05 * Math.cos(tip),
+          r * 0.24,
+          impact,
+        );
+      }
+    }
+    // Shield contact and two expanding pressure waves.
+    glow(bank, x, head, r * 1.15, flash);
+    glow(amber, x, head, r * 0.46, flash * 0.84);
+    glow(ice, x, head, r * 1.84, flash * 0.76, r * 0.056);
+    for (let j = 0; j < 2; j++) {
+      const v = clamp((u - j * 0.135) * 1.28);
+      if (!v) continue;
+      ctx.save();
+      ctx.translate(x, head + r * 0.06 * v);
+      ctx.scale(1, 0.19);
+      ctx.globalAlpha = (1 - v) ** 2 * (reduced ? 0.2 : 0.86);
+      ring(ctx, r * (0.12 + 2.45 * (1 - (1 - v) ** 2)), j ? tint : rim, 3 - j);
+      ctx.restore();
+    }
+    if (!reduced) {
+      for (let i = 0; i < 32 + level * 2; i++) {
+        const a = i * 2.39996,
+          speed = 0.74 + (i % 7) * 0.218;
+        const vx = Math.cos(a) * r * speed,
+          vy = (Math.sin(a) * 0.57 - 0.26) * r * speed;
+        const v = Math.max(0, u - 0.038);
+        ctx.beginPath();
+        ctx.moveTo(x + vx * v, head + vy * v + r * 1.42 * v * v);
+        ctx.lineTo(x + vx * u, head + vy * u + r * 1.42 * u * u);
+        ctx.globalAlpha = impact * 0.88;
+        ctx.strokeStyle = i % 4 ? rim : "#fff1bf";
+        ctx.lineWidth = 0.8 + (i % 3) * 0.45;
+        ctx.stroke();
+      }
     }
   }
   if (end) {
@@ -2146,7 +2272,10 @@ function meditate(t, w, h) {
     base = y + r * 0.79;
   ctx.save();
   if (shock && !reduced)
-    ctx.translate(Math.sin(time) * shock * 5, Math.cos(time * 2) * shock * 4);
+    ctx.translate(
+      Math.sin(time * 0.05) * shock * 1.6,
+      Math.cos(time * 0.032) * shock * 2.3,
+    );
   ctx.globalCompositeOperation = "source-over";
   glow(darkInk, x, y, r * 1.7, 0.48);
   ctx.globalCompositeOperation = "lighter";

@@ -20,3 +20,4 @@ Bản Hồ Trăng đã tích hợp vào main. Khi cập nhật gameplay giữ l�
 - D.info tính stage từ tu vi đã thu. Sơ kỳ dưới 50%, Trung kỳ từ 50%, Viên mãn từ 100%. Giữ nguyên mốc need và tu vi dư. Chân Tiên là cấp cuối.
 - D.act kiểm tra Viên mãn, thời gian ổn định và từ Anh Biến cần Lôi Ấn đã dùng hoặc đan trả bằng linh thạch. Cơ hội cơ bản giảm từ 86% đến 10%. Lôi Ấn cộng 15 điểm phần trăm, đan cộng 10. Thất bại mất 12–32% mốc need, cộng dồn 8 điểm phần trăm cho lần sau, đặt lại khi đột phá.
 - Kết quả trial trả storm của cảnh giới trước đột phá. game.js dùng storm cho 3–9 đợt sét. Xem thử không thay đổi dữ liệu. Chạy node test.cjs để kiểm tra cả 11 lần chuyển cảnh giới.
+- Hiệu ứng thiên kiếp trong game.js dùng thunderBank, strikePaths và stormScene. Đường sét được lưu theo kích thước và đợt đánh. Giữ đồng bộ mốc va chạm 1550 ms trong mỗi đợt 2500 ms với hiệu ứng kết giới.
