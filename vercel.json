@@ -1,10 +1,1 @@
-{
-  "buildCommand": "bash build.sh",
-  "outputDirectory": "public",
-  "functions": {
-    "api/move.js": {
-      "includeFiles": "native/**",
-      "maxDuration": 20
-    }
-  }
-}
+{"buildCommand":"bash build.sh","outputDirectory":"public"}
