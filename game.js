@@ -945,8 +945,7 @@ const prisms = [
   "#428fff",
   "#ff6cff",
 ];
-const jewels = [],
-  stars = new Map();
+const stars = new Map();
 function sparkle(c, t, r, n, colors) {
   c.save();
   c.globalCompositeOperation = "lighter";
@@ -975,7 +974,7 @@ function sparkle(c, t, r, n, colors) {
           b.fill();
         }),
       );
-    let s = r * (0.025 + 0.13 * k ** 4) * (n <= 20 ? 1.65 : 1);
+    let s = r * (0.025 + 0.13 * k ** 4) * (n <= 20 ? 1.12 : 1);
     c.globalAlpha = 0.36 + 0.64 * k;
     c.drawImage(
       stars.get(color),
@@ -986,56 +985,6 @@ function sparkle(c, t, r, n, colors) {
     );
   }
   c.restore();
-}
-function regalia(id) {
-  return (jewels[id] ??= tile(320, (b) => {
-    b.scale(2, 2);
-    let i = id - 9,
-      hue = prisms[i],
-      accent = prisms[(i + 3) % 8],
-      count = [8, 12, 6, 5, 10, 7, 4, 9][i];
-    const gold = b.createLinearGradient(-40, -50, 42, 60);
-    ["#ffec91", "#954420", "#fff8cc", "#df9124", "#fff4b2"].forEach((v, j) =>
-      gold.addColorStop(j / 4, v),
-    );
-    ring(b, 47, gold, 9);
-    ring(b, 47, hue, 5);
-    ring(b, 54, gold, 1);
-    for (let j = 0; j < count; j++) {
-      b.rotate(tau / count);
-      for (let side of [-1, 1]) {
-        b.save();
-        b.scale(side, 1);
-        b.beginPath();
-        b.moveTo(0, -44);
-        b.bezierCurveTo(22, -45, 12, -58, i % 2 ? 18 : 7, -69);
-        b.quadraticCurveTo(3, -57, 0, -62);
-        b.closePath();
-        b.fillStyle = accent;
-        b.fill();
-        b.strokeStyle = gold;
-        b.lineWidth = 1.5;
-        b.stroke();
-        b.restore();
-      }
-      const tip = j % 2 ? 61 : 74;
-      b.beginPath();
-      b.moveTo(0, -tip);
-      b.lineTo(8, -53);
-      b.lineTo(0, -44);
-      b.lineTo(-8, -53);
-      b.closePath();
-      b.fillStyle = hue;
-      b.fill();
-      b.stroke();
-      b.beginPath();
-      b.moveTo(0, -tip + 3);
-      b.lineTo(-5, -54);
-      b.lineTo(0, -49);
-      b.fillStyle = "#fffbd7";
-      b.fill();
-    }
-  }));
 }
 const trimColors = [
   "#bdfa7a",
@@ -1052,80 +1001,210 @@ const trimColors = [
 function animateRim(node, t) {
   const c = node.getContext("2d"),
     id = +node.dataset.trim,
-    color = trimColors[id];
+    h = trimColors[id],
+    g = "#ffe6a0",
+    sin = Math.sin;
   c.setTransform(1, 0, 0, 1, 80, 80);
   c.clearRect(-80, -80, 160, 160);
-  if (id >= 9) c.drawImage(regalia(id), -80, -80, 160, 160);
   c.save();
-  c.rotate(t * (id % 2 ? -0.87 : 0.91));
-  c.lineCap = "round";
-  for (let i = 0; i < 2; i++) {
-    c.rotate(Math.PI);
-    c.beginPath();
-    c.arc(0, 0, 51, -1.2, 0);
-    c.strokeStyle = color + "66";
-    c.lineWidth = 4;
-    c.stroke();
-    c.beginPath();
-    c.arc(0, 0, 51, -0.56, 0);
-    c.strokeStyle = "#fff7bc";
-    c.lineWidth = 1.8;
-    c.stroke();
-    c.drawImage(id % 3 === 0 ? amber : ice, 36, -15, 30, 30);
-    c.save();
-    c.translate(51, 0);
-    c.rotate(t * 2);
-    motif(c, 8, t, 6 + 2 * Math.sin(t * 4), "#fffde0");
-    c.restore();
+  c.lineJoin = "round";
+  if (id >= 9) {
+    ring(c, 45, "#17162c", 8);
+    ring(c, 48, g, 2);
+    ring(c, 44, h, 4);
+    ring(c, 41, g, 1);
+    around(c, 36, t * 0.11, (i) => {
+      c.fillStyle = i % 3 ? "#fff6bd" : "#532849";
+      c.fillRect(-1, -47, 2, 4);
+    });
+    around(c, 2, -t, () => {
+      c.beginPath();
+      c.arc(0, 0, 49, 0, 0.76);
+      c.strokeStyle = "#fffde4";
+      c.lineWidth = 1.8;
+      c.stroke();
+      flare(c, 49, 0, 13, id % 2 ? amber : ice);
+    });
   }
-  c.restore();
-  if (id === 3 || id === 5) {
-    c.save();
-    c.translate(0, id === 3 ? -50 : 50);
-    motif(c, id, t, 29, color);
-    c.restore();
+  switch (id) {
+    case 0:
+      mirror(c, () => {
+        for (let i = 0; i < 6; i++) {
+          c.save();
+          c.rotate(0.4 + i * 0.43);
+          c.translate(0, -52);
+          c.rotate(1 + 0.45 * sin(t * 2 + i));
+          motif(c, 0, t, 11, h);
+          c.restore();
+        }
+      });
+      break;
+    case 1:
+    case 7:
+      around(c, id === 1 ? 1 : 2, (id === 1 ? -1 : 1) * t * 0.76, () => {
+        for (let j = 20; j >= 0; j--) {
+          c.save();
+          c.rotate(-j * 0.096);
+          c.translate(0, -53 - 4 * sin(t * 5 - j * 0.6));
+          gem(c, 0, 0, 8 - j * 0.29, j % 2 ? h : g);
+          c.restore();
+        }
+        c.translate(0, -54);
+        paint(c, "M13 1L0 9 -17 4 -9 0 -20 -13 -4 -6 5 -8Z", h, g, 1.5);
+        gem(c, 3, -2, 3, "#ff3232");
+      });
+      if (id === 7) flare(c, 0, 53, 23, amber);
+      break;
+    case 2:
+      for (let i = 0; i < 12; i++) {
+        c.save();
+        c.translate(
+          (i % 2 ? -1 : 1) * (46 + 10 * sin(t + i)),
+          ((i * 39 + t * 30) % 120) - 60,
+        );
+        c.rotate(t + i);
+        motif(c, 2, t, 8, h);
+        c.restore();
+      }
+      break;
+    case 3:
+    case 5:
+      c.save();
+      c.translate(0, id === 3 ? -39 : 41);
+      motif(c, id, t * (id === 3 ? 1 : 0.45), id === 3 ? 36 : 48, h);
+      c.restore();
+      break;
+    case 4:
+      around(c, 7, 0, (i) => {
+        c.translate(0, -53);
+        blossom(c, t * 0.3 + i, 10 + 4 * sin(t * 2 + i));
+      });
+      break;
+    case 6:
+      mirror(c, () => {
+        c.translate(41, -25);
+        c.rotate(0.16 * sin(t * 3));
+        paint(c, "M-8 4Q25 -16 5 -45Q12 -19 -15 -12L0 -8Z", "#6e123c", h, 3);
+        flare(c, 6, -39, 12, rose);
+      });
+      break;
+    case 8:
+      c.rotate(t * 0.45);
+      paint(c, "M0 -67L39 54 -62 -21 62 -21 -39 54Z", null, h, 1.6);
+      around(c, 5, 0, (i) => {
+        c.translate(0, -65);
+        motif(c, 8, t, 10 + 3 * sin(t * 3 + i), g);
+      });
+      break;
+    case 9:
+      around(c, 8, 0, (i) => {
+        c.translate(0, -42);
+        c.scale(1, 0.8 + 0.22 * sin(t * 2 + i * 0.78));
+        paint(c, "M0 0Q-21 -10 0 -33Q21 -10 0 0", "#cf1568", g, 1.7);
+        paint(c, "M0 0Q-11 -6 0 -26Q9 -6 0 0", h, "#ffaeda", 1.5);
+        gem(c, 0, -9, 5, g);
+      });
+      break;
+    case 10:
+      around(c, 12, -t * 0.28, (i) => {
+        c.translate(0, -45);
+        c.scale(1, 0.75 + 0.26 * sin(i * 2 + t * 3));
+        paint(c, "M-10 -2L-6 -20 0 -30 8 -17 10 -2Z", "#2186d5", h, 2);
+        paint(c, "M0 -30L-6 -4 6 -12Z", "#daffff");
+      });
+      break;
+    case 11:
+      around(c, 6, t * 0.4, (i) => {
+        c.translate(0, -47);
+        c.rotate(0.18 * sin(t * 2));
+        paint(c, "M-17 0Q-10 -26 8 -28Q-3 -13 16 -4L3 3Z", "#fd7820", g, 2);
+        gem(c, 0, -10, 8, h);
+        flare(c, 0, -15, 16, amber);
+      });
+      break;
+    case 12:
+      around(c, 5, 0, (i) => {
+        c.translate(0, -51 - 6 * sin(t * 2 + i));
+        c.rotate(t);
+        paint(
+          c,
+          "M0 -18L5 -6 17 -5 8 4 11 15 0 9 -11 15 -8 4 -17 -5 -5 -6Z",
+          "#6d34e1",
+          g,
+          1.5,
+        );
+        gem(c, 0, 0, 9, h);
+      });
+      break;
+    case 13:
+      mirror(c, () => {
+        for (let i = 0; i < 5; i++) {
+          c.save();
+          c.rotate(2.74 - i * 0.55);
+          c.translate(0, -46);
+          c.rotate(0.24 * sin(t * 2 + i));
+          paint(c, "M0 1Q-6 -26 20 -26Q19 -2 0 1", "#12754e", g, 1.6);
+          paint(c, "M0 1Q10 -18 20 -26Q13 -9 0 1", h);
+          c.restore();
+        }
+      });
+      gem(c, 0, 52, 16, h);
+      break;
+    case 14:
+      around(c, 7, 0, (i) => {
+        c.translate(0, -43);
+        c.transform(
+          1,
+          0,
+          0.36 * sin(t * 6 + i),
+          0.84 + 0.19 * sin(t * 5 + i),
+          0,
+          0,
+        );
+        paint(
+          c,
+          "M-15 0Q-14 -17 -4 -22L-4 -12Q6 -19 3 -33Q23 -4 4 2Z",
+          h,
+          g,
+          1.3,
+        );
+        paint(c, "M-7 0L5 -18 3 1Z", "#ffce43");
+      });
+      break;
+    case 15:
+      around(c, 4, 0.2 * sin(t), () => {
+        c.translate(0, -49);
+        paint(
+          c,
+          "M-26 5Q-12 -18 -16 -22L-6 -11 0 -29 6 -11 18 -22Q11 -9 26 5L0 -1Z",
+          "#1947bc",
+          "#88faff",
+          2,
+        );
+        gem(c, 0, -8, 9, g);
+      });
+      around(c, 4, t, () => flare(c, 0, -51, 16, ice));
+      break;
+    case 16:
+      around(c, 9, t * 0.32, (i) => {
+        c.translate(0, -54);
+        c.rotate(t * 1.7 + i);
+        c.scale(0.65 + 0.31 * sin(t * 3 + i), 1);
+        gem(c, 0, 0, 21, "hsl(" + i * 40 + " 98% 57%)");
+      });
+      break;
   }
-  for (let i = 0; i < 6; i++) {
-    let u = (t * 0.36 + i * 0.617) % 1,
-      a = i * 2.4 + t * 0.43;
-    c.save();
-    if ([0, 2, 4].includes(id)) {
-      c.translate(
-        (i % 2 ? 1 : -1) * (46 + 11 * Math.sin(u * 5 + i)),
-        u * 130 - 65,
-      );
-      c.rotate(a + u * 3);
-    } else {
-      c.rotate(a);
-      c.translate(57 + 7 * Math.sin(t * 2 + i), 0);
-      c.rotate(Math.PI / 2);
-    }
-    c.globalAlpha = 0.92 * Math.sin(Math.PI * u);
-    motif(
-      c,
-      id >= 9
-        ? [4, 2, 3, 8, 0, 6, 1, 5][id - 9]
-        : id === 3 || id === 5
-          ? 8
-          : id,
-      t,
-      id === 1 || id === 7 ? 12 : 7,
-      color,
+  if (id >= 9) {
+    c.globalCompositeOperation = "source-atop";
+    const enamel = c.createLinearGradient(0, -72, 0, 74);
+    ["#fff7b965", "#24002d30", "#ffffff59", "#1100327a", "#ffe59a55"].forEach(
+      (v, i) => enamel.addColorStop(i / 4, v),
     );
-    c.restore();
+    c.fillStyle = enamel;
+    c.fillRect(-80, -80, 160, 160);
   }
-  if (id === 6 || id === 8) {
-    c.strokeStyle = color;
-    c.lineWidth = 1.6;
-    c.beginPath();
-    for (let i = 0; i <= 84; i++) {
-      let a = (i * tau) / 84,
-        d = 57 + Math.sin(8 * a + t * 5) * 3 + Math.sin(a * 29 - t * 9) * 4;
-      c.lineTo(d * Math.cos(a), d * Math.sin(a));
-    }
-    c.stroke();
-  }
-  sparkle(c, t, 58, 16, [color, "#ffd35a", prisms[(id + 2) % 8]]);
+  sparkle(c, t, 53, 10, [h, g]);
+  c.restore();
 }
 // Only visible portraits are drawn, at most 24 frames a second.
 const activeRims = new Set();
@@ -1157,111 +1236,345 @@ function rimLoop(t) {
     if (n.isConnected && !movie && (!$("panel").open || n.closest("dialog")))
       animateRim(n, reduced ? 1 : t * 0.001);
 }
-function celestial(c, id, z, r) {
-  const [color, trim] = palettes[id],
-    kind = [0, 7, 0, 2, 3, 4, 8, 6, 1, 8][id];
+// Reuse vector outlines. Each costume assembles and animates its own moving parts.
+const outlines = new Map();
+function paint(c, path, fill, edge, width = 1) {
+  if (!outlines.has(path)) outlines.set(path, new Path2D(path));
+  const shape = outlines.get(path);
+  if (fill) {
+    c.fillStyle = fill;
+    c.fill(shape);
+  }
+  if (edge) {
+    c.strokeStyle = edge;
+    c.lineWidth = width;
+    c.stroke(shape);
+  }
+}
+function around(c, n, angle, draw) {
+  for (let i = 0; i < n; i++) {
+    c.save();
+    c.rotate(angle + (i * tau) / n);
+    draw(i);
+    c.restore();
+  }
+}
+function mirror(c, draw) {
+  for (const side of [-1, 1]) {
+    c.save();
+    c.scale(side, 1);
+    draw(side);
+    c.restore();
+  }
+}
+function gem(c, x, y, s, hue) {
   c.save();
-  c.scale(r, r);
-  c.lineCap = "round";
-  sparkle(c, z * 3.57, 1, quality < 0.9 ? 36 : 72, [
-    color,
-    trim,
-    "#ffbd38",
-    "#66dfff",
-    "#ff65dd",
-  ]);
-  // Curved luminous streamers travel between the orbiting bodies.
-  for (let j = 0; j < 3; j++) {
-    c.save();
-    c.rotate(z * (1 + j * 0.66) + (j * tau) / 3);
-    const d = 0.94 + 0.055 * Math.sin(z * 3 + j);
-    c.beginPath();
-    for (let k = 0; k <= 32; k++) {
-      let a = k * 0.052,
-        rad = d + Math.sin(4 * a - z * 4) * 0.044;
-      c.lineTo(rad * Math.cos(a), rad * Math.sin(a));
-    }
-    c.strokeStyle = color;
-    c.globalAlpha = 0.19;
-    c.lineWidth = 0.035;
-    c.stroke();
-    c.strokeStyle = trim;
-    c.globalAlpha = 0.85;
-    c.lineWidth = 0.005;
-    c.stroke();
-    c.globalAlpha = 1;
-    c.drawImage(hues[id], d - 0.19, -0.19, 0.38, 0.38);
-    c.translate(d, 0);
-    c.rotate(z * 4);
-    motif(c, 8, z, 0.093, "#fff8d7");
-    c.restore();
-  }
-  // The transient wave scales out and vanishes without obscuring the face.
-  const pulse = (z * 0.93) % 1;
-  c.globalAlpha = 0.42 * Math.sin(pulse * Math.PI);
-  ring(c, 0.84 + pulse * 0.39, trim, 0.004);
-  c.globalAlpha = 1;
-  const count = quality < 0.9 ? 7 : 14;
-  for (let j = 0; j < count; j++) {
-    let phase = (j * 0.618 + z * 0.83) % 1,
-      a = (j * tau) / count - z * (0.55 + id * 0.033);
-    c.save();
-    c.rotate(a);
-    c.translate(0.96 + phase * 0.29, 0);
-    c.rotate(Math.PI / 2 + Math.sin(z * 3 + j) * 0.48);
-    c.globalAlpha = Math.sin(phase * Math.PI);
-    motif(
-      c,
-      kind,
-      z * 2 + j,
-      0.045 + 0.024 * Math.sin(j * 5 + z * 4),
-      j % 3 ? color : trim,
-    );
-    c.restore();
-  }
-  if (id === 7 || id === 6 || id === 9) {
-    c.beginPath();
-    for (let j = 0; j <= 96; j++) {
-      let a = (tau * j) / 96 + z,
-        d =
-          1 +
-          0.09 * Math.sin(a * 9 + z * 4) +
-          0.035 * Math.cos(j * 33 + z * 21);
-      c.lineTo(d * Math.cos(a), d * Math.sin(a));
-    }
-    c.globalAlpha = 0.68;
-    traceRing(c, color);
-  }
+  c.translate(x, y);
+  c.scale(s, s);
+  paint(c, "M0 -1L.72 0 0 1 -.72 0Z", hue, "#fff2aa", 0.12);
+  paint(c, "M0 -.85L0 .45 -.55 0Z", "#fffd");
   c.restore();
 }
-function traceRing(c, color) {
-  c.strokeStyle = color;
-  c.lineWidth = 0.008;
-  c.stroke();
+function blossom(c, t, s) {
+  around(c, 5, t, (i) => {
+    c.scale(s, s);
+    paint(
+      c,
+      "M0 0 C-1.1 -.6 -.34 -1.4 0 -.88 C.35 -1.4 1 -.5 0 0",
+      "#ff679cce",
+      "#ffe2ef",
+      0.065,
+    );
+    paint(c, "M0 0L0 -.68", null, "#ffefb4", 0.05);
+  });
+  gem(c, 0, 0, s * 0.26, "#ffbc40");
 }
-
+function flare(c, x, y, r, tex) {
+  c.drawImage(tex, x - r, y - r, r * 2, r * 2);
+}
 function drawEmblem(c, id, z, r) {
-  const layers = emblem(id);
-  if (r > 75) celestial(c, id, z, r);
-  for (let j = 0; j < 3; j++) {
-    c.save();
-    c.rotate(z * [0.65, -1, 1.65][j]);
-    c.drawImage(layers[j], -r, -r, r * 2, r * 2);
-    c.restore();
+  const t = z / 0.28,
+    [h, g] = palettes[id],
+    sin = Math.sin,
+    cos = Math.cos;
+  c.save();
+  c.scale(r / 100, r / 100);
+  c.lineJoin = "round";
+  switch (id) {
+    case 0: // Interlocking jade seals
+      for (const j of [0, 1, 2]) {
+        c.save();
+        c.rotate((j === 1 ? -1 : 1) * z + j * 1.1);
+        const s = 62 + j * 6 + sin(t + j) * 3;
+        c.scale(s, s);
+        paint(
+          c,
+          "M-1 -.76L-.76 -1H.76L1 -.76V.76L.76 1H-.76L-1 .76Z",
+          "#0c766b12",
+          j === 1 ? g : h,
+          0.018,
+        );
+        around(c, 4, 0, () =>
+          paint(
+            c,
+            "M-.5 -.93H-.69V-.8H-.58V-.87H-.8V-.58H-.87V-.69H-.93V-.5",
+            null,
+            h,
+            0.023,
+          ),
+        );
+        c.restore();
+      }
+      ring(c, 63, h, 1);
+      around(c, 8, -z, (i) => {
+        gem(c, 0, -88, 8, g);
+        flare(c, 0, -88, 16, ice);
+      });
+      break;
+    case 1: // Solar dial and moving laurel branches
+      ring(c, 76, g, 2);
+      ring(c, 80, h, 0.65);
+      around(c, 48, z * 0.46, (i) => {
+        c.scale(1, 1 + 0.07 * sin(t * 2 + (i * Math.PI) / 6));
+        paint(
+          c,
+          i % 4 ? "M-1 -81L0 -97 1 -81" : "M-4 -81L0 -117 4 -81 0 -90Z",
+          i % 4 ? "#ffc152a0" : h,
+        );
+        if (i % 4 === 0) flare(c, 0, -98, 15, amber);
+      });
+      mirror(c, () => {
+        for (let i = 0; i < 14; i++) {
+          c.save();
+          c.rotate(2.92 - i * 0.19);
+          c.translate(0, -69);
+          c.rotate(0.15 * sin(t * 2 + i * 0.4));
+          paint(c, "M0 0Q6 -9 16 -5Q8 0 0 0Q9 1 11 10Q2 7 0 0", g);
+          c.restore();
+        }
+      });
+      break;
+    case 2: // Petals unfold in three independent waves
+      for (let j = 0; j < 3; j++)
+        around(c, 8, j * 0.38 + z * (j === 1 ? -1 : 0.65), (i) => {
+          let k = 0.5 + 0.5 * sin(t * 1.7 - j * 0.94 + i * 0.785);
+          c.translate(0, -41);
+          c.scale(1.24 - j * 0.17, 0.99 - j * 0.19 + 0.25 * k);
+          paint(c, "M0 4Q-36 -21 0 -62Q36 -21 0 4", "#0fad7355", h, 1.25);
+          paint(c, "M0 0Q-18 -25 0 -55Q-6 -27 0 0", "#8affc075", g, 0.55);
+          gem(c, 0, -62, 3 + k * 2, g);
+        });
+      break;
+    case 3:
+      c.save();
+      c.rotate(-z * 0.7);
+      paint(
+        c,
+        "M0 -79L68 -39V39L0 79 -68 39V-39Z M0 -70L61 -35V35L0 70 -61 35V-35Z",
+        null,
+        h,
+        1,
+      );
+      c.restore();
+      around(c, 6, -z * 0.7, (i) => {
+        c.scale(1, 0.91 + 0.1 * sin(t * 1.8 + i * 1.047));
+        paint(c, "M0 -38L-7 -77 0 -117 7 -77Z", "#5db6ff88", g, 1.4);
+        mirror(c, () =>
+          paint(
+            c,
+            "M3 -64L32 -93 23 -70 5 -55 M3 -84L19 -100 6 -78",
+            "#51a6ff8c",
+            h,
+            1.3,
+          ),
+        );
+        gem(c, 0, -78, 8, g);
+        flare(c, 0, -106, 15, ice);
+      });
+      around(c, 18, 0, (i) => {
+        c.rotate((-i * tau) / 18);
+        c.translate(
+          99 * sin(i * 8 + t * 0.35),
+          ((i * 49 + t * 25) % 200) - 100,
+        );
+        c.rotate(i + t);
+        motif(c, 2, t, 3 + (i % 4), g);
+      });
+      break;
+    case 4:
+      around(c, 8, -z * 2, (i) => {
+        paint(
+          c,
+          "M0 -67 Q-49 -74 -64 -29 Q-54 -62 0 -61",
+          "#e02e1670",
+          "#ff7314",
+          0.8,
+        );
+        c.translate(0, -72);
+        c.transform(1, 0.16 * sin(t * 5 + i), 0.24 * cos(t * 4 + i), 1, 0, 0);
+        paint(
+          c,
+          "M-6 12C-48 -10 10 -47 39 -30Q15 -29 13 -12Q29 -23 40 -14Q12 -16 10 5Z",
+          "#ff360386",
+          h,
+          1.4,
+        );
+        paint(c, "M-9 8Q-19 -14 20 -28Q-1 -14 4 4Z", "#ffad29cd", g, 0.9);
+        flare(c, 0, 0, 25, amber);
+      });
+      break;
+    case 5:
+      mirror(c, (side) => {
+        c.rotate(0.05 * sin(t * 1.5 + side));
+        paint(
+          c,
+          "M3 85Q117 62 86 -39Q73 -77 19 -94Q118 -77 92 26Q74 79 3 85 M85 -14Q76 -60 41 -59 M83 27Q119 1 110 -36",
+          "#a9445d",
+          g,
+          1.6,
+        );
+        for (let [x, y, s] of [
+          [30, -89, 16],
+          [60, -74, 10],
+          [48, -57, 12],
+          [90, -37, 22],
+          [109, -29, 9],
+          [99, 4, 14],
+          [80, 40, 17],
+          [60, 61, 10],
+        ]) {
+          c.save();
+          c.translate(x, y);
+          blossom(c, x + 0.3 * sin(t + y), s * (0.8 + 0.21 * sin(t * 2 + x)));
+          c.restore();
+        }
+      });
+      for (let i = 0; i < 26; i++) {
+        c.save();
+        c.translate(
+          95 * sin(i * 23) + 12 * sin(i + t),
+          ((i * 31 + t * 36) % 210) - 105,
+        );
+        c.rotate(t * 2 + i);
+        motif(c, 4, t, 4, h);
+        c.restore();
+      }
+      break;
+    case 6:
+      for (let j = 0; j < 3; j++) {
+        c.save();
+        c.rotate(j * 1.047 + z * 0.5);
+        c.scale(1, 0.46 + 0.16 * sin(t + j));
+        ring(c, 107, h, 1.4);
+        c.rotate(t * (0.8 + j * 0.3));
+        c.scale(1, 2);
+        flare(c, 102, 0, 22, ice);
+        gem(c, 102, 0, 7, g);
+        c.restore();
+      }
+      c.rotate(-z);
+      paint(c, "M0 -95L41 86 -74 -59 93 21 -93 21 74 -59 -41 86Z", null, g, 1);
+      around(c, 7, 0, (i) => {
+        flare(c, 0, -95, 16 + 6 * sin(t * 3 + i), ice);
+        c.translate(0, -95);
+        motif(c, 8, t, 11, g);
+      });
+      break;
+    case 7:
+      around(c, 3, z, (i) => {
+        c.rotate(i * 0.698);
+        paint(c, "M0 -108L94 54H-94Z", null, "#ad68ff98", 1.1);
+        gem(c, 0, -108, 9, g);
+      });
+      for (let j = 0; j < 3; j++) {
+        c.beginPath();
+        for (let i = 0; i < 91; i++) {
+          const a = (i * tau) / 90 + z,
+            r = 81 + j * 4 + sin(i * 7.32 + t * 21 + j) * sin(i * 0.87) * 15;
+          c.lineTo(r * cos(a), r * sin(a));
+        }
+        c.strokeStyle = j === 1 ? g : h;
+        c.lineWidth = j === 1 ? 1.5 : 3;
+        c.stroke();
+      }
+      around(c, 9, -z, () => {
+        c.translate(0, -82);
+        paint(c, "M4 -16L-8 1H-1L-5 15 9 -4H2Z", g);
+      });
+      break;
+    case 8:
+      c.globalCompositeOperation = "source-over";
+      c.fillStyle = "#100a1bec";
+      c.beginPath();
+      c.arc(0, 0, 80, 0, tau);
+      c.fill();
+      c.globalCompositeOperation = "lighter";
+      for (let j = 0; j < 6; j++) ring(c, 81 + j * 1.5, h + "50", 3);
+      ring(c, 80, g, 2);
+      c.rotate(-0.42);
+      for (const d of [1, -1]) {
+        c.save();
+        c.scale(1, d);
+        c.beginPath();
+        for (let i = 0; i <= 60; i++) {
+          const a = (i * Math.PI) / 60;
+          c.lineTo(120 * cos(a), 19 * sin(a) + 8 * sin(2 * a + t) * sin(a));
+        }
+        c.strokeStyle = h;
+        c.lineWidth = 2;
+        c.stroke();
+        for (let i = 0; i < 16; i++) {
+          let a = (i * 0.196 + t * 0.6) % Math.PI;
+          c.fillStyle = i % 3 ? h : g;
+          c.fillRect(
+            120 * cos(a) - 1,
+            19 * sin(a) + 8 * sin(2 * a + t) * sin(a),
+            2.5,
+            2.5,
+          );
+        }
+        c.scale(0.97, 0.71);
+        c.strokeStyle = g;
+        c.lineWidth = 0.85;
+        c.stroke();
+        c.restore();
+      }
+      around(c, 36, z, (i) => {
+        flare(c, 0, -84, 9 + 8 * sin(t * 3 + i), amber);
+      });
+      flare(c, 80 * cos(t), 80 * sin(t), 37, amber);
+      break;
+    case 9:
+      mirror(c, () => {
+        for (let i = 8; i >= 0; i--) {
+          c.save();
+          c.translate(27, 24);
+          c.rotate(0.26 + i * 0.197 + 0.19 * sin(t * 2 - i * 0.34));
+          c.scale(1, 0.97 - 0.044 * i);
+          const tint = "hsla(" + ((i * 37 + t * 37) % 360) + ",98%,60%,.53)";
+          paint(c, "M0 0C-10 -60 23 -75 16 -130Q48 -69 0 0", tint, g, 1);
+          paint(
+            c,
+            "M0 0Q23 -59 16 -116 M12 -51L26 -87 M14 -63L8 -86",
+            null,
+            "#fffbc9",
+            0.8,
+          );
+          gem(c, 18, -105, 6, tint);
+          c.restore();
+        }
+      });
+      around(c, 9, z, () => gem(c, 0, -68, 6, g));
+      break;
   }
-  if (id === 9 || id === 8) {
-    c.save();
-    c.rotate(-z * 1.8);
-    c.drawImage(layers[0], -r * 0.72, -r * 0.72, r * 1.44, r * 1.44);
-    c.restore();
-  }
+  if (id !== 8) sparkle(c, t, 85, id === 6 ? 35 : 14, [h, g]);
+  c.restore();
 }
 function auraThumb(id) {
   if (!thumbs.has(id)) {
     const a = tile(144, (c) => {
       c.globalCompositeOperation = "lighter";
-      drawEmblem(c, id, 0.3, 71);
-      drawEmblem(c, id, 0.3, 71);
+      drawEmblem(c, id, 0.3, 56);
     });
     thumbs.set(id, a.toDataURL());
     if (id !== worn(p)) designs.delete(id);
@@ -1505,16 +1818,6 @@ function meditate(t, w, h) {
   ctx.translate(x, y);
   drawEmblem(ctx, id, z, size * 1.3);
   ctx.restore();
-  for (let i = 0; i < 6; i++) {
-    let a = (i * tau) / 6 + z * 1.65;
-    glow(
-      i % 2 ? amber : light,
-      x + Math.sin(a) * size * 1.15,
-      y - Math.cos(a) * size * 1.15,
-      r * 0.16,
-      0.9,
-    );
-  }
   for (let j = 0; j < 2; j++)
     wheel(
       j + 1,
