@@ -148,6 +148,14 @@
       <p role="status" id="status"></p>
       <div id="dashboard" hidden>
         <div class="grid" id="totals"></div>
+        <details>
+          <summary>Tiến độ 12 cảnh giới · chu kỳ 30 giây</summary>
+          <p>
+            Chỉ số cơ bản khi chưa nâng trận, chưa dùng linh thú hoặc vật phẩm.
+            Thời gian ổn định tính sau khi vượt kiếp.
+          </p>
+          <div id="realms"></div>
+        </details>
         <div class="tabs">
           <button onclick="tab(0)">Người chơi</button
           ><button onclick="tab(1)">Cửa hàng</button
@@ -263,6 +271,27 @@
                 "<div class=box>" + title + "<b>" + fmt(n) + "</b></div>",
             )
             .join("");
+          el("realms").innerHTML = Dao.realms
+            .map((name, lv) => {
+              const stat = Dao.info({ ...Dao.fresh("", 0, 0), lv });
+              return (
+                "<p><b>" +
+                name +
+                "</b> · " +
+                stat.qi +
+                " tu vi/30s<br>" +
+                (lv === 11
+                  ? "Đã phi thăng"
+                  : fmt(stat.need) +
+                    " tu vi · " +
+                    stat.chance +
+                    "% · Ổn định " +
+                    stat.settle / 3600 +
+                    " giờ") +
+                "</p>"
+              );
+            })
+            .join("");
           tab(page);
         } catch (e) {
           el("status").textContent = el("warning").textContent = e.message;
@@ -272,7 +301,13 @@
       }
       function tab(n) {
         page = n;
-        el("filter").hidden = n !== 0;
+        el("filter").hidden = n === 2;
+        if (page !== +(el("filter").dataset.tab || 0)) el("filter").value = "";
+        el("filter").dataset.tab = n;
+        el("filter").placeholder = n
+          ? "Tên món, thú cưỡi, linh thú, tu vi…"
+          : "Tìm theo đạo danh";
+        el("filter").setAttribute("aria-label", el("filter").placeholder);
         document
           .querySelectorAll(".tabs button")
           .forEach((b, i) => b.setAttribute("aria-pressed", i === n));
@@ -295,25 +330,60 @@
                         p.score +
                         " · " +
                         fmt(p.g) +
-                        " ♦</small>",
+                        " ♦<br>Tu vi " +
+                        fmt(p.xp) +
+                        " / " +
+                        fmt(p.need) +
+                        " · Chờ thu " +
+                        fmt(p.pending) +
+                        " · " +
+                        fmt(p.qi) +
+                        "/30s<br>Thú cưỡi · " +
+                        Dao.companion(p, "mount") +
+                        " · Linh thú · " +
+                        Dao.companion(p, "pet") +
+                        " · Tăng 50% còn " +
+                        (p.boost - p.used) +
+                        " lượt</small>",
                       action(i, "Cấp thưởng"),
                     )
                   : "",
               )
             : n === 1
-              ? Dao.goods.map(([title, desc, cost], i) =>
-                  line(
-                    "<b>" +
-                      title +
-                      "</b><small>" +
-                      desc +
+              ? Dao.goods.map(
+                  ([title, desc, cost, icon, kind, code, lv], i) => {
+                    const group =
+                      {
+                        mount: "Thú cưỡi",
+                        pet: "Linh thú",
+                        boost: "Tăng tu vi",
+                        frame: "Khung",
+                        aura: "Vòng sáng",
+                      }[kind] || "Vật phẩm";
+                    if (
+                      !(group + " " + title + " " + desc)
+                        .toLowerCase()
+                        .includes(el("filter").value.toLowerCase())
+                    )
+                      return "";
+                    title =
+                      group +
                       " · " +
-                      ((data.offers[i] ?? cost)
-                        ? fmt(data.offers[i] ?? cost) + " ♦"
-                        : "Đang ẩn") +
-                      "</small>",
-                    action(i, "Sửa giá"),
-                  ),
+                      title +
+                      (lv ? " · " + Dao.realms[lv] : "");
+                    return line(
+                      "<b>" +
+                        title +
+                        "</b><small>" +
+                        desc +
+                        " · " +
+                        ((data.offers[i] ?? cost)
+                          ? fmt(data.offers[i] ?? cost) + " ♦"
+                          : "Đang ẩn") +
+                        "</small>",
+                      action(i, "Sửa giá"),
+                    );
+                  },
                 )
               : data.audit.map((x) =>
                   line(
@@ -325,7 +395,7 @@
                 )
           ).join("") || "Chưa có dữ liệu.";
       }
-      el("filter").oninput = () => tab(0);
+      el("filter").oninput = () => tab(page);
       function openEdit(i) {
         const p = data.players[i];
         edit = page

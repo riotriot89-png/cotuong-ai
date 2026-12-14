@@ -60,8 +60,11 @@ function render() {
   const percent = Math.min(100, Math.floor((p.xp / s.need) * 100));
   $("percent").textContent = percent + "%";
   $("fill").style.width = percent + "%";
-  $("cashRate").textContent = "+" + num(s.rate * 60) + " linh thạch/phút";
-  $("qiRate").textContent = "+" + num(s.qi * 60) + " tu vi/phút";
+  $("cashRate").textContent =
+    "+" +
+    num(Math.floor((s.rate * 60 * (100 + s.bonus)) / 100)) +
+    " linh thạch/phút";
+
   $("trialLabel").innerHTML = max
     ? "Đã phi thăng"
     : "Độ kiếp<small>" +
@@ -86,6 +89,11 @@ function remaining() {
 function tick() {
   const b = D.bank(p, now()),
     claimed = p.day === Math.floor((now() + 25200000) / 86400000);
+
+  $("qiRate").textContent =
+    b.t === 86400
+      ? "Đầy 24 giờ"
+      : "+" + num(b.next) + " tu vi · " + (30 - b.carry) + "s";
   $("amount").textContent = "+" + num(b.g) + " ♦ · +" + num(b.xp) + " tu vi";
   $("claim").disabled = b.t === 0;
   const needed = D.info(p).need - p.xp;
@@ -246,6 +254,8 @@ function profile(q) {
           : "Chơi khách",
       ) +
       row(D.paths[q.path], D.realms[q.lv]) +
+      row("Thú cưỡi", D.companion(q, "mount")) +
+      row("Linh thú", D.companion(q, "pet")) +
       row("Lực chiến", num(s.power)) +
       row("Công / Thủ", s.atk + " / " + s.def) +
       row("Sinh lực", num(s.hp)) +
@@ -308,6 +318,14 @@ function portrait(id = 0) {
 let shelf = 0;
 function product(i) {
   const [name, desc, price, icon, kind, code] = D.goods[i];
+  if (kind === "mount" || kind === "pet")
+    return (
+      '<canvas class="beast" width="320" height="200" data-kind="' +
+      kind +
+      '" data-id="' +
+      code +
+      '"></canvas>'
+    );
   if (kind === "frame") return portrait(code);
   if (kind === "aura")
     return (
@@ -321,18 +339,25 @@ function market(tab = 0) {
   shelf = tab;
   const bag = tab === 3,
     prices = online ? offers : {};
-  const tabs = ["Vật phẩm", "Vòng sáng", "Khung", "Túi đồ"]
+  const tabs = [
+    "Vật phẩm",
+    "Vòng sáng",
+    "Khung",
+    "Túi đồ",
+    "Thú cưỡi",
+    "Linh thú",
+  ]
     .map((t, k) => btn(t, "market(" + k + ")", k === tab))
     .join("");
   const rows = D.goods
     .map(([name, desc, cost, icon, kind, code], i) => {
-      const group = kind === "frame" ? 2 : kind === "aura" ? 1 : 0;
+      const group = { frame: 2, aura: 1, mount: 4, pet: 5 }[kind] || 0;
       const price = prices[i] ?? cost,
         count = p.bag?.[i] || 0;
       if (bag ? !count : group !== tab || !price) return "";
-      const active = group && (kind === "frame" ? p.frame : worn(p)) === code;
+      const active = group && (kind === "aura" ? worn(p) : p[kind]) === code;
       const label = active
-        ? "Đang đeo"
+        ? "Đang dùng"
         : group && count
           ? "Đã có"
           : bag
@@ -347,6 +372,7 @@ function market(tab = 0) {
         name +
         "<small>" +
         desc +
+        (D.goods[i][6] ? " · " + D.realms[D.goods[i][6]] : "") +
         "</small></span><b>" +
         label +
         " ›</b></button>"
@@ -359,9 +385,12 @@ function market(tab = 0) {
       (online ? "Vân Hải" : "Chơi khách") +
       "<b>" +
       num(p.g) +
-      ' ♦</b></div><div class="switch">' +
+      ' ♦</b></div><div class="switch storeTabs">' +
       tabs +
       "</div>" +
+      ([4, 5].includes(tab)
+        ? "<p>Mỗi loại dùng một con. Mua một lần, đổi tự do trong Túi đồ. Khi đổi thú, game tự thu phần đã tích lũy.</p>"
+        : "") +
       (rows ||
         "<p>" +
           (bag
@@ -369,13 +398,16 @@ function market(tab = 0) {
             : "Chưa có món nào đang bán.") +
           "</p>"),
   );
+  document
+    .querySelectorAll?.(".ware .beast")
+    ?.forEach((n) => beastPreview(n, n.dataset.kind, +n.dataset.id, false));
 }
 function purchase(i) {
   const [name, desc, cost, icon, kind, code] = D.goods[i],
     price = (online ? offers[i] : null) ?? cost,
     count = p.bag?.[i] || 0;
-  const permanent = kind === "frame" || kind === "aura",
-    active = kind === "frame" ? p.frame === code : worn(p) === code;
+  const permanent = ["mount", "pet", "frame", "aura"].includes(kind),
+    active = (kind === "aura" ? worn(p) : p[kind]) === code;
   const trial =
     kind === "aura"
       ? '<canvas id="showcase" width="360" height="250"></canvas>'
@@ -390,18 +422,26 @@ function purchase(i) {
   const buy =
     !price || (permanent && count)
       ? ""
-      : price > p.g
-        ? "<p>Thiếu " + num(price - p.g) + " linh thạch.</p>"
-        : btn(
-            (permanent ? "Mua và đeo" : "Mua một") + " · " + num(price) + " ♦",
-            "send('order'," + i + ",{quote:" + price + "})",
-            true,
-          );
+      : p.lv < D.goods[i][6]
+        ? "<p>Mở ở " + D.realms[D.goods[i][6]] + "</p>"
+        : price > p.g
+          ? "<p>Thiếu " + num(price - p.g) + " linh thạch.</p>"
+          : btn(
+              (permanent ? "Mua và dùng" : "Mua một") +
+                " · " +
+                num(price) +
+                " ♦",
+              "send('order'," + i + ",{quote:" + price + "})",
+              true,
+            );
   panelView(
     name,
     trial +
       "<p>" +
       desc +
+      (kind === "boost"
+        ? " · Cộng dồn thời lượng, tự thu trước khi dùng."
+        : "") +
       (permanent ? " · Sở hữu vĩnh viễn" : " · Đang có " + count) +
       "</p>" +
       row("Linh thạch", num(p.g) + " ♦") +
@@ -411,6 +451,13 @@ function purchase(i) {
       btn("Trở lại", "market(" + shelf + ")") +
       "</div>",
   );
+  if (kind === "mount" || kind === "pet")
+    beastPreview(
+      document.querySelector(".bigProduct .beast"),
+      kind,
+      code,
+      true,
+    );
   if (kind === "aura") showPreview(code);
 }
 function showPreview(id) {
@@ -450,6 +497,11 @@ function shop() {
   panelView(
     "Động phủ",
     row("Linh thạch", num(p.g) + " ♦") +
+      row("Tu vi mỗi 30 giây", s.qi.toLocaleString("vi-VN")) +
+      row(
+        "Tăng 50% còn lại",
+        num((p.boost || 0) - D.bank(p, now()).boosted) + " lượt",
+      ) +
       D.skills
         .map((x, i) =>
           row(
@@ -460,7 +512,7 @@ function shop() {
               [
                 "Tăng công kích",
                 "Tăng máu và thủ",
-                "+1 tu vi và 1 ♦ mỗi giây",
+                "+12 tu vi/30 giây và +1 ♦/giây",
                 "+2% vượt kiếp · tối đa +16%",
               ][i] +
               "</small>",
@@ -1779,6 +1831,216 @@ function duel(m, w, h) {
     " HP";
   if ($("detail").textContent !== text) $("detail").textContent = text;
 }
+// Local coordinates around the saddle or the centre of the companion.
+function creature(c, kind, id, x, y, size, t) {
+  c.save();
+  c.translate(x, y);
+  c.scale(size, size);
+  c.lineJoin = "round";
+  c.lineCap = "round";
+  const sin = Math.sin,
+    cos = Math.cos,
+    gold = "#ffda84",
+    ink = "#152037",
+    white = "#fff8dc";
+  const draw = (d, f, e = ink, w = 1.4) => paint(c, d, f, e, w);
+  function oval(x, y, a, b, f, angle = 0) {
+    c.beginPath();
+    c.ellipse(x, y, a, b, angle, 0, tau);
+    c.fillStyle = f;
+    c.fill();
+  }
+  function eye(x, y, s) {
+    oval(x, y, s, s * 1.13, ink);
+    oval(x - s * 0.22, y - s * 0.33, s * 0.34, s * 0.4, "white");
+  }
+  function silk(a, b, d) {
+    const g = c.createLinearGradient(0, -33, 0, 39);
+    g.addColorStop(0, a);
+    g.addColorStop(0.55, b);
+    g.addColorStop(1, d);
+    return g;
+  }
+  if (kind === "mount") {
+    const flap = sin(t * 2.7);
+    if (id === 1) {
+      // Flying crane, individual primary feathers lag the wing root
+      mirror(c, () => {
+        c.translate(8, 5);
+        c.rotate(-0.14 - 0.32 * flap);
+        for (let j = 0; j < 10; j++) {
+          c.save();
+          c.rotate(0.074 * j + 0.07 * sin(t * 2.7 - j * 0.34));
+          c.scale(1 - j * 0.047, 1);
+          draw(
+            "M0 0Q37 -26 109 -24Q79 -1 0 10Z",
+            silk("#fff", "#d1e6ff", "#425680"),
+            "#52658a",
+            0.8,
+          );
+          draw(
+            "M68 -17Q85 -23 109 -24Q97 -12 68 -9L81 -15Z",
+            "#273958",
+            "#759bbc",
+            0.6,
+          );
+          c.restore();
+        }
+        draw("M0 5Q47 -9 71 -16Q56 2 0 13", white, "#a09abd");
+      });
+      draw(
+        "M-40 1Q-9 -8 46 7L71 24 32 19Q-26 38 -40 1",
+        silk("#fff", "#fff", "#5d7cac"),
+      );
+      draw(
+        "M-19 18C-72 26 -51 -30 -78 -17L-94 -24Q-64 -47 -54 -12Q-49 5 -26 1",
+        white,
+      );
+      draw("M-90 -23L-119 -12 -84 -16Z", "#cd912e");
+      draw("M-90 -25Q-77 -36 -69 -26Z", "#ef3341");
+      eye(-82, -22, 2.3);
+      draw("M-56 -2Q-44 10 -28 5L-34 21Q-48 18 -56 -2", "#b32934", gold);
+      gem(c, -41, 13, 6, "#50fbec");
+    } else if (id === 2) {
+      mirror(c, () => {
+        c.save();
+        c.rotate(0.4 * flap);
+        c.transform(1, 0.09 * sin(t * 3), 0, 1, 0, 0);
+        draw(
+          "M0 1C45 -1 80 -39 114 -36Q97 7 35 29L0 17Z",
+          silk("#a8ffff", "#2d70bc", "#27225f"),
+          "#9bfaff",
+        );
+        for (let i = 0; i < 5; i++) {
+          c.save();
+          c.translate(-i * 7, i * 4);
+          draw("M51 2Q80 -6 104 -30Q84 -2 51 2", "#72ffed91", "#70ddff", 0.6);
+          c.restore();
+        }
+        c.restore();
+        c.save();
+        c.rotate(0.18 * sin(t * 3));
+        draw("M16 9Q65 49 87 15Q71 58 12 19", "#29d4e8", gold);
+        c.restore();
+      });
+      draw(
+        "M-49 7Q-38 -5 0 2Q38 -5 49 7Q22 50 0 32Q-22 50 -49 7",
+        silk("#0ae3f7", "#1546a3", "#7b4ace"),
+        gold,
+      );
+      mirror(c, () => {
+        eye(26, 13, 5);
+        gem(c, 15, 24, 4, "cyan");
+      });
+      gem(c, 0, 17, 12, "#b88bff");
+    } else {
+      for (let i = 34; i >= 0; i--) {
+        const u = i / 34,
+          xx = -69 + u * 179,
+          yy = 7 + sin(u * 7 - t * 3) * u * 20;
+        c.save();
+        c.translate(xx, yy);
+        c.scale(1 - u * 0.75, 1 - u * 0.75);
+        draw("M-8 -11L10 -28 6 -11", gold);
+        oval(0, 0, 13, 15, "#0d3853");
+        oval(0, -1, 12, 13, i % 2 ? "#248d90" : "#22b59b");
+        oval(0, 9, 9, 4, gold);
+        draw("M-5 -7L4 0 -5 5", null, "#b6ffbf", 1.5);
+        c.restore();
+      }
+      c.translate(-75, 2 + sin(t * 3) * 2);
+      draw("M-9 -12L16 -40 12 -27 32 -33 4 -6", gold);
+      draw(
+        "M-36 3L-17 -7 -15 -19 2 -16 28 -22 14 -6 28 0 5 9 -13 17 -35 12Z",
+        silk("#baffad", "#11a78c", "#142749"),
+        gold,
+      );
+      draw("M-21 -7L-3 -5 -14 0Z", "#ffdf33");
+      eye(-14, -4, 2);
+      c.rotate(0.14 * sin(t * 4));
+      draw("M-31 6Q-63 30 2 30Q30 30 35 42", null, gold, 1.4);
+    }
+  } else {
+    // Distinct companion silhouettes
+    const rabbit = id === 1,
+      fox = id === 2,
+      fur = rabbit
+        ? silk("#fff", "#fff2df", "#b58985")
+        : fox
+          ? silk("#ffcd65", "#ff8139", "#93263a")
+          : silk("#9998ff", "#51509c", "#25234d");
+    if (fox)
+      for (let j = 0; j < 3; j++) {
+        c.save();
+        c.translate(11, 18);
+        c.rotate(0.3 * j + 0.23 * sin(t * 3 + j));
+        draw("M0 0Q9 -40 30 -43Q61 -52 57 -67Q74 -4 0 0", fur);
+        draw("M32 -30L36 -45Q55 -52 57 -67Q66 -39 43 -24L44 -36Z", white);
+        c.restore();
+      }
+    oval(0, 15, 22, 24, fur);
+    oval(0, 18, 15, 18, white);
+    mirror(c, () => {
+      c.save();
+      c.translate(12, -17);
+      c.rotate(0.25 + 0.13 * sin(t * 3));
+      if (rabbit) {
+        oval(0, -19, 9, 29, white);
+        oval(0, -23, 4, 20, "#ffadc2");
+      } else {
+        draw("M-8 0L12 -24 16 7", fur);
+        draw("M1 -2L10 -15 12 2", fox ? "#813338" : gold);
+      }
+      c.restore();
+      if (id === 3) {
+        c.save();
+        c.translate(15, 6);
+        c.rotate(0.72 * sin(t * 7));
+        draw("M0 0Q27 -18 42 -9L32 -3 41 0 31 5 34 9Q20 22 0 10", fur, gold);
+        c.restore();
+      }
+      oval(11, 34, 8, 5, white);
+    });
+    oval(0, -6, 29, 24, ink);
+    oval(0, -6, 28, 23, fur);
+    mirror(c, () => {
+      oval(11, -3, 13, 13, id === 3 ? gold : white);
+      if (sin(t * 2.5) > 0.975) oval(11, -4, 5, 1, ink);
+      else eye(11, -4, id === 3 ? 9 : 5);
+      oval(18, 4, 4, 2, "#fb9490");
+    });
+    draw("M-4 1L4 1 0 6Z", id === 3 ? "#ff8120" : ink);
+    gem(c, 0, -20, 5, gold);
+    draw("M-18 10Q0 22 18 10L14 18Q0 24 -14 18Z", "#9c2542", gold);
+    gem(c, 0, 20, 7, "#26dee4");
+  }
+  c.restore();
+}
+function beastPreview(target, kind, id, animated) {
+  const c = target.getContext("2d");
+  let last = -100;
+  function step(ms) {
+    if (ms - last >= 48) {
+      const t = reduced ? 0 : ms / 1000;
+      last = ms;
+      c.clearRect(0, 0, 320, 200);
+      flare(c, 160, 103, 104, ice);
+      creature(
+        c,
+        kind,
+        id,
+        160,
+        100 + Math.sin(t * 2) * 6,
+        kind === "pet" ? 1.38 : 1.23,
+        t,
+      );
+    }
+    if (animated && !reduced && target.isConnected && $("panel").open)
+      requestAnimationFrame(step);
+  }
+  step(0);
+}
+
 function meditate(t, w, h) {
   const desktop = !movie && w > 900 && h > 590;
   const wide = !movie && h <= 545 && w > h,
@@ -1840,7 +2102,29 @@ function meditate(t, w, h) {
           Math.min(13, Math.floor(state.phase / 185))
         ]
     : poses[Math.floor(t / 185) % 20];
-  sprite(monk, n, 3, x, y - r * 0.1 * end * (ok ? 1 : -1), r * 1.69);
+  const seconds = reduced ? 0 : t / 1000,
+    ride = !movie && p.mount,
+    bob = ride ? r * 0.032 * Math.sin(seconds * 2) : 0;
+  if (ride)
+    creature(ctx, "mount", p.mount, x, y + r * 0.61 + bob, r * 0.011, seconds);
+  sprite(
+    monk,
+    n,
+    3,
+    x,
+    y + bob - (ride ? 0.08 : 0) * r - r * 0.1 * end * (ok ? 1 : -1),
+    r * 1.69,
+  );
+  if (!movie && p.pet)
+    creature(
+      ctx,
+      "pet",
+      p.pet,
+      x - r * (1.02 + 0.065 * Math.sin(seconds)),
+      y + r * (0.015 + 0.075 * Math.cos(seconds * 2)),
+      r * 0.006,
+      seconds,
+    );
   ctx.globalCompositeOperation = "lighter";
   if (state) {
     const alpha = clamp((state.phase - 650) / 780) * (1 - state.u);

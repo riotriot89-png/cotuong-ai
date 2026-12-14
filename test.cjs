@@ -4,22 +4,22 @@ const assert = require("node:assert/strict"),
   p = D.fresh("Mây", 0, t);
 assert.equal(D.bank(p, t + 1e9).t, 86400);
 assert.throws(() => D.act(p, "trial", false, t, []));
-D.act(p, "claim", null, t + 1200000, []);
-assert.equal(p.xp, 1200);
-assert.throws(() => D.act(p, "claim", null, t + 1200000, []));
-D.act(p, "trial", false, t + 1200000, [], () => 0.99);
+D.act(p, "claim", null, t + 2400000, []);
+assert.equal(p.xp, 2400);
+assert.throws(() => D.act(p, "claim", null, t + 2400000, []));
+D.act(p, "trial", false, t + 2400000, [], () => 0.99);
 assert.equal(p.lv, 0);
-assert.equal(p.xp, 1056);
-D.act(p, "claim", null, t + 1345000, []);
-D.act(p, "trial", false, t + 1345000, [], () => 0.5);
+assert.equal(p.xp, 2112);
+D.act(p, "claim", null, t + 2700000, []);
+D.act(p, "trial", false, t + 2700000, [], () => 0.5);
 assert.equal(p.lv, 1);
-assert.equal(p.xp, 1);
+assert.equal(p.xp, 12);
 const fast = { ...p, xp: 100000 };
-assert.throws(() => D.act(fast, "trial", false, t + 1345001, []));
-D.act(fast, "trial", false, t + 1945000, [], () => 0);
+assert.throws(() => D.act(fast, "trial", false, t + 2700001, []));
+D.act(fast, "trial", false, t + 4500000, [], () => 0);
 assert.equal(fast.lv, 2);
 const power = D.info(p).power;
-D.act(p, "buy", 0, t + 1345000, []);
+D.act(p, "buy", 0, t + 2700000, []);
 assert(D.info(p).power > power);
 D.act(p, "daily", null, t, []);
 assert.throws(() => D.act(p, "daily", null, t, []));
@@ -152,11 +152,12 @@ async function call(body, cookie = "", adminKey = "") {
 
 const collector = D.fresh("Lưu", 0, t);
 collector.g = 2000000;
+collector.lv = 4;
 for (const [i, item] of D.goods.entries()) {
   const [, , price, , kind, code] = item;
   D.act(collector, "order", i, t, [], Math.random, {}, price);
   assert.equal(collector.bag[i], 1);
-  if (kind === "aura" || kind === "frame") {
+  if (["aura", "frame", "mount", "pet"].includes(kind)) {
     assert.equal(collector[kind], code);
     assert.throws(() =>
       D.act(collector, "order", i, t, [], Math.random, {}, price),
@@ -175,3 +176,44 @@ for (const [i, item] of D.goods.entries()) {
 assert.equal(collector.aura, 9);
 assert.equal(collector.frame, 16);
 console.log("Shop passed", D.goods.length, "items");
+
+const idle = D.fresh("Gió", 0, t);
+assert.equal(D.bank(idle, t + 29999).xp, 0);
+D.act(idle, "claim", null, t + 29999, []);
+assert.equal(idle.g, 358);
+assert.equal(idle.xp, 0);
+D.act(idle, "claim", null, t + 30000, []);
+assert.equal(idle.xp, 30);
+assert.equal(D.bank(idle, t + 59999).xp, 0);
+assert.equal(D.bank(idle, t + 60000).xp, 30);
+assert.equal(D.bank(idle, t + 1e9).xp, 2880 * 30);
+idle.g = 1e6;
+const order = (i, seconds) =>
+  D.act(
+    idle,
+    "order",
+    i,
+    t + seconds * 1000,
+    [],
+    Math.random,
+    {},
+    D.goods[i][2],
+  );
+assert.throws(() => order(34, 60), /Trúc Cơ/);
+order(36, 89);
+assert.equal(idle.xp, 60);
+assert.equal(D.bank(idle, t + 90000).xp, 32);
+order(39, 90);
+D.act(idle, "consume", 39, t + 90000, []);
+assert.equal(idle.xp, 92);
+assert.equal(D.bank(idle, t + 90000 + 630000).xp, 1004);
+order(33, 90);
+const oldGold = idle.g;
+for (let j = 1; j <= 30; j++)
+  D.act(idle, "claim", null, t + (90 + j) * 1000, []);
+assert.equal(idle.g - oldGold, 63);
+assert.equal(idle.boost, 19);
+assert.equal(idle.xp, 141);
+console.log(
+  "30s ticks, offline cap, unlocks, companion and boost transitions passed",
+);

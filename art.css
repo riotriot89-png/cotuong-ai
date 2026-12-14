@@ -1129,3 +1129,28 @@ dialog .row button:has(.avatar) {
     margin: 8px 13px;
   }
 }
+dialog .storeTabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-bottom: 12px;
+}
+dialog .storeTabs button {
+  min-height: 38px;
+  padding: 4px;
+}
+canvas.beast {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  z-index: auto;
+}
+.ware:has(.beast) {
+  grid-template-columns: 27% 1fr auto;
+  gap: 6px;
+}
+.bigProduct canvas.beast {
+  max-width: 320px;
+  margin: auto;
+}

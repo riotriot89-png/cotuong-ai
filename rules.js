@@ -40,17 +40,19 @@ const Dao = (() => {
       crit,
       power,
       rate: 2 + c + p.lv,
-      qi: 1 + c + p.lv,
+      qi: ((30 + 12 * c + 18 * p.lv) * (100 + (p.pet || 0) * 8)) / 100,
+      bonus: (p.mount || 0) * 5,
       need: [
-        1200, 7200, 36000, 144000, 480000, 1200000, 3200000, 7200000, 14400000,
-        28800000, 57600000, 57600000,
+        2400, 14400, 54000, 162000, 400000, 900000, 1800000, 3400000, 6000000,
+        10000000, 16000000, 16000000,
       ][p.lv],
       settle: [
-        600, 1800, 3600, 7200, 14400, 21600, 28800, 43200, 64800, 86400, 0, 0,
+        1800, 5400, 14400, 28800, 57600, 86400, 172800, 259200, 345600, 518400,
+        0, 0,
       ][p.lv],
       chance: Math.min(
         100,
-        Math.min(85, 82 - p.lv * 5 + Math.min(16, d * 2) + Math.min(6, a + b)) +
+        Math.min(90, 86 - p.lv * 4 + Math.min(16, d * 2) + Math.min(6, a + b)) +
           (p.seal ? 15 : 0) +
           p.loss * 8,
       ),
@@ -60,7 +62,25 @@ const Dao = (() => {
   function bank(p, now) {
     let t = Math.min(86400, Math.max(0, Math.floor((now - p.at) / 1000))),
       i = info(p);
-    return { g: t * i.rate, xp: t * i.qi, t };
+    const elapsed = t + (p.carry || 0),
+      rounds = Math.floor(elapsed / 30),
+      carry = elapsed % 30;
+    const boosted = Math.min(rounds, p.boost || 0);
+    // Keep fractions across claims and equipment changes.
+    const units = Math.round(i.qi * 100);
+    const total = units * rounds + (units / 2) * boosted + (p.qiDust || 0);
+    return {
+      next: Math.floor(
+        ((total % 100) + units * (boosted < (p.boost || 0) ? 1.5 : 1)) / 100,
+      ),
+      qiDust: total % 100,
+      g: t * i.rate + Math.floor((t * i.rate * i.bonus + (p.dust || 0)) / 100),
+      dust: (t * i.rate * i.bonus + (p.dust || 0)) % 100,
+      xp: Math.floor(total / 100),
+      t,
+      carry,
+      boosted,
+    };
   }
   function fight(p, q, rng) {
     const stats = [info(p), info(q)],
@@ -144,6 +164,39 @@ const Dao = (() => {
     ["Xích Diệm", "Bảy ngọn lửa đỏ", 26000, "", "frame", 14],
     ["Hải Vương", "Bốn cực biển sâu", 39000, "", "frame", 15],
     ["Cửu Sắc", "Chín cánh pha lê hồng tím", 55000, "", "frame", 16],
+    ["Vân Hạc", "Linh thạch +5%", 4800, "", "mount", 1, 0],
+    ["Hải Dực", "Linh thạch +10%", 36000, "", "mount", 2, 2],
+    ["Thanh Giao", "Linh thạch +15%", 160000, "", "mount", 3, 4],
+    ["Ngọc Thố", "Tu vi +8%", 3000, "", "pet", 1, 0],
+    ["Xích Hồ", "Tu vi +16%", 24000, "", "pet", 2, 2],
+    ["Tinh Kiêu", "Tu vi +24%", 120000, "", "pet", 3, 4],
+    [
+      "Trúc Lộ",
+      "Tăng 50% tu vi trong 20 lượt (10 phút)",
+      1800,
+      "orb",
+      "boost",
+      20,
+    ],
+    [
+      "Tụ Linh Hương",
+      "Tăng 50% tu vi trong 120 lượt (1 giờ)",
+      9600,
+      "scroll",
+      "boost",
+      120,
+    ],
+    [
+      "Động Thiên Phù",
+      "Tăng 50% tu vi trong 480 lượt (4 giờ)",
+      34000,
+      "scroll",
+      "boost",
+      480,
+    ],
+    ["Thái Hư Đan", "Nhận ngay 12.000 tu vi", 48000, "orb", "xp", 12000],
+    ["Tiên Tủy", "Nhận ngay 36.000 tu vi", 135000, "gem", "xp", 36000],
+    ["Cửu Chuyển Đan", "Nhận ngay 100.000 tu vi", 360000, "orb", "xp", 100000],
   ];
   const goals = [
     ["Điểm danh", 1, 80],
@@ -170,6 +223,16 @@ const Dao = (() => {
     }
 
     let tasks = (p.tasks = daily(p, now));
+    function settle() {
+      tasks.counts[1] += b.g;
+      p.g += b.g;
+      p.xp += b.xp;
+      p.carry = b.carry;
+      p.dust = b.dust;
+      p.qiDust = b.qiDust;
+      p.boost = (p.boost || 0) - b.boosted;
+      p.at = b.t === 86400 ? now : p.at + b.t * 1000;
+    }
     if (a === "mission") {
       check(
         Number.isInteger(val) && val >= 0 && val < goals.length,
@@ -192,9 +255,10 @@ const Dao = (() => {
       p.bag ??= [];
       const kind = item[4],
         code = item[5],
-        wear = kind === "frame" || kind === "aura";
+        wear = ["frame", "aura", "mount", "pet"].includes(kind);
       if (p.goldAura && p.aura == null) p.aura = 1;
       function equip(v) {
+        if (kind === "pet" || kind === "mount") settle();
         p[kind] = v;
         if (kind === "aura") p.goldAura = v === 1;
       }
@@ -203,6 +267,7 @@ const Dao = (() => {
         check(price > 0, "Mặt hàng đang tạm ẩn");
         check(price === quote, "Giá đã thay đổi, mở lại cửa hàng");
         check(!wear || !p.bag[val], "Đã sở hữu");
+        check(p.lv >= (item[6] || 0), "Cần đạt " + realms[item[6]]);
         spend(price);
         p.bag[val] = (p.bag[val] || 0) + 1;
         if (wear) equip(code);
@@ -218,6 +283,9 @@ const Dao = (() => {
       if (kind === "path") {
         check(p.path !== code, "Đang tu luyện hệ này");
         p.path = code;
+      } else if (kind === "boost") {
+        settle();
+        p.boost += code;
       } else if (kind === "xp") {
         p.xp += code;
       } else if (val === 1) {
@@ -228,12 +296,8 @@ const Dao = (() => {
       return { msg: "Đã dùng " + item[0] };
     }
     if (a === "claim") {
-      tasks.counts[1] += b.g;
-
       check(b.t, "Đang tích lũy");
-      p.g += b.g;
-      p.xp += b.xp;
-      p.at += b.t === 86400 ? now - p.at : b.t * 1000;
+      settle();
       return { msg: "+" + b.g + " linh thạch • +" + b.xp + " tu vi" };
     }
     if (a === "daily") {
@@ -250,9 +314,7 @@ const Dao = (() => {
       );
       spend(s.cost[val]);
       if (val === 2) {
-        p.g += b.g;
-        p.xp += b.xp;
-        p.at = now;
+        settle();
       }
       p.gear[val]++;
       tasks.counts[2]++;
@@ -266,9 +328,8 @@ const Dao = (() => {
       p.seal = false;
       let ok = rng() * 100 < s.chance + (val === true ? 10 : 0);
       if (ok) {
-        p.g += b.g;
-        p.xp += b.xp - s.need;
-        p.at = now;
+        settle();
+        p.xp -= s.need;
         p.restUntil = now + s.settle * 1000;
         p.lv++;
         p.loss = 0;
@@ -312,6 +373,8 @@ const Dao = (() => {
   }
   return {
     goods,
+    companion: (p, k) =>
+      goods.find((x) => x[4] === k && x[5] === p[k])?.[0] || "Chưa trang bị",
     goals,
     daily,
     fresh,
