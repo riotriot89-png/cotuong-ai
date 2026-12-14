@@ -25,21 +25,41 @@
   drawEmblem = function (c, id, z, r) {
     if (id) return emblem(c, id, z, r);
     c.save();
-    const gold = "#ffe3a0",
-      jade = "#9dfdee";
-    ellipse(c, 0, 0, r, r, gold, 0.85);
-    ellipse(c, 0, 0, r * 0.96, r * 0.96, jade, 0.45);
-    c.rotate(z * 0.38);
-    for (let i = 0; i < 24; i++) {
-      c.rotate(turn / 24);
-      c.strokeStyle = i % 3 ? jade : gold;
-      c.globalAlpha = i % 3 ? 0.38 : 0.95;
+    const gold = "#ffda8a",
+      jade = "#93ffea";
+    const silk = c.createLinearGradient(-r, -r, r, r);
+    [gold, "#fff8d5", jade, gold, "#fff5c4"].forEach((v, i) =>
+      silk.addColorStop(i / 4, v),
+    );
+    ellipse(c, 0, 0, r * 0.89, r * 0.89, jade, 0.55);
+    ellipse(c, 0, 0, r * 0.93, r * 0.93, silk, 0.96);
+    c.rotate(z * 0.23);
+    for (let j = 0; j < 12; j++) {
+      c.rotate(turn / 12);
+      c.globalAlpha = 0.86;
+      c.strokeStyle = silk;
+      c.lineWidth = 1.2;
       c.beginPath();
-      c.moveTo(0, -r * 0.91);
-      const tip = -(i % 3 ? 1.02 : 1.105) * r;
-      c.quadraticCurveTo(r * 0.095, -r * 0.99, 0, tip);
-      c.quadraticCurveTo(-r * 0.095, -r * 0.99, 0, -r * 0.91);
+      c.moveTo(-r * 0.22, -r * 0.9);
+      c.bezierCurveTo(-r * 0.08, -r * 0.95, -r * 0.12, -r * 1.01, 0, -r * 1.12);
+      c.bezierCurveTo(
+        r * 0.12,
+        -r * 1.01,
+        r * 0.08,
+        -r * 0.95,
+        r * 0.22,
+        -r * 0.9,
+      );
       c.stroke();
+      c.fillStyle = "#48ebce18";
+      c.fill();
+      c.beginPath();
+      c.moveTo(0, -r * 0.87);
+      c.lineTo(r * 0.031, -r * 0.98);
+      c.lineTo(0, -r * 1.065);
+      c.lineTo(-r * 0.031, -r * 0.98);
+      c.fillStyle = j % 2 ? jade : gold;
+      c.fill();
     }
     c.restore();
   };
@@ -104,23 +124,40 @@
       g.fillRect(-340, -340, 680, 680);
       g.shadowColor = color;
       g.shadowBlur = 14;
-      for (const r of [207, 216]) {
-        g.strokeStyle = color + "99";
-        g.lineWidth = r === 207 ? 2 : 1;
+      // Static gilded surround. Three different silhouettes share the same atlas.
+      g.save();
+      const tips = [0, 12, 8, 9][id];
+      const rim = g.createLinearGradient(-220, -180, 220, 180);
+      [color, "#fff7d5", color, "#ffda89", color].forEach((v, k) =>
+        rim.addColorStop(k / 4, v),
+      );
+      g.strokeStyle = rim;
+      for (const r of [187, 204, 210]) {
+        g.lineWidth = r === 204 ? 3 : 1.5;
         g.beginPath();
         g.arc(0, 0, r, 0, turn);
         g.stroke();
       }
-      for (let j = 0; j < 12; j++) {
-        g.rotate(turn / 12);
-        g.fillStyle = "#fff4cb";
+      for (let j = 0; j < tips; j++) {
+        g.rotate(turn / tips);
+        const tip = j % 2 ? 221 : 239;
+        g.lineWidth = 2;
         g.beginPath();
-        g.moveTo(0, 199);
-        g.lineTo(4, 211);
-        g.lineTo(0, 225);
-        g.lineTo(-4, 211);
+        g.moveTo(-40, -201);
+        g.bezierCurveTo(-14, -205, -21, -tip + 15, 0, -tip);
+        g.bezierCurveTo(21, -tip + 15, 14, -205, 40, -201);
+        g.stroke();
+        g.fillStyle = color + "33";
+        g.fill();
+        g.fillStyle = "#fff3c2";
+        g.beginPath();
+        g.moveTo(0, -tip + 6);
+        g.lineTo(6, -214);
+        g.lineTo(0, -196);
+        g.lineTo(-6, -214);
         g.fill();
       }
+      g.restore();
       const height = (400 * sh) / sw;
       for (const blur of [32, 9]) {
         g.shadowBlur = blur;
@@ -146,7 +183,7 @@
     if (movie) return original(t, w, h);
     const wide = h <= 545 && w > h,
       desktop = w > 900 && h > 590;
-    const center = w * (wide ? 0.26 : 0.5),
+    const center = w / 2,
       y = wide
         ? h * 0.48
         : desktop
@@ -163,17 +200,31 @@
       id = worn(p),
       [jade, gold] = palettes[id];
     const paired = boxes[p.mount] && atlas.naturalWidth;
-    const span = wide ? w * 0.51 : desktop ? w * 0.96 - 430 : w;
-    const gap = min(unit * 0.88, span * 0.169);
-    const compact = span < unit * 3.9;
-    const x = center - (paired ? gap : 0);
-    const r = unit * (paired ? (compact ? 0.79 : 0.92) : 1);
-    const cy =
-      y + r * 0.033 * sin(s * 1.65) - (paired && compact ? unit * 0.33 : 0);
+    const span = desktop ? w - 380 : w;
+    const compact = span < unit * 4.5;
+    const x = center,
+      r = wide ? min(unit, w * 0.133) : unit * (paired && compact ? 0.89 : 1);
+    const cy = y + r * 0.033 * sin(s * 1.65);
     const base = cy + r * 0.83;
     ctx.save();
     glow(darkInk, x, y, r * 1.85, 0.94);
-    glow(hues[id], x, cy, r * 1.45, 0.43);
+    if (paired) {
+      const d = min(unit * 2.36, span * (compact ? 0.56 : 0.44));
+      const dx = min(span * 0.48 - d * 0.5, unit * 1.86);
+      ctx.save();
+      ctx.translate(
+        x + dx,
+        Math.max(
+          y - unit * (compact ? 0.75 : 0.23),
+          (wide ? 48 : h <= 710 ? 74 : 85) + d * 0.52,
+        ),
+      );
+      if (compact && p.mount !== 1) ctx.scale(-1, 1);
+      spirit(ctx, p.mount, 0, 0, d);
+      ctx.restore();
+    }
+    glow(darkInk, x, cy, r * 1.12, 0.66);
+    glow(hues[id], x, cy, r * 1.35, 0.29);
     ctx.save();
     ctx.translate(x, cy - r * 0.08);
     drawEmblem(ctx, id, s * 0.23, r * 1.04);
@@ -219,9 +270,9 @@
             ctx,
             "pet",
             p.pet,
-            paired ? x - r * 0.48 : x - r * (1.04 + 0.055 * sin(s)),
+            paired ? x - r * 1.01 : x - r * (1.04 + 0.055 * sin(s)),
             paired
-              ? cy + r * (0.89 + 0.06 * cos(s * 2))
+              ? cy + r * (0.56 + 0.06 * cos(s * 2))
               : y + r * 0.12 * cos(s * 2),
             r * 0.006,
             s,
@@ -265,16 +316,6 @@
         py,
         3 + (i % 7),
         sin(u * PI) * (0.65 + 0.3 * sin(i + s * 2)),
-      );
-    }
-    if (paired) {
-      const d = min(unit * 2.56, span * 0.64);
-      spirit(
-        ctx,
-        p.mount,
-        center + min(span * 0.155, unit * 1.14),
-        y + unit * (compact ? 0.45 : 0.13),
-        d,
       );
     }
     scatter(x, cy, r * 1.4, (t - reward) / 850, gold);

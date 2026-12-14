@@ -104,3 +104,51 @@
     filter: brightness(0.9);
   }
 }
+@media (max-height: 545px) and (orientation: landscape) {
+  #scene section {
+    left: 17%;
+    width: 31%;
+    bottom: auto;
+    top: 50%;
+    transform: translateY(-47%);
+  }
+  #scene .income {
+    flex-wrap: wrap;
+    gap: 3px 7px;
+    margin: 6px 0;
+  }
+  #scene .actions {
+    gap: 4px;
+  }
+  #scene .actions button {
+    padding-inline: 1px;
+    font-size: 12px;
+  }
+  #scene .stats {
+    font-size: 11px;
+  }
+  #scene .level h2 {
+    font-size: 17px;
+  }
+  #scene #zen {
+    right: 32%;
+  }
+}
+@media (max-height: 345px) and (orientation: landscape) {
+  #scene {
+    min-height: 100dvh;
+    height: 100dvh;
+  }
+  #scene section {
+    top: 48%;
+  }
+  #scene .level {
+    margin-bottom: 3px;
+  }
+  #scene .level h2 {
+    font-size: 15px;
+  }
+  #scene #bar {
+    margin: 4px 0;
+  }
+}

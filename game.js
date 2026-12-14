@@ -62,8 +62,8 @@ function render() {
   $("fill").style.width = percent + "%";
   $("cashRate").textContent =
     "+" +
-    num(Math.floor((s.rate * 60 * (100 + s.bonus)) / 100)) +
-    " linh thạch/phút";
+    ((s.hourly * (100 + s.bonus)) / 100).toLocaleString("vi-VN") +
+    " linh thạch/giờ";
 
   $("trialLabel").innerHTML = max
     ? "Đã phi thăng"
@@ -425,7 +425,7 @@ function purchase(i) {
       : p.lv < D.goods[i][6]
         ? "<p>Mở ở " + D.realms[D.goods[i][6]] + "</p>"
         : price > p.g
-          ? "<p>Thiếu " + num(price - p.g) + " linh thạch.</p>"
+          ? shortfall(price)
           : btn(
               (permanent ? "Mua và dùng" : "Mua một") +
                 " · " +
@@ -492,6 +492,30 @@ function showPreview(id) {
   }
   requestAnimationFrame(next);
 }
+function shortfall(price) {
+  const s = D.info(p),
+    pending = D.bank(p, now()).g;
+  const left = price - p.g - pending;
+  const minutes = Math.ceil((left * 6000) / (s.hourly * (100 + s.bonus)));
+  const duration = [
+    Math.floor(minutes / 1440) + " ngày",
+    (Math.floor(minutes / 60) % 24) + " giờ",
+    (minutes % 60) + " phút",
+  ]
+    .filter((x) => !x.startsWith("0 "))
+    .join(" ");
+  return (
+    "<p>Thiếu " +
+    num(price - p.g) +
+    " ♦</p><small>" +
+    (left <= 0
+      ? "Thu hoạch để đủ mua."
+      : "Khoảng " +
+        duration +
+        " ở tốc độ hiện tại. Thu hoạch ít nhất mỗi 24 giờ.") +
+    "</small>"
+  );
+}
 function shop() {
   let s = D.info(p);
   panelView(
@@ -512,7 +536,7 @@ function shop() {
               [
                 "Tăng công kích",
                 "Tăng máu và thủ",
-                "+12 tu vi/30 giây và +1 ♦/giây",
+                "+12 tu vi/30 giây và +12 ♦/giờ",
                 "+2% vượt kiếp · tối đa +16%",
               ][i] +
               "</small>",
@@ -547,7 +571,7 @@ function prepare() {
             " " +
             btn(
               "Dùng đan • " +
-                num(s.need * 2) +
+                num(s.trialCost) +
                 " ♦ (" +
                 Math.min(100, s.chance + 10) +
                 "%)",
@@ -607,7 +631,7 @@ function arena() {
     "Đấu trường",
     row("Điểm PK", p.score) +
       row("Trận thắng", p.wins) +
-      "<p>Chọn tên trong bảng xếp hạng để xem chỉ số và khiêu chiến, kể cả khi đối thủ đang offline.</p><p><small>10 lượt mỗi ngày · Nghỉ 30 giây giữa hai trận. Thắng nhận 80 ♦ và điểm PK, thua mất 10 điểm.</small></p>" +
+      "<p>Chọn tên trong bảng xếp hạng để xem chỉ số và khiêu chiến, kể cả khi đối thủ đang offline.</p><p><small>10 lượt mỗi ngày · Nghỉ 30 giây giữa hai trận. Thắng nhận 8 ♦ và điểm PK, thua mất 10 điểm.</small></p>" +
       btn(online ? "Tìm đối thủ" : "Đăng nhập PK", "board(1)", true) +
       " " +
       btn("Đấu tập", "practice()") +

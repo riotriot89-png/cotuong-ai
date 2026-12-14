@@ -10,7 +10,7 @@ const Dao = (() => {
       name,
       path,
       lv: 0,
-      g: 300,
+      g: 100,
       xp: 0,
       at: now,
       gear: [0, 0, 0, 0],
@@ -39,7 +39,8 @@ const Dao = (() => {
       def,
       crit,
       power,
-      rate: 2 + c + p.lv,
+      hourly: 60 + 12 * c + 6 * p.lv,
+      trialCost: 250 + 50 * p.lv,
       qi: ((30 + 12 * c + 18 * p.lv) * (100 + (p.pet || 0) * 8)) / 100,
       bonus: (p.mount || 0) * 5,
       need: [
@@ -56,7 +57,9 @@ const Dao = (() => {
           (p.seal ? 15 : 0) +
           p.loss * 8,
       ),
-      cost: p.gear.map((v, i) => Math.ceil([100, 100, 250, 160][i] * 1.6 ** v)),
+      cost: p.gear.map((v, i) =>
+        Math.ceil([100, 100, 250, 160][i] * (1 + 0.45 * v + 0.16 * v * v)),
+      ),
     };
   }
   function bank(p, now) {
@@ -67,6 +70,9 @@ const Dao = (() => {
       carry = elapsed % 30;
     const boosted = Math.min(rounds, p.boost || 0);
     // Keep fractions across claims and equipment changes.
+    // 360000 subunits per stone. Old saves held dust in hundredths.
+    const gold =
+      t * i.hourly * (100 + i.bonus) + (p.goldCarry ?? (p.dust || 0) * 3600);
     const units = Math.round(i.qi * 100);
     const total = units * rounds + (units / 2) * boosted + (p.qiDust || 0);
     return {
@@ -74,8 +80,8 @@ const Dao = (() => {
         ((total % 100) + units * (boosted < (p.boost || 0) ? 1.5 : 1)) / 100,
       ),
       qiDust: total % 100,
-      g: t * i.rate + Math.floor((t * i.rate * i.bonus + (p.dust || 0)) / 100),
-      dust: (t * i.rate * i.bonus + (p.dust || 0)) % 100,
+      g: Math.floor(gold / 360000),
+      goldCarry: gold % 360000,
       xp: Math.floor(total / 100),
       t,
       carry,
@@ -199,10 +205,10 @@ const Dao = (() => {
     ["Cửu Chuyển Đan", "Nhận ngay 100.000 tu vi", 360000, "orb", "xp", 100000],
   ];
   const goals = [
-    ["Điểm danh", 1, 80],
-    ["Thu hoạch linh thạch", 300, 120],
-    ["Nâng cấp Động phủ", 1, 150],
-    ["Độ kiếp", 1, 300],
+    ["Điểm danh", 1, 10],
+    ["Thu hoạch linh thạch", 300, 25],
+    ["Nâng cấp Động phủ", 1, 35],
+    ["Độ kiếp", 1, 50],
   ];
   function daily(p, now) {
     let day = Math.floor((now + 25200000) / 86400000);
@@ -228,7 +234,7 @@ const Dao = (() => {
       p.g += b.g;
       p.xp += b.xp;
       p.carry = b.carry;
-      p.dust = b.dust;
+      p.goldCarry = b.goldCarry;
       p.qiDust = b.qiDust;
       p.boost = (p.boost || 0) - b.boosted;
       p.at = b.t === 86400 ? now : p.at + b.t * 1000;
@@ -304,8 +310,8 @@ const Dao = (() => {
       check(p.day !== day, "Đã điểm danh hôm nay");
       p.day = day;
       tasks.counts[0] = 1;
-      p.g += 200;
-      return { msg: "+200 linh thạch" };
+      p.g += 30;
+      return { msg: "+30 linh thạch" };
     }
     if (a === "buy") {
       check(
@@ -323,7 +329,7 @@ const Dao = (() => {
     if (a === "trial") {
       check(p.lv < realms.length - 1 && p.xp >= s.need, "Cần thu đủ tu vi");
       check(now >= (p.restUntil || 0), "Cảnh giới chưa ổn định");
-      if (val === true) spend(s.need * 2);
+      if (val === true) spend(s.trialCost);
       tasks.counts[3]++;
       p.seal = false;
       let ok = rng() * 100 < s.chance + (val === true ? 10 : 0);
@@ -363,7 +369,7 @@ const Dao = (() => {
       p.score = Math.max(0, p.score + delta);
       if (replay.win) {
         p.wins++;
-        p.g += 80;
+        p.g += 8;
       }
       replay.delta = delta;
       p.log = [replay, ...p.log].slice(0, 3);

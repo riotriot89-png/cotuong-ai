@@ -117,9 +117,9 @@ async function call(body, cookie = "", adminKey = "") {
     name: "Tiểu Vân",
     amount: 500,
     reason: "Test",
-    previous: 300,
+    previous: 100,
   };
-  assert.equal((await call(grant, "", key)).value.players[1].g, 800);
+  assert.equal((await call(grant, "", key)).value.players[1].g, 600);
   assert.equal((await call(grant, "", key)).code, 400);
   let price = {
     a: "admin",
@@ -136,7 +136,7 @@ async function call(body, cookie = "", adminKey = "") {
   );
   assert.equal(
     (await call({ a: "order", val: 0, quote: 140 }, two.cookie)).value.p.g,
-    660,
+    460,
   );
   assert.equal(
     (await call({ a: "consume", val: 0 }, two.cookie)).value.p.xp,
@@ -180,7 +180,7 @@ console.log("Shop passed", D.goods.length, "items");
 const idle = D.fresh("Gió", 0, t);
 assert.equal(D.bank(idle, t + 29999).xp, 0);
 D.act(idle, "claim", null, t + 29999, []);
-assert.equal(idle.g, 358);
+assert.equal(idle.g, 100);
 assert.equal(idle.xp, 0);
 D.act(idle, "claim", null, t + 30000, []);
 assert.equal(idle.xp, 30);
@@ -211,9 +211,38 @@ order(33, 90);
 const oldGold = idle.g;
 for (let j = 1; j <= 30; j++)
   D.act(idle, "claim", null, t + (90 + j) * 1000, []);
-assert.equal(idle.g - oldGold, 63);
+assert.equal(idle.g - oldGold, 1);
 assert.equal(idle.boost, 19);
 assert.equal(idle.xp, 141);
 console.log(
   "30s ticks, offline cap, unlocks, companion and boost transitions passed",
 );
+
+const economy = D.fresh("Sen", 0, t);
+assert.equal(D.bank(economy, t + 3600000).g, 60);
+assert.equal(D.bank(economy, t + 90000000).g, 1440);
+assert.equal(D.bank({ ...economy, dust: 50 }, t + 30000).g, 1);
+for (const mount of [0, 1, 2, 3]) {
+  const a = { ...economy, mount, lv: 3, gear: [0, 0, 4, 0] };
+  const b = { ...a };
+  for (let j = 1; j <= 3600; j++) D.act(a, "claim", null, t + j * 1000, []);
+  D.act(b, "claim", null, t + 3600000, []);
+  assert.deepEqual([a.g, a.goldCarry, a.xp], [b.g, b.goldCarry, b.xp]);
+  assert.equal(a.g, 100 + Math.floor((126 * (100 + 5 * mount)) / 100));
+}
+assert.equal(D.bank({ ...economy, mount: 3 }, t + 3600000).g, 69);
+D.act(economy, "daily", null, t, []);
+D.act(economy, "mission", 0, t, []);
+assert.equal(economy.g, 140);
+console.log("Hourly economy, carry, bonuses, daily and offline cap passed");
+const veteran = { ...economy, lv: 11, gear: [30, 30, 30, 30], mount: 3 };
+assert.equal(D.bank(veteran, t + 86400000).g, 13413);
+assert(
+  D.info({ ...veteran, gear: [29, 29, 29, 29] }).cost.every((x) => x < 40000),
+);
+const ascender = D.fresh("Mai", 0, t);
+ascender.xp = 2400;
+ascender.g = 250;
+D.act(ascender, "trial", true, t, [], () => 0);
+assert.equal(ascender.g, 0);
+assert.equal(ascender.lv, 1);

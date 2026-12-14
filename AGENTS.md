@@ -10,3 +10,8 @@ Bản Hồ Trăng đã tích hợp vào main. Khi cập nhật gameplay giữ l�
 ## Thú đồng hành
 - Vân Hạc (1), Hải Dực (2), Thanh Giao (3) giữ nguyên tư thế bên phải nhân vật. Không bay hoặc đổi tư thế. Giữ riêng p.pet và p.mount.
 - visuals/lake.js dùng boxes để chọn một hình từ visuals/spirits.webp và lưu sẵn hào quang tĩnh. Động phủ và cửa hàng dùng chung hàm spirit. Không nạp flight.webp.
+
+## Bố cục và kinh tế linh thạch
+- Nhân vật ở tâm ngang và vẽ trước mặt thú. CSS màn ngang thấp chuyển điều khiển về trái. Hào quang thú tĩnh, hào quang nhân vật tiếp tục theo trang bị.
+- Theo yêu cầu tăng độ khó, rules.js dùng hourly = 60 + 12 × cấp Tụ linh trận + 6 × cảnh giới, cộng thưởng thú. goldCarry giữ phần lẻ theo mẫu số 360000 và đọc dust cũ. Không đổi số dư hiện có. Thời gian chưa thu dùng tốc độ mới. Tu vi vẫn tính mỗi 30 giây.
+- Vốn mới 100, điểm danh 30, nhiệm vụ 10/25/35/50, thắng PK 8. Phí nâng cấp tăng bậc hai, đan độ kiếp dùng trialCost. Giữ đồng bộ game.js, test.cjs và rules.js. Shop ước lượng thời gian thiếu dựa trên giá thực và tốc độ hiện tại, không tính thưởng nhiệm vụ.
