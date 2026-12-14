@@ -3,37 +3,6 @@ const $ = (id) => document.getElementById(id),
   D = Dao;
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (k) => "&#" + k.charCodeAt(0) + ";");
-const menu = [
-  ["Nhân vật", "profile(p)", "M4 21Q4 14 12 14T20 21 M12 3a4 4 0 1 0 .01 0"],
-  [
-    "Động phủ",
-    "shop()",
-    "M2 10L12 3L22 10H2M5 10V20H19V10M10 20V14H14V20M2 20H22",
-  ],
-  [
-    "Điểm danh",
-    "send('daily')",
-    "M3 6H21V21H3ZM7 3V8M17 3V8M3 10H21M8 15L11 18L16 13",
-  ],
-  ["Xếp hạng", "board()", "M2 20V10H8V20ZM8 20V4H16V20ZM16 20V13H22V20Z"],
-  [
-    "PK",
-    "arena()",
-    "M3 3L8 4L20 19L19 20L4 8ZM21 3L16 4L4 19L5 20L20 8ZM3 14L10 21M14 21L21 14",
-  ],
-  ["Chiến tích", "historyView()", "M4 4H20V19H4ZM8 8H16M8 12H16M8 16H13"],
-];
-menu.forEach(
-  ([name, click, d], i) =>
-    ($(i < 3 ? "left" : "right").innerHTML +=
-      '<button onclick="' +
-      click +
-      '"><svg viewBox="0 0 24 24"><path d="' +
-      d +
-      '"/></svg>' +
-      name +
-      "</button>"),
-);
 let guest =
     JSON.parse(localStorage.daoGuest || "null") ||
     D.fresh("Ẩn sĩ", 0, Date.now()),
@@ -52,6 +21,7 @@ function say(s) {
   notice = setTimeout(() => ($("toast").textContent = ""), 3000);
 }
 function panelView(title, html) {
+  $("panel").scrollTop = 0;
   $("heading").textContent = title;
   $("bodyView").innerHTML = html;
   $("error").textContent = "";
@@ -71,39 +41,51 @@ function btn(text, action, primary = false) {
     "</button>"
   );
 }
+
 function render() {
-  let s = D.info(p),
-    rank = all.filter((q) => D.info(q).power > s.power).length + 1;
-  $("account").textContent = online
-    ? p.name + " · #" + rank
-    : "Khách · Đăng nhập";
-  $("rank").textContent = D.paths[p.path] + "  ·  " + D.realms[p.lv];
-  $("wallet").textContent = "♦ " + num(p.g) + " linh thạch";
-  $("power").innerHTML = "Lực chiến <b>" + num(s.power) + "</b>";
-  $("realm").textContent = "Tu vi   " + num(p.xp) + " / " + num(s.need);
-  $("fill").style.width = Math.min(100, (p.xp / s.need) * 100) + "%";
-  $("income").textContent =
-    "+" +
-    num(s.rate * 60) +
-    " linh thạch/phút   •   +" +
-    num(s.qi * 60) +
-    " tu vi/phút";
-  $("trial").textContent =
-    p.lv === 11 ? "Đã phi thăng" : p.xp >= s.need ? "✦ Độ kiếp ✦" : "Độ kiếp";
+  const s = D.info(p),
+    max = p.lv === D.realms.length - 1;
+  $("account").textContent = online ? "Tài khoản" : "Đăng nhập";
+  $("nameTag").textContent = p.name;
+  $("rank").textContent = D.realms[p.lv];
+  $("wallet").textContent = num(p.g);
+  $("wallet").title = num(p.g) + " linh thạch";
+  $("power").textContent = "Lực chiến " + num(s.power);
+  $("realm").textContent = num(p.xp) + " / " + num(s.need);
+  const percent = Math.min(100, Math.floor((p.xp / s.need) * 100));
+  $("percent").textContent = percent + "%";
+  $("fill").style.width = percent + "%";
+  $("cashRate").textContent = "+" + num(s.rate * 60) + " linh thạch/phút";
+  $("qiRate").textContent = "+" + num(s.qi * 60) + " tu vi/phút";
+  $("trialLabel").innerHTML = max
+    ? "Đã phi thăng"
+    : "Độ kiếp<small>" +
+      (p.xp >= s.need ? "Sẵn sàng" : "Thiếu " + num(s.need - p.xp) + " tu vi") +
+      "</small>";
+  $("trial").className = p.xp >= s.need && !max ? "ready" : "";
+  $("trial").disabled = max;
   tick();
 }
 function tick() {
-  let b = D.bank(p, now());
-  $("claim").innerHTML =
-    "Thu hoạch<br><strong>+" +
-    num(b.g) +
-    " ♦</strong> · " +
-    num(b.xp) +
-    " tu vi";
+  const b = D.bank(p, now()),
+    claimed = p.day === Math.floor((now() + 25200000) / 86400000);
+  $("amount").textContent = "+" + num(b.g) + " ♦ · +" + num(b.xp) + " tu vi";
+  $("claim").disabled = b.t === 0;
+  const needed = D.info(p).need - p.xp;
+  if (needed > 0 && p.lv < 11)
+    $("trialLabel").innerHTML =
+      "Độ kiếp<small>" +
+      (b.xp >= needed ? "Thu hoạch để mở" : "Thiếu " + num(needed) + " tu vi") +
+      "</small>";
+  $("daily").className = claimed ? "" : "new";
+  $("daily").disabled = claimed;
+  $("daily").lastChild.textContent = claimed ? "Đã nhận" : "Điểm danh";
 }
 async function send(a, val, extra = {}) {
-  if (pending || movie) return;
+  if (movie) return;
+  if (pending) return say("Đang đồng bộ…");
   pending = true;
+  $("panel").className = "busy";
   try {
     let result = {};
     if (online || ["register", "login", "state"].includes(a)) {
@@ -118,7 +100,7 @@ async function send(a, val, extra = {}) {
         online = false;
         all = [];
         offset = 0;
-        $("panel").close();
+        if (a !== "state") $("panel").close();
         render();
         if (a !== "state" && a !== "logout") accountView();
         return;
@@ -135,6 +117,15 @@ async function send(a, val, extra = {}) {
       localStorage.daoGuest = JSON.stringify(p);
     }
     render();
+    if (
+      a === "claim" &&
+      $("panel").open &&
+      $("heading").textContent === "Thiên kiếp"
+    ) {
+      prepare();
+      $("error").textContent = result.msg;
+      return;
+    }
     if (a === "buy") {
       shop();
       $("error").textContent = result.msg;
@@ -154,9 +145,10 @@ async function send(a, val, extra = {}) {
     else say(msg);
   } finally {
     pending = false;
+    $("panel").className = "";
   }
 }
-function accountView() {
+function accountView(register = false) {
   if (online)
     return panelView(
       "Tài khoản",
@@ -164,23 +156,36 @@ function accountView() {
         row("Máy chủ", "Vân Hải") +
         btn("Đăng xuất", "send('logout')"),
     );
+  const name = $("username")?.value || "";
   panelView(
-    "Vân Hải • Online",
-    `<form onsubmit="event.preventDefault();auth(event.submitter.value)"><label>Đạo danh<input required id="username" maxlength="18" minlength="2" autocomplete="username"></label><label>Mật khẩu<input required id="pass" type="password" minlength="8" maxlength="100" autocomplete="current-password"></label><label>Hệ khi tạo nhân vật<select id="path"><option>Kiếm Tu · Bạo kích</option><option>Thể Tu · Sinh lực</option><option>Pháp Tu · Xuyên giáp</option></select></label><button value="login">Đăng nhập</button> <button value="register" class="gold">Tạo tài khoản</button></form><p><small>Nhân vật online khởi đầu riêng. Bản khách lưu trên máy, không tham gia xếp hạng. Hãy dùng mật khẩu riêng cho game.</small></p>`,
+    register ? "Tạo nhân vật" : "Đăng nhập",
+    `<form onsubmit="event.preventDefault();auth('${register ? "register" : "login"}')">
+ <label>Đạo danh<input required id="username" maxlength="18" minlength="2" autocomplete="username" value="${esc(name)}" placeholder="Tên nhân vật"></label>
+ <label>Mật khẩu<input required id="pass" type="password" minlength="8" maxlength="100" autocomplete="${register ? "new-password" : "current-password"}" placeholder="Tối thiểu 8 ký tự"></label>
+ ${register ? '<label>Hệ tu luyện<select id="path"><option>Kiếm Tu · Bạo kích</option><option>Thể Tu · Sinh lực</option><option>Pháp Tu · Xuyên giáp</option></select></label>' : ""}
+ <button class="gold">${register ? "Tạo nhân vật" : "Đăng nhập"}</button>
+ <button type="button" class="link" onclick="accountView(${!register})">${register ? "Đã có tài khoản? Đăng nhập" : "Chưa có tài khoản? Đăng ký"}</button>
+ </form><small>${register ? "Nhân vật online bắt đầu từ Phàm Nhân. Tiến độ chơi khách được giữ riêng trên thiết bị này." : "Đăng nhập để lưu nhân vật online, xem xếp hạng và tham gia PK."}</small>`,
   );
 }
 function auth(a) {
   send(a, null, {
     name: $("username").value.trim().normalize("NFC"),
     password: $("pass").value,
-    path: $("path").selectedIndex,
+    path: $("path")?.selectedIndex || 0,
   });
 }
 function profile(q) {
   let s = D.info(q);
   panelView(
     q.name,
-    row(D.paths[q.path], D.realms[q.lv]) +
+    row(
+      "Xếp hạng",
+      online
+        ? "#" + (all.filter((o) => D.info(o).power > s.power).length + 1)
+        : "Chơi khách",
+    ) +
+      row(D.paths[q.path], D.realms[q.lv]) +
       row("Lực chiến", num(s.power)) +
       row("Công / Thủ", s.atk + " / " + s.def) +
       row("Sinh lực", num(s.hp)) +
@@ -220,7 +225,7 @@ function shop() {
           ),
         )
         .join("") +
-      "<small>Nâng trận tự thu hoạch. Thu nhập tích lũy cả khi đóng game, tối đa 24 giờ.</small>",
+      "<small>Nâng Tụ linh trận sẽ tự thu phần thưởng đã tích lũy. Thu nhập tích lũy cả khi đóng game, tối đa 24 giờ.</small>",
   );
 }
 function prepare() {
@@ -233,7 +238,7 @@ function prepare() {
       row("Thành công", s.chance + "%") +
       "<p><small>Ba đợt sét tự động. Thất bại mất 10% tu vi yêu cầu, tăng 10% cơ hội lần sau. Nâng Hộ lôi phù để tăng tỷ lệ.</small></p>" +
       (p.xp < s.need
-        ? btn("Thu hoạch", "send('claim')")
+        ? btn("Thu hoạch tu vi", "send('claim')", true)
         : btn("Độ kiếp", "send('trial',false)", true) +
           " " +
           btn(
@@ -464,7 +469,7 @@ function duel(m, w, h) {
       ctx.stroke();
       ctx.fillStyle = "#ffda84";
       ctx.textAlign = "center";
-      ctx.font = "bold 26px Georgia";
+      ctx.font = "bold 26px Be";
       ctx.fillText("−" + hit.damage, 0, -v * size * 0.55);
       ctx.restore();
     }
@@ -479,9 +484,18 @@ function duel(m, w, h) {
   if ($("detail").textContent !== text) $("detail").textContent = text;
 }
 function meditate(t, w, h) {
-  const x = w / 2,
-    y = h * (w < 761 && h > 600 ? 0.48 : 0.49),
-    r = Math.min(h * 0.224, w * 0.31),
+  const wide = !movie && h <= 545 && w > h,
+    x = wide ? w * 0.26 : w / 2,
+    y = movie
+      ? h * 0.53
+      : wide
+        ? h * 0.48
+        : Math.min(h * 0.415, (h - (h <= 710 ? 215 : 263)) / 2 + 36),
+    r = Math.min(
+      h * (wide ? 0.29 : 0.198),
+      w * (wide ? 0.17 : 0.34),
+      movie || wide ? 999 : (h - (h <= 710 ? 305 : 350)) * 0.43,
+    ),
     color = ["#83ffec", "#93ffac", "#ffdb7e", "#d69bff", "#92cfff", "#ffa789"][
       p.lv % 6
     ];

@@ -1,407 +1,83 @@
 <!doctype html>
 <html lang="vi">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width, initial-scale=1"
-  /><title>Nghịch Thiên • Vân Hải</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      margin: 0;
-      color: #f8edce;
-      background: #031318;
-      font:
-        17px Georgia,
-        "Times New Roman",
-        serif;
-      --gold: #f9d693;
-      --jade: #93fbe9;
-    }
-    main {
-      position: relative;
-      height: 100dvh;
-      min-height: 510px;
-      overflow: hidden;
-      background:
-        linear-gradient(
-          #00131cf2,
-          transparent 32%,
-          transparent 57%,
-          #00141aec 86%,
-          #020f17
-        ),
-        url(bg.webp) center/cover;
-    }
-    canvas,
-    #veil {
-      position: absolute;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-    }
-    #veil {
-      background: #130823bc;
-      opacity: 0;
-      transition: opacity 0.7s;
-    }
-    header,
-    footer,
-    .row,
-    nav {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    header,
-    footer,
-    aside,
-    article,
-    #film {
-      position: absolute;
-    }
-    header,
-    footer {
-      left: 3%;
-      right: 3%;
-    }
-    header {
-      top: 3%;
-    }
-    footer {
-      bottom: 4%;
-    }
-    h1,
-    h2,
-    p {
-      margin: 0;
-    }
-    h1 {
-      font-size: clamp(20px, 2.4vw, 38px);
-      font-weight: 400;
-      letter-spacing: 0.12em;
-    }
-    small,
-    label {
-      font: 13px/1.6 system-ui;
-      color: #c3e3dc;
-    }
-    b {
-      color: var(--gold);
-    }
-    strong {
-      color: var(--jade);
-    }
-    button,
-    input,
-    select {
-      color: inherit;
-      font: inherit;
-      padding: 11px 18px;
-      border: 1px solid #a78852;
-      background: linear-gradient(160deg, #173c43, #061c25);
-      border-radius: 4px;
-      box-shadow:
-        inset 0 0 0 3px #041c2480,
-        0 4px 15px #0003;
-    }
-    button {
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    button:hover {
-      filter: brightness(1.24);
-      border-color: var(--gold);
-    }
-    button:disabled {
-      opacity: 0.55;
-      cursor: default;
-    }
-    button.gold {
-      background: linear-gradient(#ffe8af, #cd954b);
-      color: #331c09;
-      font-weight: bold;
-      box-shadow:
-        inset 0 0 0 3px #6c3d1640,
-        0 0 25px #ffd27a35;
-    }
-    #account {
-      max-width: 35vw;
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-    }
-    aside {
-      top: 21%;
-      display: grid;
-      gap: 13px;
-    }
-    aside.left {
-      left: 3%;
-    }
-    aside.right {
-      right: 3%;
-    }
-    aside button {
-      display: grid;
-      place-items: center;
-      gap: 6px;
-      background: none;
-      box-shadow: none;
-      border: 0;
-      padding: 3px;
-      color: #fff2ce;
-      text-shadow:
-        0 1px 5px #000,
-        0 2px 5px #000;
-    }
-    svg {
-      width: 48px;
-      height: 48px;
-      padding: 9px;
-      border-radius: 50%;
-      border: 1px solid #e3c286;
-      background: radial-gradient(#235057, #041a25);
-      box-shadow: 0 0 0 3px #02151699;
-      fill: none;
-      stroke: #ffe1a3;
-      stroke-width: 1.4;
-      stroke-linejoin: round;
-      stroke-linecap: round;
-    }
-    article {
-      bottom: 3%;
-      width: min(44vw, 500px);
-      left: 50%;
-      translate: -50%;
-      text-align: center;
-      text-shadow: 0 2px 6px #001219;
-    }
-    #bar {
-      height: 9px;
-      background: #09161c;
-      border: 1px solid #b89f69;
-      margin: 8px 0;
-      transform: skew(-25deg);
-    }
-    #fill {
-      height: 100%;
-      background: linear-gradient(90deg, #126e70, #8bffdf);
-      box-shadow: 0 0 9px #58ffeb80;
-    }
-    #trial {
-      margin-top: 10px;
-      min-width: 190px;
-      font-size: 20px;
-    }
-    #claim {
-      min-width: 155px;
-    }
-    dialog {
-      background: linear-gradient(155deg, #12343a, #061720 70%);
-      color: #fff1ce;
-      border: 1px solid #c4a16c;
-      padding: 24px;
-      width: min(94vw, 490px);
-      max-height: 89dvh;
-      box-shadow:
-        inset 0 0 0 5px #021920,
-        0 14px 65px #0009;
-      border-radius: 6px;
-    }
-    dialog::backdrop {
-      background: #010911a8;
-      backdrop-filter: blur(5px);
-    }
-    dialog h2 {
-      font-weight: 400;
-      color: var(--gold);
-      padding-bottom: 16px;
-    }
-    dialog .row {
-      border-top: 1px solid #98c1bc33;
-      padding: 11px 0;
-    }
-    dialog p {
-      margin: 10px 0;
-      line-height: 1.5;
-    }
-    dialog button,
-    select {
-      padding: 9px 12px;
-    }
-    select option {
-      background: #102b34;
-    }
-    input,
-    form select {
-      display: block;
-      width: 100%;
-      margin: 6px 0 14px;
-    }
-    #close {
-      position: absolute;
-      top: 14px;
-      right: 14px;
-      border: none;
-      background: none;
-      font-size: 22px;
-    }
-    #toast {
-      position: fixed;
-      left: 50%;
-      translate: -50%;
-      top: 16%;
-      padding: 10px;
-      background: #041923eb;
-      color: var(--jade);
-      text-align: center;
-      z-index: 5;
-      pointer-events: none;
-    }
-    #toast:empty {
-      display: none;
-    }
-    #error {
-      color: #ffc08b;
-    }
-    #film {
-      inset: 5% 5% auto;
-      text-align: center;
-      text-shadow: 0 2px 5px black;
-    }
-    #film button {
-      margin: 10px 4px;
-    }
-    .watch .hud {
-      display: none;
-    }
-    .watch #veil {
-      opacity: 1;
-    }
-    @media (max-width: 760px) {
-      body {
-        font-size: 15px;
-      }
-      small,
-      label {
-        font-size: 11px;
-      }
-      header {
-        align-items: flex-start;
-      }
-      header nav {
-        flex-direction: column;
-        align-items: end;
-        gap: 4px;
-      }
-      button {
-        padding: 9px 11px;
-      }
-      aside {
-        top: 22%;
-        gap: 10px;
-      }
-      aside button {
-        font-size: 13px;
-      }
-      svg {
-        width: 39px;
-        height: 39px;
-        padding: 7px;
-      }
-      article {
-        bottom: 14%;
-        width: 90%;
-      }
-      footer {
-        bottom: 2%;
-      }
-      #trial {
-        min-width: 150px;
-        padding: 7px;
-        font-size: 18px;
-      }
-      #claim {
-        min-width: 130px;
-      }
-    }
-    @media (max-height: 600px) {
-      main {
-        min-height: 420px;
-      }
-      article {
-        bottom: 2%;
-        width: 44%;
-      }
-      #trial {
-        margin: 0;
-        min-width: 120px;
-        padding: 6px;
-      }
-      aside {
-        gap: 4px;
-      }
-      aside button {
-        font-size: 12px;
-        gap: 2px;
-      }
-      svg {
-        width: 34px;
-        height: 34px;
-      }
-      footer button {
-        min-width: 0 !important;
-      }
-    }
-  </style>
-  <main id="scene">
-    <div id="veil"></div>
-    <canvas id="art"></canvas>
-    <header class="hud">
-      <div>
-        <h1>NGHỊCH THIÊN</h1>
-        <small id="rank"></small>
-        <div id="power"></div>
-      </div>
-      <nav>
-        <b id="wallet"></b
-        ><button id="account" onclick="accountView()"></button>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#061c23" />
+    <title>Nghịch Thiên • Vân Hải</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body>
+    <main id="scene">
+      <div id="veil"></div>
+      <canvas id="art" aria-hidden="true"></canvas>
+      <header class="hud">
+        <button
+          class="profile"
+          onclick="profile(p)"
+          aria-label="Xem thông tin nhân vật"
+        >
+          <i class="avatar"></i
+          ><span><b id="nameTag"></b><small id="power"></small></span>
+        </button>
+        <div class="logo">
+          <h1>Nghịch Thiên</h1>
+          <div class="orn">VÂN HẢI</div>
+        </div>
+        <div class="tools">
+          <span class="balance"
+            ><i class="icon gem"></i><span id="wallet"></span></span
+          ><button id="account" onclick="accountView()"></button>
+        </div>
+      </header>
+      <section class="hud">
+        <div class="orn level"><h2 id="rank"></h2></div>
+        <div class="stats">
+          <span>Tu vi <b id="realm"></b></span><span id="percent"></span>
+        </div>
+        <div id="bar"><div id="fill"></div></div>
+        <div class="income">
+          <span><i class="icon gem"></i><span id="cashRate"></span></span
+          ><span><i class="icon orb"></i><span id="qiRate"></span></span>
+        </div>
+        <div class="actions">
+          <button id="claim" class="gold" onclick="send('claim')">
+            <i class="icon chest"></i
+            ><span>Thu hoạch<small id="amount"></small></span></button
+          ><button id="trial" onclick="prepare()">
+            <i class="icon bolt"></i><span id="trialLabel">Độ kiếp</span>
+          </button>
+        </div>
+      </section>
+      <nav class="hud" aria-label="Tính năng">
+        <button onclick="shop()"><i class="icon home"></i>Động phủ</button>
+        <button onclick="send('daily')" id="daily">
+          <i class="icon gift"></i>Điểm danh
+        </button>
+        <button onclick="arena()"><i class="icon swords"></i>Đấu trường</button>
+        <button onclick="board()"><i class="icon crown"></i>Xếp hạng</button>
+        <button onclick="historyView()">
+          <i class="icon scroll"></i>Chiến tích
+        </button>
       </nav>
-    </header>
-    <aside class="hud left" id="left"></aside>
-    <aside class="hud right" id="right"></aside>
-    <footer class="hud">
-      <button id="claim" onclick="send('claim')"></button
-      ><button onclick="shop()">Cường hóa<br /><small>Trang bị</small></button>
-    </footer>
-    <article class="hud">
-      <div id="realm"></div>
-      <div id="bar"><div id="fill"></div></div>
-      <small id="income"></small><br /><button
-        class="gold"
-        id="trial"
-        onclick="prepare()"
-      >
-        Độ kiếp
-      </button>
-    </article>
-    <div id="film" hidden>
-      <h2 id="titleFilm"></h2>
-      <p id="detail"></p>
-      <button id="speed" onclick="faster()">×1</button
-      ><button onclick="finish()">Bỏ qua</button>
-    </div>
-    <div id="toast"></div>
-  </main>
-  <dialog id="panel">
-    <button id="close" onclick="panel.close()">×</button>
-    <h2 id="heading"></h2>
-    <div id="bodyView"></div>
-    <p id="error"></p>
-  </dialog>
-  <script src="rules.js"></script>
-  <script src="game.js"></script>
+      <div id="film" hidden>
+        <h2 id="titleFilm"></h2>
+        <p id="detail"></p>
+        <button id="speed" onclick="faster()">×1</button>
+        <button onclick="finish()">Bỏ qua</button>
+      </div>
+      <div id="toast" role="status"></div>
+    </main>
+    <dialog id="panel" aria-labelledby="heading">
+      <button id="close" aria-label="Đóng" onclick="panel.close()">×</button>
+      <h2 id="heading"></h2>
+      <div id="bodyView"></div>
+      <p id="error" role="status"></p>
+    </dialog>
+    <script src="rules.js"></script>
+    <script src="game.js"></script>
+  </body>
 </html>
