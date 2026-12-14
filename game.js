@@ -63,7 +63,7 @@ function render() {
       (p.xp >= s.need ? "Sẵn sàng" : "Thiếu " + num(s.need - p.xp) + " tu vi") +
       "</small>";
   $("trial").className = p.xp >= s.need && !max ? "ready" : "";
-  $("trial").disabled = max;
+  if (max) $("trialLabel").textContent = "Xem thiên kiếp";
   tick();
 }
 function tick() {
@@ -230,12 +230,13 @@ function shop() {
 }
 function prepare() {
   let s = D.info(p);
-  if (p.lv === 11) return say("Đã đạt Chân Tiên");
+  if (p.lv === 11) return preview();
   panelView(
     "Thiên kiếp",
     row(D.realms[p.lv] + " →", D.realms[p.lv + 1]) +
       row("Tu vi", num(p.xp) + " / " + num(s.need)) +
       row("Thành công", s.chance + "%") +
+      btn("Xem thử thiên kiếp", "preview()") +
       "<p><small>Ba đợt sét tự động. Thất bại mất 10% tu vi yêu cầu, tăng 10% cơ hội lần sau. Nâng Hộ lôi phù để tăng tỷ lệ.</small></p>" +
       (p.xp < s.need
         ? btn("Thu hoạch tu vi", "send('claim')", true)
@@ -343,12 +344,17 @@ function play(r, result) {
     t: 0,
     speed: 1,
     last: performance.now(),
-    duration: r ? Math.max(14500, r.turns.length * 600) : 8200,
+    duration: r ? Math.max(14500, r.turns.length * 600) : 9700,
   };
   $("scene").classList.add("watch");
   $("film").hidden = false;
+  $("detail").textContent = "";
   $("speed").textContent = "×1";
-  $("titleFilm").textContent = r ? p.name + "   ×   " + r.name : "Thiên kiếp";
+  $("titleFilm").textContent = r
+    ? p.name + "   ×   " + r.name
+    : result.preview
+      ? "Thiên kiếp · Xem thử"
+      : "Thiên kiếp";
 }
 function faster() {
   if (movie) {
@@ -398,33 +404,241 @@ function ring(c, r, color, w) {
   c.arc(0, 0, r, 0, tau);
   c.stroke();
 }
-let seal, key;
-function sigil(r, color) {
-  if (key === r + color) return;
-  key = r + color;
-  seal = document.createElement("canvas");
-  seal.width = seal.height = Math.ceil(r * 2.6);
-  let c = seal.getContext("2d");
-  c.translate(seal.width / 2, seal.height / 2);
-  c.shadowColor = color;
-  c.shadowBlur = 8;
-  for (let n of [1, 0.97, 0.82, 0.76]) ring(c, n * r, color, 1.4);
-  c.strokeStyle = color;
-  c.beginPath();
-  for (let i = 0; i < 96; i++) {
-    c.rotate(tau / 96);
-    c.moveTo(0, -r * 0.96);
-    c.lineTo(0, -r * (i % 4 ? 0.93 : 0.85));
-    if (!(i % 12)) c.rect(-0.54 * r, -0.54 * r, 1.08 * r, 1.08 * r);
+// Draw the intricate linework once. Rotate and project the cached layers at runtime.
+const reduced = globalThis.matchMedia?.(
+  "(prefers-reduced-motion: reduce)",
+).matches;
+const clamp = (v) => Math.max(0, Math.min(1, v));
+function tile(size, draw) {
+  const a = document.createElement("canvas");
+  a.width = a.height = size;
+  const c = a.getContext("2d");
+  c.translate(size / 2, size / 2);
+  draw(c);
+  return a;
+}
+function bloom(rgb) {
+  return tile(128, (c) => {
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, 64);
+    for (const [d, v] of [
+      [0, 1],
+      [0.12, 0.66],
+      [0.42, 0.21],
+      [1, 0],
+    ])
+      g.addColorStop(d, "rgba(" + rgb + "," + v + ")");
+    c.fillStyle = g;
+    c.fillRect(-64, -64, 128, 128);
+  });
+}
+const violet = bloom("144,75,255"),
+  amber = bloom("255,177,74"),
+  ice = bloom("135,170,255"),
+  rose = bloom("245,47,87");
+function glow(tex, x, y, r, amount = 1, ry = r) {
+  ctx.globalAlpha = clamp(amount);
+  ctx.drawImage(tex, x - r, y - ry, 2 * r, 2 * ry);
+  ctx.globalAlpha = 1;
+}
+function lattice(layer) {
+  return tile(640, (c) => {
+    let gold = layer === 1,
+      col = gold ? "#ffd691" : "#cca2ff";
+    c.strokeStyle = col;
+    c.shadowColor = gold ? "#fb8412" : "#9736ff";
+    c.shadowBlur = 6;
+    c.lineWidth = 1.6;
+    const radii = [
+      [196, 201, 258, 264],
+      [216, 248],
+      [266, 276],
+    ][layer];
+    for (let radius of radii) ring(c, radius, col, 1.6);
+    const n = [16, 24, 12][layer];
+    c.beginPath();
+    for (let k = 0; k < n; k++) {
+      c.rotate(tau / n);
+      if (layer === 0) {
+        c.moveTo(0, -119);
+        c.bezierCurveTo(-42, -165, -48, -199, 0, -257);
+        c.bezierCurveTo(48, -199, 42, -165, 0, -119);
+        c.moveTo(-19, -213);
+        c.quadraticCurveTo(0, -220, 0, -244);
+        c.quadraticCurveTo(0, -220, 19, -213);
+      } else if (layer === 1) {
+        c.moveTo(0, -220);
+        c.lineTo(-8, -232);
+        c.lineTo(0, -245);
+        c.lineTo(8, -232);
+        c.closePath();
+        for (let m = 1; m < 6; m++) {
+          c.rotate(tau / 144);
+          c.moveTo(0, -244);
+          c.lineTo(0, -(m === 3 ? 222 : 234));
+        }
+        c.rotate(tau / 144);
+      } else {
+        c.moveTo(0, -241);
+        c.lineTo(-7, -271);
+        c.lineTo(-24, -278);
+        c.lineTo(-6, -282);
+        c.lineTo(0, -309);
+        c.lineTo(6, -282);
+        c.lineTo(24, -278);
+        c.lineTo(7, -271);
+        c.closePath();
+        c.moveTo(282 * Math.sin(0.07), -282 * Math.cos(0.07));
+        c.arc(0, 0, 282, -Math.PI / 2 + 0.07, -Math.PI / 2 + tau / n - 0.07);
+      }
+    }
+    c.stroke();
+    c.shadowBlur = 0;
+    c.strokeStyle = "#fff8dc";
+    c.lineWidth = 0.65;
+    c.stroke();
+  });
+}
+const seals = [0, 1, 2].map(lattice);
+function wheel(id, x, y, r, angle, alpha, flat = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1, flat);
+  ctx.rotate(angle);
+  glow(seals[id], 0, 0, r, alpha);
+  ctx.restore();
+}
+function preview() {
+  play(null, {
+    trial: true,
+    preview: true,
+    msg: "Xem thử hoàn tất • Không trừ tài nguyên",
+  });
+}
+const stormCloud = tile(512, (c) => {
+  c.globalCompositeOperation = "lighter";
+  for (let j = 0; j < 70; j++) {
+    let a = j * 2.4,
+      d = 45 + j * 2.5;
+    c.globalAlpha = 0.32;
+    c.drawImage(
+      j % 3 ? violet : ice,
+      Math.cos(a) * d - 55,
+      Math.sin(a) * d - 55,
+      110,
+      110,
+    );
   }
-  c.stroke();
-  c.fillStyle = color;
-  c.font = Math.round(r * 0.09) + "px serif";
-  c.textAlign = "center";
-  for (let char of "乾坤震巽坎離艮兌") {
-    c.fillText(char, 0, -r * 0.845);
-    c.rotate(tau / 8);
+});
+function stormScene(t, w, h, x, y, r) {
+  const ok = movie.result.trial,
+    round = Math.min(2, Math.floor(t / 2500)),
+    phase = t - round * 2500;
+  const u = clamp((phase - 1550) / 850),
+    end = clamp((t - 7350) / 1700),
+    impact = phase >= 1550 ? (1 - u) ** 1.45 : 0;
+  const hue = ok ? amber : rose,
+    head = y - r * 1.05;
+  const text =
+    t > 7700
+      ? ok
+        ? "Đột phá thành công"
+        : "Kết giới tan vỡ"
+      : ["Tụ lôi", "Hộ thể", "Lôi giáng"][
+          phase < 800 ? 0 : phase < 1550 ? 1 : 2
+        ] +
+        "  ·  " +
+        (round + 1) +
+        " / 3";
+  if ($("detail").textContent !== text) $("detail").textContent = text;
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  ctx.save();
+  ctx.translate(x, head * 0.28);
+  ctx.scale(w / 410, h / 1350);
+  ctx.rotate(t * 0.00032);
+  glow(stormCloud, 0, 0, 320, 0.67 * (1 - end));
+  ctx.restore();
+  wheel(2, x, head * 0.36, r * 1.95, -t * 0.0005, 0.65 * (1 - end), 0.19);
+  wheel(1, x, head * 0.36, r * 1.52, t * 0.00073, 0.7 * (1 - end), 0.2);
+  glow(ice, x, head * 0.36, r * (0.3 + clamp(phase / 1500)), 1 - end, r * 0.36);
+  if (impact > 0) {
+    // Seeded stepped branches keep the same lightning path between frames.
+    let seed = round + 1,
+      rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    ctx.beginPath();
+    for (let j = -round; j <= round; j++) {
+      let ax = x + j * r * 0.62,
+        ay = head * 0.36;
+      ctx.moveTo(ax, ay);
+      for (let k = 1; k <= 24; k++) {
+        let v = k / 24,
+          bx =
+            x +
+            j * r * (0.62 - v * 0.39) +
+            (rand() - 0.5) * r * 0.42 * Math.sin(v * Math.PI),
+          by = head * (0.36 + 0.66 * v);
+        ctx.lineTo(bx, by);
+        if (k % 5 === 0) {
+          for (let b = 1; b <= 5; b++)
+            ctx.lineTo(
+              bx + (b * 0.08 + rand() * 0.13) * r * (k % 2 ? 1 : -1),
+              by + b * 0.052 * r,
+            );
+          ctx.moveTo(bx, by);
+        }
+      }
+    }
+    ctx.lineJoin = "round";
+    for (let [size, color] of [
+      [19, "#7230ed"],
+      [8, "#a378ff"],
+      [3, "#ffffff"],
+    ]) {
+      ctx.globalAlpha = clamp(impact * 5) * (size > 10 ? 0.45 : 1);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = size;
+      ctx.stroke();
+    }
+    glow(ice, x, head * 0.67, r * 0.36, impact, head * 0.64);
+    glow(ice, x, head, r * 1.4, impact);
+    glow(amber, x, head, r * 0.55, impact);
+    ctx.save();
+    ctx.translate(x, head);
+    ctx.scale(1, 0.32);
+    ctx.globalAlpha = (1 - u) * 0.9;
+    ring(ctx, r * (0.15 + u * 2.6), "#ffdfb7", 3);
+    ctx.restore();
+    for (let i = 0; i < 44; i++) {
+      let a = i * 2.4,
+        d = r * u * (0.6 + (i % 6) * 0.32);
+      glow(
+        i % 3 ? amber : ice,
+        x + d * Math.cos(a),
+        head + d * Math.sin(a) + r * u * u,
+        0.045 * r,
+        1 - u,
+      );
+    }
   }
+  if (end) {
+    glow(hue, x, y, r * 2, Math.sin(end * Math.PI) * 0.82, h);
+    for (let j = -3; j <= 3; j++)
+      glow(
+        hue,
+        x + j * r * 0.32,
+        y,
+        r * 0.11,
+        Math.sin(end * Math.PI) * 0.7,
+        h * 1.6,
+      );
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = 1 - end;
+    ring(ctx, end * Math.max(w, h) * 0.8, ok ? "#fff0ba" : "#ff8b92", 4);
+    ctx.restore();
+  }
+  ctx.restore();
+  return { impact, end, round, phase, u };
 }
 function duel(m, w, h) {
   let r = m.r,
@@ -487,98 +701,135 @@ function meditate(t, w, h) {
   const wide = !movie && h <= 545 && w > h,
     x = wide ? w * 0.26 : w / 2,
     y = movie
-      ? h * 0.53
+      ? h * (h < 600 ? 0.44 : 0.47)
       : wide
         ? h * 0.48
-        : Math.min(h * 0.415, (h - (h <= 710 ? 215 : 263)) / 2 + 36),
+        : Math.min(h * 0.395, (h - (h <= 710 ? 225 : 285)) / 2 + 36),
     r = Math.min(
-      h * (wide ? 0.29 : 0.198),
+      h * (wide ? 0.29 : movie && h < 600 ? 0.16 : 0.198),
       w * (wide ? 0.17 : 0.34),
       movie || wide ? 999 : (h - (h <= 710 ? 305 : 350)) * 0.43,
     ),
-    color = ["#83ffec", "#93ffac", "#ffdb7e", "#d69bff", "#92cfff", "#ffa789"][
-      p.lv % 6
-    ];
-  sigil(r, color);
+    time = movie ? movie.t : t,
+    ok = movie?.result.trial,
+    state = movie ? stormScene(time, w, h, x, y, r) : null,
+    end = state?.end || 0,
+    shock = state?.impact || 0,
+    z = reduced ? 0 : time * 0.0001,
+    size = r * (1 + 0.018 * Math.sin(z * 15) + shock * 0.04),
+    base = y + r * 0.79;
   ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(t * 0.00013);
-  ctx.globalAlpha = 0.78;
-  ctx.drawImage(seal, -seal.width / 2, -seal.height / 2);
-  ctx.restore();
-  ctx.save();
-  ctx.translate(x, y + r * 0.8);
-  ctx.scale(1, 0.18);
-  ctx.rotate(-t * 0.00032);
-  ctx.drawImage(seal, -seal.width / 2, -seal.height / 2);
-  ctx.restore();
-  let cycle = movie ? movie.t : t,
-    n = [0, 1, 2, 1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1][
-      Math.floor(cycle / 185) % 20
-    ];
-  sprite(monk, n, 3, x, y, r * 1.69);
-  ctx.save();
-  ctx.translate(x, y);
+  if (shock && !reduced)
+    ctx.translate(Math.sin(time) * shock * 5, Math.cos(time * 2) * shock * 4);
   ctx.globalCompositeOperation = "lighter";
-  for (let j = 0; j < 84; j++) {
-    let k = 1 - ((j * 0.618 + t * 0.00028) % 1),
-      a = t * 0.0006 + j * 2.4 + k * 3;
-    ctx.fillStyle = j % 3 ? color : "#ffd893";
-    ctx.globalAlpha = 0.75 * (1 - k);
-    ctx.fillRect(
-      Math.cos(a) * r * k * 2,
-      Math.sin(a) * r * k * 1.5 + r * 0.13,
-      2.4,
-      2.4,
+  const light = end
+    ? ok
+      ? amber
+      : rose
+    : [violet, ice, violet, amber][p.lv % 4];
+  glow(light, x, y, r * 1.6, 0.65);
+  wheel(0, x, y, size * 1.26, z, 0.72);
+  wheel(1, x, y, size * 1.31, -z * 1.4, 0.92);
+  wheel(2, x, y, size * 1.31, z * 0.62, 0.85);
+  wheel(1, x, y, size * 0.88, z * 2, 0.69);
+  for (let i = 0; i < 8; i++) {
+    let a = (i * tau) / 8 - z * 1.4;
+    glow(
+      i % 2 ? amber : ice,
+      x + Math.sin(a) * size * 1.19,
+      y + Math.cos(a) * size * 1.19,
+      r * 0.14,
+      0.85,
     );
   }
-  ctx.globalAlpha = 0.8;
-  for (let j = 0; j < 3; j++) {
-    let u = t * 0.0013 + (j * tau) / 3;
-    ctx.beginPath();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2;
-    ctx.ellipse(0, r * 0.5, r * 1.35, r * 0.29, 0.13, u, u + 1.1);
-    ctx.stroke();
+  for (let j = 0; j < 3; j++)
+    wheel(
+      j,
+      x,
+      base + j * r * 0.073,
+      size * (1.04 + j * 0.29),
+      z * (j === 1 ? -3 : 2),
+      0.8,
+      0.15,
+    );
+  glow(light, x, base, r * 1.85, 0.72, r * 0.22);
+  ctx.globalCompositeOperation = "source-over";
+  const poses = [0, 1, 2, 1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1];
+  const n = state
+    ? end
+      ? ok
+        ? 8
+        : 0
+      : [1, 2, 3, 4, 5, 6, 7, 8, 8, 7, 6, 5, 4, 3][
+          Math.min(13, Math.floor(state.phase / 185))
+        ]
+    : poses[Math.floor(t / 185) % 20];
+  sprite(monk, n, 3, x, y - r * 0.1 * end * (ok ? 1 : -1), r * 1.69);
+  ctx.globalCompositeOperation = "lighter";
+  if (state) {
+    const alpha = clamp((state.phase - 650) / 780) * (1 - state.u);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = alpha;
+    ring(ctx, r * 1.04, "#bfabff", 2);
+    ring(ctx, r * 1.08, "#fff3d8", 1);
+    ctx.restore();
+    glow(ice, x, y - r, r * 0.78, alpha * 0.85, r * 0.2);
   }
-  if (movie) {
-    let phase = movie.t % 2600,
-      round = Math.min(3, 1 + Math.floor(movie.t / 2600)),
-      label = "Đạo thiên lôi " + round + " / 3";
-    if ($("detail").textContent !== label) $("detail").textContent = label;
-    if (phase > 1450 && phase < 2220) {
-      ring(ctx, r * 1.1, "#d2beff", 4);
-      for (let j = -2; j <= 2; j++) {
-        ctx.beginPath();
-        ctx.moveTo(j * r, -y);
-        for (let k = 1; k <= 22; k++)
-          ctx.lineTo(
-            j * r * (1 - k / 22) + r * 0.2 * (Math.random() - 0.5),
-            -y + ((y - r) * k) / 22,
-          );
-        ctx.lineWidth = 8;
-        ctx.strokeStyle = "#803fb5";
-        ctx.stroke();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = "#fff";
-        ctx.stroke();
-      }
-    }
+  for (let k = 0; k < 3; k++) {
+    let a = z * (k + 2) + k * 2.1;
+    ctx.save();
+    ctx.translate(x, y + r * (0.12 + k * 0.24));
+    ctx.rotate((k - 1) * 0.16);
+    ctx.scale(1, 0.18);
+    ctx.beginPath();
+    ctx.arc(0, 0, size * (1.05 + k * 0.13), a, a + 2.15);
+    ctx.strokeStyle = k === 1 ? "#ffd994" : "#caa6ff";
+    ctx.lineWidth = 4;
+    ctx.globalAlpha = 0.7;
+    ctx.stroke();
+    ctx.restore();
+  }
+  for (let i = 0; i < 55; i++) {
+    let v = (i * 0.618 + z * (movie ? 6 : 1.7)) % 1,
+      a = i * 2.4 + z * 2 + v * 3,
+      d = r * (0.63 + v * 0.94);
+    glow(
+      i % 2 ? amber : light,
+      x + d * Math.cos(a),
+      base - v * r * 2.15 + Math.sin(a) * r * 0.17,
+      r * (0.024 + (i % 3) * 0.013),
+      Math.sin(v * Math.PI),
+    );
   }
   ctx.restore();
 }
-let last = 0;
+let last = 0,
+  slowFrames = 0,
+  quality = 1;
 function frame(t) {
   requestAnimationFrame(frame);
   if (t - last < 1000 / 50) return;
+  const dt = t - last;
   last = t;
+  if (dt < 200) {
+    slowFrames = Math.max(0, slowFrames + (dt > 39 ? 2 : -1));
+    if (slowFrames >= 12) {
+      quality = Math.max(0.7, quality - 0.15);
+      slowFrames = 0;
+    }
+  }
   let a = $("art"),
     w = a.clientWidth,
     h = a.clientHeight;
   if (!w || !h) return;
-  if (a.width !== w || a.height !== h) {
-    a.width = w;
-    a.height = h;
+  const scale = Math.min(quality, Math.sqrt(1800000 / (w * h)));
+  const width = Math.round(w * scale),
+    height = Math.round(h * scale);
+  if (a.width !== width || a.height !== height) {
+    a.width = width;
+    a.height = height;
+    ctx.setTransform(width / w, 0, 0, height / h, 0, 0);
   }
   ctx.clearRect(0, 0, w, h);
   if (movie) {
