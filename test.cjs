@@ -149,3 +149,29 @@ async function call(body, cookie = "", adminKey = "") {
   console.log("Admin, market, inventory and task tests passed");
   console.log("Passed progression, ranked duels and two-account API tests");
 })();
+
+const collector = D.fresh("Lưu", 0, t);
+collector.g = 2000000;
+for (const [i, item] of D.goods.entries()) {
+  const [, , price, , kind, code] = item;
+  D.act(collector, "order", i, t, [], Math.random, {}, price);
+  assert.equal(collector.bag[i], 1);
+  if (kind === "aura" || kind === "frame") {
+    assert.equal(collector[kind], code);
+    assert.throws(() =>
+      D.act(collector, "order", i, t, [], Math.random, {}, price),
+    );
+    D.act(collector, "consume", i, t, []);
+    assert.equal(collector[kind], 0);
+    D.act(collector, "consume", i, t, []);
+    assert.equal(collector[kind], code);
+  } else {
+    if (kind === "path") collector.path = (code + 1) % 3;
+    D.act(collector, "consume", i, t, []);
+    assert.equal(collector.bag[i], 0);
+    if (kind === "path") assert.equal(collector.path, code);
+  }
+}
+assert.equal(collector.aura, 9);
+assert.equal(collector.frame, 8);
+console.log("Shop passed", D.goods.length, "items");

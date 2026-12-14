@@ -100,7 +100,42 @@ const Dao = (() => {
     ["Tụ Khí Đan", "Nhận ngay 60 tu vi", 300, "orb"],
     ["Lôi Ấn", "Thêm 15% cho lần độ kiếp kế tiếp", 500, "bolt"],
     ["Linh Phù", "Nhận 600 tu vi", 2400, "scroll"],
-    ["Kim Quang", "Mở hào quang vàng vĩnh viễn", 6000, "crown"],
+    ["Kim Quang", "Vành nhật quế dát vàng", 6000, "crown", "aura", 1],
+    ["Bích Liên", "Cánh sen ngọc nở theo nhịp thở", 2800, "orb", "aura", 2],
+    ["Hàn Sương", "Sáu nhánh băng và bụi tuyết", 4200, "orb", "aura", 3],
+    ["Xích Diễm", "Tám đuôi lửa đỏ cuộn tròn", 6500, "orb", "aura", 4],
+    ["Đào Hoa", "Hoa năm cánh, mưa đào hồng", 8500, "orb", "aura", 5],
+    ["Tinh Đẩu", "Chòm sao lam nối thành tinh đồ", 12500, "orb", "aura", 6],
+    ["Thiên Lôi", "Lưới điện tím và phù văn", 18000, "orb", "aura", 7],
+    ["Nhật Thực", "Vầng nhật thực viền đồng đỏ", 30000, "orb", "aura", 8],
+    ["Cửu Thiên", "Chín tầng cánh ngũ sắc", 52000, "orb", "aura", 9],
+    ["Thanh Long", "Rồng ngọc uốn quanh", 2000, "", "frame", 1],
+    ["Tuyết Sơn", "Bạc lạnh và băng tinh", 3500, "", "frame", 2],
+    ["Hỏa Phượng", "Đôi cánh chu sa", 5000, "", "frame", 3],
+    ["Anh Đào", "Cành hoa đầu xuân", 7200, "", "frame", 4],
+    ["Bạch Hạc", "Lông vũ trắng ngà", 9200, "", "frame", 5],
+    ["Hắc Diệu", "Sừng đá hắc diệu", 14500, "", "frame", 6],
+    ["Kim Long", "Long ấn hoàng kim", 22000, "", "frame", 7],
+    ["Tử Vi", "Tinh vân tím", 33000, "", "frame", 8],
+    ["Trúc Cơ Đan", "Nhận 1.500 tu vi", 6600, "orb", "xp", 1500],
+    ["Ngọc Tủy", "Nhận 4.800 tu vi", 21600, "gem", "xp", 4800],
+    [
+      "Tẩy Tủy Đan",
+      "Đổi sang Kiếm Tu · tăng bạo kích",
+      4500,
+      "swords",
+      "path",
+      0,
+    ],
+    [
+      "Kim Cốt Đan",
+      "Đổi sang Thể Tu · tăng sinh lực",
+      4500,
+      "crown",
+      "path",
+      1,
+    ],
+    ["Ngộ Đạo Đan", "Đổi sang Pháp Tu · xuyên giáp", 4500, "scroll", "path", 2],
   ];
   const goals = [
     ["Điểm danh", 1, 80],
@@ -146,25 +181,38 @@ const Dao = (() => {
         "Sai vật phẩm",
       );
       const item = goods[val];
-      p.bag ??= [0, 0, 0, 0];
+      p.bag ??= [];
+      const kind = item[4],
+        code = item[5],
+        wear = kind === "frame" || kind === "aura";
+      if (p.goldAura && p.aura == null) p.aura = 1;
+      function equip(v) {
+        p[kind] = v;
+        if (kind === "aura") p.goldAura = v === 1;
+      }
       if (a === "order") {
         const price = offers[val] ?? item[2];
         check(price > 0, "Mặt hàng đang tạm ẩn");
         check(price === quote, "Giá đã thay đổi, mở lại cửa hàng");
-        check(val !== 3 || !p.bag[3], "Đã sở hữu");
+        check(!wear || !p.bag[val], "Đã sở hữu");
         spend(price);
-        p.bag[val]++;
-        if (val === 3) p.goldAura = true;
+        p.bag[val] = (p.bag[val] || 0) + 1;
+        if (wear) equip(code);
         return { msg: "Đã mua " + item[0] };
       }
       check(p.bag[val] > 0, "Chưa sở hữu vật phẩm");
-      if (val === 3) {
-        p.goldAura = !p.goldAura;
+      if (wear) {
+        equip(p[kind] === code ? 0 : code);
         return {
-          msg: p.goldAura ? "Đã bật Kim Quang" : "Đã đổi về màu mặc định",
+          msg: p[kind] ? "Đã trang bị " + item[0] : "Đã tháo " + item[0],
         };
       }
-      if (val === 1) {
+      if (kind === "path") {
+        check(p.path !== code, "Đang tu luyện hệ này");
+        p.path = code;
+      } else if (kind === "xp") {
+        p.xp += code;
+      } else if (val === 1) {
         check(!p.seal && p.lv < 11 && s.chance < 100, "Không cần thêm Lôi Ấn");
         p.seal = true;
       } else p.xp += val === 0 ? 60 : 600;

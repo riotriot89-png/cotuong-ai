@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 80" preserveAspectRatio="none">
+<defs><filter id="rough" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".038 .54" numOctaves="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter></defs>
+<g filter="url(#rough)" fill="#fff"><path d="M7 11L54 8 47 5Q162 2 289 7L311 11 301 15 316 20 303 26 311 35 303 41 318 46 303 50 314 57 287 58 310 65 281 70Q155 78 26 73L4 68 26 60 7 57 17 51 2 44 12 40 5 26 13 20Z"/><path d="M20 77L170 74 297 77Z M12 3L173 2 316 5Z"/></g></svg>

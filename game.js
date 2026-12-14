@@ -47,6 +47,7 @@ function render() {
   const s = D.info(p),
     max = p.lv === D.realms.length - 1;
   $("account").textContent = online ? "Tài khoản" : "Đăng nhập";
+  $("portrait").className = "avatar trim" + (p.frame || 0);
   $("nameTag").textContent = p.name;
   $("rank").textContent = D.realms[p.lv];
   $("wallet").textContent = num(p.g);
@@ -161,7 +162,7 @@ async function send(a, val, extra = {}) {
       return;
     }
     if (a === "order" || a === "consume") {
-      market(true);
+      market(3);
       $("error").textContent = result.msg;
       return;
     }
@@ -229,12 +230,18 @@ function profile(q) {
   let s = D.info(q);
   panelView(
     q.name,
-    row(
-      "Xếp hạng",
-      online
-        ? "#" + (all.filter((o) => D.info(o).power > s.power).length + 1)
-        : "Chơi khách",
-    ) +
+    '<div class="portraitRow">' +
+      portrait(q.frame) +
+      "<span>" +
+      (D.goods.find((g) => g[4] === "aura" && g[5] === worn(q))?.[0] ||
+        "Vân Hải") +
+      "</span></div>" +
+      row(
+        "Xếp hạng",
+        online
+          ? "#" + (all.filter((o) => D.info(o).power > s.power).length + 1)
+          : "Chơi khách",
+      ) +
       row(D.paths[q.path], D.realms[q.lv]) +
       row("Lực chiến", num(s.power)) +
       row("Công / Thủ", s.atk + " / " + s.def) +
@@ -288,74 +295,150 @@ function missions() {
         .join(""),
   );
 }
-function market(bag = false) {
-  const prices = online ? offers : {};
-  const tabs =
-    '<div class="switch">' +
-    btn("Cửa hàng", "market()", !bag) +
-    btn("Túi đồ", "market(true)", bag) +
-    "</div>";
-  let rows = D.goods
-    .map(([name, desc, cost, icon], i) => {
-      const count = p.bag?.[i] || 0,
-        price = prices[i] ?? cost;
-      if (bag ? !count : !price) return "";
-      let label = i === 3 ? (p.goldAura ? "Tháo" : "Trang bị") : "Dùng";
-      let action = bag
-        ? btn(label, "send('consume'," + i + ")")
-        : i === 3 && count
+const worn = (q) => q.aura ?? (q.goldAura ? 1 : 0);
+function portrait(id = 0) {
+  return '<i class="avatar trim' + id + '"></i>';
+}
+let shelf = 0;
+function product(i) {
+  const [name, desc, price, icon, kind, code] = D.goods[i];
+  if (kind === "frame") return portrait(code);
+  if (kind === "aura")
+    return (
+      '<i class="miniAura" style="background-image:url(' +
+      auraThumb(code) +
+      ')"></i>'
+    );
+  return '<i class="icon ' + icon + '"></i>';
+}
+function market(tab = 0) {
+  shelf = tab;
+  const bag = tab === 3,
+    prices = online ? offers : {};
+  const tabs = ["Vật phẩm", "Vòng sáng", "Khung", "Túi đồ"]
+    .map((t, k) => btn(t, "market(" + k + ")", k === tab))
+    .join("");
+  const rows = D.goods
+    .map(([name, desc, cost, icon, kind, code], i) => {
+      const group = kind === "frame" ? 2 : kind === "aura" ? 1 : 0;
+      const price = prices[i] ?? cost,
+        count = p.bag?.[i] || 0;
+      if (bag ? !count : group !== tab || !price) return "";
+      const active = group && (kind === "frame" ? p.frame : worn(p)) === code;
+      const label = active
+        ? "Đang đeo"
+        : group && count
           ? "Đã có"
-          : btn(num(price) + " ♦", "purchase(" + i + ")");
-      return row(
-        '<span class="product"><i class="icon ' +
-          icon +
-          '"></i><span>' +
-          name +
-          (bag ? " × " + count : "") +
-          "<br><small>" +
-          desc +
-          "</small></span></span>",
-        action,
+          : bag
+            ? "× " + count
+            : num(price) + " ♦";
+      return (
+        '<button class="ware" onclick="purchase(' +
+        i +
+        ')">' +
+        product(i) +
+        "<span>" +
+        name +
+        "<small>" +
+        desc +
+        "</small></span><b>" +
+        label +
+        " ›</b></button>"
       );
     })
     .join("");
   panelView(
     "Bảo các",
-    tabs +
-      row(online ? "Vân Hải" : "Chế độ khách", num(p.g) + " ♦") +
+    '<div class="walletLine">' +
+      (online ? "Vân Hải" : "Chơi khách") +
+      "<b>" +
+      num(p.g) +
+      ' ♦</b></div><div class="switch">' +
+      tabs +
+      "</div>" +
       (rows ||
         "<p>" +
           (bag
-            ? "Túi đang trống. Mua vật phẩm ở Cửa hàng."
-            : "Chưa có mặt hàng nào.") +
-          "</p>") +
-      "<small>" +
-      (p.seal ? "Lôi Ấn đang hoạt động. " : "") +
-      "Vật phẩm mua bằng linh thạch. Mở Túi đồ để sử dụng.</small>",
+            ? "Túi trống. Chọn một món ở cửa hàng để bắt đầu."
+            : "Chưa có món nào đang bán.") +
+          "</p>"),
   );
 }
 function purchase(i) {
-  const [name, desc, cost] = D.goods[i],
-    price = (online ? offers[i] : null) ?? cost;
-  panelView(
-    name,
-    "<p>" +
-      desc +
-      "</p>" +
-      row("Giá", num(price) + " ♦") +
-      row("Số dư", num(p.g) + " ♦") +
-      (price > p.g
-        ? "<p>Cần thêm " + num(price - p.g) + " linh thạch.</p>"
+  const [name, desc, cost, icon, kind, code] = D.goods[i],
+    price = (online ? offers[i] : null) ?? cost,
+    count = p.bag?.[i] || 0;
+  const permanent = kind === "frame" || kind === "aura",
+    active = kind === "frame" ? p.frame === code : worn(p) === code;
+  const trial =
+    kind === "aura"
+      ? '<canvas id="showcase" width="360" height="250"></canvas>'
+      : '<div class="bigProduct">' + product(i) + "</div>";
+  const use = count
+    ? btn(
+        permanent ? (active ? "Tháo" : "Trang bị") : "Dùng một",
+        "send('consume'," + i + ")",
+        true,
+      )
+    : "";
+  const buy =
+    !price || (permanent && count)
+      ? ""
+      : price > p.g
+        ? "<p>Thiếu " + num(price - p.g) + " linh thạch.</p>"
         : btn(
-            "Xác nhận mua",
+            (permanent ? "Mua và đeo" : "Mua một") + " · " + num(price) + " ♦",
             "send('order'," + i + ",{quote:" + price + "})",
             true,
-          )) +
-      " " +
-      btn("Quay lại", "market()"),
+          );
+  panelView(
+    name,
+    trial +
+      "<p>" +
+      desc +
+      (permanent ? " · Sở hữu vĩnh viễn" : " · Đang có " + count) +
+      "</p>" +
+      row("Linh thạch", num(p.g) + " ♦") +
+      '<div class="checkout">' +
+      use +
+      buy +
+      btn("Trở lại", "market(" + shelf + ")") +
+      "</div>",
   );
+  if (kind === "aura") showPreview(code);
 }
-
+function showPreview(id) {
+  const target = $("showcase"),
+    c = target.getContext("2d");
+  let previous = -100;
+  function next(t) {
+    if (!target.isConnected || !$("panel").open) return;
+    if (t - previous > 40) {
+      previous = t;
+      c.clearRect(0, 0, 360, 250);
+      c.save();
+      c.translate(180, 125);
+      const z = reduced ? 0 : t * 0.00028;
+      c.globalCompositeOperation = "lighter";
+      drawEmblem(c, id, z, 116);
+      c.restore();
+      if (monk.naturalWidth)
+        c.drawImage(
+          monk,
+          0,
+          0,
+          monk.width / 3,
+          monk.height / 3,
+          102,
+          47,
+          156,
+          156,
+        );
+    }
+    requestAnimationFrame(next);
+  }
+  requestAnimationFrame(next);
+}
 function shop() {
   let s = D.info(p);
   panelView(
@@ -451,7 +534,10 @@ async function board(mode = 0, refresh = true) {
             "#" +
               (i + 1) +
               " " +
-              btn(esc(q.name), "profile(all[" + all.indexOf(q) + "])"),
+              btn(
+                portrait(q.frame) + esc(q.name),
+                "profile(all[" + all.indexOf(q) + "])",
+              ),
             mode === 2 ? D.realms[q.lv] : num(score(q)),
           ),
         )
@@ -605,115 +691,191 @@ function glow(tex, x, y, r, amount = 1, ry = r) {
   ctx.globalAlpha = 1;
 }
 // Alpha gradients, comet tails and filigree are baked once, never blurred per frame.
-function astral(layer) {
-  return tile(480, (c) => {
-    c.scale(0.75, 0.75);
-    const color = ["#b997ff", "#ffcb73", "#7aafff"][layer];
-    const n = [12, 18, 6][layer];
-    c.lineCap = "round";
-    c.lineJoin = "round";
-    function trace(width, alpha, ink = color) {
-      c.globalAlpha = alpha;
-      c.strokeStyle = ink;
-      c.lineWidth = width;
-      c.stroke();
-    }
-    function shine() {
-      trace(19, 0.09);
-      trace(9, 0.22);
-      trace(4, 0.63);
-      trace(1.5, 1, "#fff7ed");
-    }
-    function star(x, y, s) {
-      c.save();
-      c.translate(x, y);
-      c.globalAlpha = 1;
-      c.drawImage(layer === 1 ? amber : violet, -s * 2, -s * 2, s * 4, s * 4);
-      c.fillStyle = "#fffaeb";
+const palettes = [
+  ["#68fff1", "#ffdb82"],
+  ["#ffd263", "#fff4bd"],
+  ["#32f4b6", "#caffeb"],
+  ["#73cbff", "#f2fbff"],
+  ["#ff5327", "#ffcf42"],
+  ["#ff82b9", "#ffe5ea"],
+  ["#428aff", "#c1edff"],
+  ["#b878ff", "#ffe9ff"],
+  ["#e06233", "#ffd796"],
+  ["#96ffff", "#f6cf80"],
+];
+const darkInk = tile(256, (c) => {
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, 128);
+  g.addColorStop(0, "#081f25f0");
+  g.addColorStop(0.62, "#062428cc");
+  g.addColorStop(1, "#0c242500");
+  c.fillStyle = g;
+  c.fillRect(-128, -128, 256, 256);
+});
+const hues = palettes.map(([hex]) =>
+  bloom([1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)).join(",")),
+);
+const designs = new Map(),
+  thumbs = new Map();
+function emblem(id) {
+  if (designs.has(id)) return designs.get(id);
+  const [color, trim] = palettes[id],
+    n = [12, 16, 12, 6, 8, 5, 7, 9, 18, 9][id];
+  const layers = [0, 1, 2].map((layer) =>
+    tile(480, (c) => {
+      c.scale(0.75, 0.75);
+      c.lineWidth = 2;
+      c.strokeStyle = layer === 1 ? trim : color;
+      c.lineJoin = "round";
+      c.shadowBlur = 7;
+      c.shadowColor = color;
+      const R = [195, 237, 279][layer];
+      const g = c.createRadialGradient(0, 0, 75, 0, 0, 310);
+      g.addColorStop(0, color + "00");
+      g.addColorStop(0.6, color + "55");
+      g.addColorStop(1, trim + "aa");
+      c.fillStyle = g;
+      ring(c, R, layer === 1 ? trim : color, layer === 1 ? 3 : 1.5);
       c.beginPath();
-      for (let k = 0; k < 8; k++) {
-        let a = (k * tau) / 8,
-          r = k % 2 ? s * 0.13 : s;
-        c.lineTo(r * Math.cos(a), r * Math.sin(a));
-      }
-      c.fill();
-      c.restore();
-    }
-    c.beginPath();
-    for (let d of [[163, 207], [213, 247], [265]][layer]) {
-      c.moveTo(d, 0);
-      c.arc(0, 0, d, 0, tau);
-    }
-    shine();
-    for (let j = 0; j < n; j++) {
-      c.rotate(tau / n);
-      if (layer === 0) {
-        c.beginPath();
-        c.moveTo(0, -125);
-        c.bezierCurveTo(-65, -208, -12, -218, 0, -260);
-        c.bezierCurveTo(12, -218, 65, -208, 0, -125);
-        let g = c.createLinearGradient(0, -140, 0, -260);
-        g.addColorStop(0, "#431a9800");
-        g.addColorStop(0.69, "#9d51ed4d");
-        g.addColorStop(1, "#fff1ffbe");
-        c.fillStyle = g;
-        c.fill();
-        shine();
-        c.beginPath();
-        c.moveTo(0, -161);
-        c.quadraticCurveTo(-25, -198, 0, -225);
-        c.quadraticCurveTo(25, -198, 0, -161);
-        trace(1.7, 0.8, "#eee2ff");
-        star(0, -234, 10);
-      } else if (layer === 1) {
-        c.beginPath();
-        for (let k = 0; k < 7; k++) {
-          c.rotate(tau / (7 * n));
-          c.moveTo(0, -244);
-          c.lineTo(0, k === 6 ? -215 : -236);
+      const count = layer === 1 ? n * 4 : n;
+      for (let k = 0; k < count; k++) {
+        c.rotate(tau / count);
+        if (layer === 1) {
+          const l = k % 4 ? 5 : 19;
+          c.moveTo(0, -R - l);
+          c.lineTo(-l * 0.43, -R);
+          c.lineTo(0, -R + l);
+          c.lineTo(l * 0.43, -R);
+          c.closePath();
+          continue;
         }
-        c.rotate(-tau / n);
-        c.moveTo(-14, -228);
-        c.lineTo(0, -248);
-        c.lineTo(14, -228);
-        c.lineTo(0, -213);
-        c.closePath();
-        trace(5, 0.23);
-        trace(1.6, 1, "#ffe4a0");
-        if (j % 3 === 0) star(0, -231, 23);
-        else {
+        if (layer === 2) {
+          c.moveTo(-18, -R);
+          c.lineTo(-4, -R - 4);
+          c.lineTo(0, -R - 26);
+          c.lineTo(4, -R - 4);
+          c.lineTo(18, -R);
+          c.lineTo(0, -R + 8);
+          c.closePath();
+          c.moveTo(0, -R - 10);
+          c.quadraticCurveTo(72, -R + 9, 95, -R + 31);
+          continue;
+        }
+        c.moveTo(0, -106);
+        switch (id) {
+          case 2:
+            c.bezierCurveTo(-117, -137, -7, -193, 0, -258);
+            c.bezierCurveTo(7, -193, 117, -137, 0, -106);
+            c.moveTo(0, -136);
+            c.lineTo(0, -206);
+            c.moveTo(0, -158);
+            c.lineTo(27, -178);
+            c.moveTo(0, -158);
+            c.lineTo(-27, -178);
+            break;
+          case 3:
+            c.lineTo(0, -265);
+            for (let j = 0; j < 3; j++)
+              for (let s of [-1, 1]) {
+                c.moveTo(0, -145 - j * 34);
+                c.lineTo(s * (47 - j * 8), -193 - j * 34);
+              }
+            break;
+          case 4:
+          case 8:
+            c.bezierCurveTo(115, -145, 5, -248, 92, -248);
+            c.bezierCurveTo(-50, -220, 56, -160, 0, -106);
+            break;
+          case 5:
+            c.bezierCurveTo(-156, -154, -79, -276, 0, -220);
+            c.bezierCurveTo(79, -276, 156, -154, 0, -106);
+            break;
+          case 6:
+            c.lineTo(184, -147);
+            c.lineTo(-61, -233);
+            c.moveTo(17, -199);
+            c.arc(10, -199, 7, 0, tau);
+            break;
+          case 7:
+            c.lineTo(-44, -199);
+            c.lineTo(-8, -184);
+            c.lineTo(-22, -270);
+            c.lineTo(33, -159);
+            c.lineTo(0, -173);
+            c.closePath();
+            break;
+          case 1:
+            c.lineTo(-23, -168);
+            c.lineTo(0, -264);
+            c.lineTo(23, -168);
+            c.closePath();
+            break;
+          default:
+            c.bezierCurveTo(-70, -168, -36, -208, 0, -252);
+            c.bezierCurveTo(36, -208, 70, -168, 0, -106);
+            c.moveTo(0, -144);
+            c.quadraticCurveTo(-36, -179, 0, -213);
+            c.quadraticCurveTo(36, -179, 0, -144);
+        }
+      }
+      if ((id !== 3 && id !== 6) || layer) c.fill("evenodd");
+      c.stroke();
+      c.shadowBlur = 0;
+      c.lineWidth = 0.85;
+      c.strokeStyle = "#fff9d6";
+      c.stroke();
+      if (layer === 2)
+        for (let k = 0; k < n; k++) {
+          c.rotate(tau / n);
+          c.fillStyle = id === 9 ? "hsl(" + k * 40 + " 100% 75%)" : trim;
           c.beginPath();
-          c.arc(0, -229, 4, 0, tau);
-          c.fillStyle = "#fff0a1";
+          c.arc(0, -R, 5, 0, tau);
           c.fill();
         }
-      } else {
-        // A tapered ribbon follows each orbiting star.
-        for (let k = 0; k < 22; k++) {
-          c.beginPath();
-          let a = -Math.PI / 2 - k * 0.04;
-          c.arc(0, 0, 278 - k * 0.55, a - 0.042, a);
-          trace(17, 0.14 * (1 - k / 22));
-          trace(6 * (1 - k / 22), 0.95 * (1 - k / 22), "#a3dbff");
-        }
-        star(0, -277, 31);
-        c.beginPath();
-        c.moveTo(0, -294);
-        c.quadraticCurveTo(38, -260, 78, -267);
-        c.lineTo(39, -255);
-        c.closePath();
-        trace(2, 0.95, "#c3daff");
+    }),
+  );
+  if (designs.size >= 3) {
+    for (let k of designs.keys())
+      if (k !== worn(p)) {
+        designs.delete(k);
+        break;
       }
-    }
-  });
+  }
+  designs.set(id, layers);
+  return layers;
 }
-const seals = [0, 1, 2].map(astral);
+function drawEmblem(c, id, z, r) {
+  const layers = emblem(id);
+  for (let j = 0; j < 3; j++) {
+    c.save();
+    c.rotate(z * [0.65, -1, 1.65][j]);
+    c.drawImage(layers[j], -r, -r, r * 2, r * 2);
+    c.restore();
+  }
+  if (id === 9 || id === 8) {
+    c.save();
+    c.rotate(-z * 1.8);
+    c.drawImage(layers[0], -r * 0.72, -r * 0.72, r * 1.44, r * 1.44);
+    c.restore();
+  }
+}
+function auraThumb(id) {
+  if (!thumbs.has(id)) {
+    const a = tile(144, (c) => {
+      c.globalCompositeOperation = "lighter";
+      drawEmblem(c, id, 0.3, 71);
+      drawEmblem(c, id, 0.3, 71);
+    });
+    thumbs.set(id, a.toDataURL());
+    if (id !== worn(p)) designs.delete(id);
+  }
+  return thumbs.get(id);
+}
 function wheel(id, x, y, r, angle, alpha, flat = 1) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(1, flat);
   ctx.rotate(angle);
-  glow(seals[id], 0, 0, r, alpha);
+  glow(emblem(worn(p))[id], 0, 0, r, alpha);
   ctx.restore();
 }
 function preview() {
@@ -930,29 +1092,26 @@ function meditate(t, w, h) {
   ctx.save();
   if (shock && !reduced)
     ctx.translate(Math.sin(time) * shock * 5, Math.cos(time * 2) * shock * 4);
+  ctx.globalCompositeOperation = "source-over";
+  glow(darkInk, x, y, r * 1.85, 1);
   ctx.globalCompositeOperation = "lighter";
-  const light = end
-    ? ok
-      ? amber
-      : rose
-    : p.goldAura
-      ? amber
-      : [violet, ice, violet, amber][p.lv % 4];
-  glow(light, x, y, r * 1.6, 0.65);
-  if (p.goldAura) {
-    wheel(1, x, y, size * 1.54, -z, 1);
-    for (let k = 0; k < 12; k++)
-      glow(
-        amber,
-        x + Math.cos((k * tau) / 12 + z) * size * 1.13,
-        y + Math.sin((k * tau) / 12 + z) * size * 1.13,
-        r * 0.24,
-        0.86,
-      );
+  const id = worn(p);
+  const light = end ? (ok ? amber : rose) : hues[id];
+  glow(light, x, y, r * 1.55, 0.68);
+  ctx.save();
+  ctx.translate(x, y);
+  drawEmblem(ctx, id, z, size * 1.3);
+  ctx.restore();
+  for (let i = 0; i < 6; i++) {
+    let a = (i * tau) / 6 + z * 1.65;
+    glow(
+      i % 2 ? amber : light,
+      x + Math.sin(a) * size * 1.15,
+      y - Math.cos(a) * size * 1.15,
+      r * 0.16,
+      0.9,
+    );
   }
-  wheel(0, x, y, size * 1.18, z * 0.59, 0.86);
-  wheel(1, x, y, size * 1.29, -z * 1.12, 0.95);
-  wheel(2, x, y, size * 1.33, z * 1.68, 0.91);
   for (let j = 0; j < 2; j++)
     wheel(
       j + 1,
@@ -999,13 +1158,13 @@ function meditate(t, w, h) {
       ctx.beginPath();
       ctx.ellipse(0, 0, rad, rad * 0.19, 0, b - 0.18, b);
       ctx.globalAlpha = (1 - j / 9) * (0.57 + 0.38 * Math.sin(b));
-      ctx.strokeStyle = k === 1 ? "#ffe098" : "#ccdaff";
+      ctx.strokeStyle = palettes[id][k % 2];
       ctx.lineWidth = 1 + (1 - j / 9) * 1.8;
       ctx.stroke();
     }
     const bx = Math.cos(a) * rad,
       by = Math.sin(a) * rad * 0.19;
-    glow(k === 1 ? amber : ice, bx, by, r * 0.18, 0.9);
+    glow(k === 1 ? amber : light, bx, by, r * 0.18, 0.9);
     glow(amber, bx, by, r * 0.04, 1);
     ctx.restore();
   }
@@ -1029,6 +1188,7 @@ let last = 0,
 function frame(t) {
   requestAnimationFrame(frame);
   if (t - last < (quality < 0.9 ? 31 : 15)) return;
+  if (!movie && $("panel").open) return;
   const dt = t - last;
   last = t;
   if (dt < 200) {
