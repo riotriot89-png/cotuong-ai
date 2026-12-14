@@ -15,3 +15,8 @@ Bản Hồ Trăng đã tích hợp vào main. Khi cập nhật gameplay giữ l�
 - Nhân vật ở tâm ngang và vẽ trước mặt thú. CSS màn ngang thấp chuyển điều khiển về trái. Hào quang thú tĩnh, hào quang nhân vật tiếp tục theo trang bị.
 - Theo yêu cầu tăng độ khó, rules.js dùng hourly = 60 + 12 × cấp Tụ linh trận + 6 × cảnh giới, cộng thưởng thú. goldCarry giữ phần lẻ theo mẫu số 360000 và đọc dust cũ. Không đổi số dư hiện có. Thời gian chưa thu dùng tốc độ mới. Tu vi vẫn tính mỗi 30 giây.
 - Vốn mới 100, điểm danh 30, nhiệm vụ 10/25/35/50, thắng PK 8. Phí nâng cấp tăng bậc hai, đan độ kiếp dùng trialCost. Giữ đồng bộ game.js, test.cjs và rules.js. Shop ước lượng thời gian thiếu dựa trên giá thực và tốc độ hiện tại, không tính thưởng nhiệm vụ.
+
+## Tiến trình thiên kiếp
+- D.info tính stage từ tu vi đã thu. Sơ kỳ dưới 50%, Trung kỳ từ 50%, Viên mãn từ 100%. Giữ nguyên mốc need và tu vi dư. Chân Tiên là cấp cuối.
+- D.act kiểm tra Viên mãn, thời gian ổn định và từ Anh Biến cần Lôi Ấn đã dùng hoặc đan trả bằng linh thạch. Cơ hội cơ bản giảm từ 86% đến 10%. Lôi Ấn cộng 15 điểm phần trăm, đan cộng 10. Thất bại mất 12–32% mốc need, cộng dồn 8 điểm phần trăm cho lần sau, đặt lại khi đột phá.
+- Kết quả trial trả storm của cảnh giới trước đột phá. game.js dùng storm cho 3–9 đợt sét. Xem thử không thay đổi dữ liệu. Chạy node test.cjs để kiểm tra cả 11 lần chuyển cảnh giới.

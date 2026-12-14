@@ -30,6 +30,14 @@ const Dao = (() => {
       hp = Math.round((220 + 41 * b) * scale * (k === 1 ? 1.32 : 1)),
       def = Math.round((4 + 2 * b) * scale),
       crit = k === 0 ? 0.24 : 0.13;
+    const need = [
+      2400, 14400, 54000, 162000, 400000, 900000, 1800000, 3400000, 6000000,
+      10000000, 16000000, 16000000,
+    ][p.lv];
+    const stage =
+      p.xp >= need ? "Viên mãn" : p.xp >= need / 2 ? "Trung kỳ" : "Sơ kỳ";
+    const level = Math.min(p.lv, 10);
+    const storm = { level, waves: 3 + Math.floor(level * 0.6) };
     let power = Math.round(
       atk * 5 + hp * 0.6 + def * 4 + (k === 2 ? 36 * scale : 0) + d * 8,
     );
@@ -43,19 +51,23 @@ const Dao = (() => {
       trialCost: 250 + 50 * p.lv,
       qi: ((30 + 12 * c + 18 * p.lv) * (100 + (p.pet || 0) * 8)) / 100,
       bonus: (p.mount || 0) * 5,
-      need: [
-        2400, 14400, 54000, 162000, 400000, 900000, 1800000, 3400000, 6000000,
-        10000000, 16000000, 16000000,
-      ][p.lv],
+      need,
+      stage,
+      storm,
+      requiresAid: p.lv >= 6 && p.lv < 11,
+      lossPercent: 12 + level * 2,
+      penalty: Math.ceil((need * (12 + level * 2)) / 100),
       settle: [
         1800, 5400, 14400, 28800, 57600, 86400, 172800, 259200, 345600, 518400,
         0, 0,
       ][p.lv],
       chance: Math.min(
         100,
-        Math.min(90, 86 - p.lv * 4 + Math.min(16, d * 2) + Math.min(6, a + b)) +
+        [86, 79, 72, 65, 58, 50, 42, 34, 26, 18, 10][level] +
+          Math.min(16, d * 2) +
+          Math.min(6, a + b) +
           (p.seal ? 15 : 0) +
-          p.loss * 8,
+          (p.loss || 0) * 8,
       ),
       cost: p.gear.map((v, i) =>
         Math.ceil([100, 100, 250, 160][i] * (1 + 0.45 * v + 0.16 * v * v)),
@@ -124,7 +136,7 @@ const Dao = (() => {
 
   const goods = [
     ["Tụ Khí Đan", "Nhận ngay 60 tu vi", 300, "orb"],
-    ["Lôi Ấn", "Thêm 15% cho lần độ kiếp kế tiếp", 500, "bolt"],
+    ["Lôi Ấn", "Cộng 15 điểm phần trăm cho lần độ kiếp kế tiếp", 500, "bolt"],
     ["Linh Phù", "Nhận 600 tu vi", 2400, "scroll"],
     ["Kim Quang", "Vành nhật quế dát vàng", 6000, "crown", "aura", 1],
     ["Bích Liên", "Cánh sen ngọc nở theo nhịp thở", 2800, "orb", "aura", 2],
@@ -327,8 +339,13 @@ const Dao = (() => {
       return { msg: skills[val] + " tăng lên cấp " + p.gear[val] };
     }
     if (a === "trial") {
-      check(p.lv < realms.length - 1 && p.xp >= s.need, "Cần thu đủ tu vi");
+      check(p.lv < realms.length - 1, "Đã phi thăng");
+      check(p.xp >= s.need, "Cần đạt Viên mãn để độ kiếp");
       check(now >= (p.restUntil || 0), "Cảnh giới chưa ổn định");
+      check(
+        !s.requiresAid || p.seal || val === true,
+        "Cần Lôi Ấn hoặc dùng đan để độ kiếp",
+      );
       if (val === true) spend(s.trialCost);
       tasks.counts[3]++;
       p.seal = false;
@@ -340,14 +357,17 @@ const Dao = (() => {
         p.lv++;
         p.loss = 0;
       } else {
-        p.xp -= Math.ceil(s.need * 0.12);
+        p.xp -= s.penalty;
         p.loss++;
       }
       return {
         trial: ok,
+        storm: s.storm,
         msg: ok
           ? "Đột phá • " + realms[p.lv]
-          : "Thất bại • Mất 12% tu vi yêu cầu, thêm 8% cơ hội",
+          : "Thất bại • Mất " +
+            s.penalty.toLocaleString("vi-VN") +
+            " tu vi, cộng 8 điểm phần trăm lần sau",
       };
     }
     if (a === "pk") {

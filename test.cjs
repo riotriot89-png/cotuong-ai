@@ -246,3 +246,48 @@ ascender.g = 250;
 D.act(ascender, "trial", true, t, [], () => 0);
 assert.equal(ascender.g, 0);
 assert.equal(ascender.lv, 1);
+
+let priorChance = 101,
+  priorPenalty = 0;
+for (let lv = 0; lv < 11; lv++) {
+  const hero = { ...D.fresh("Vân", 0, t), lv, g: 5000 };
+  const st = D.info(hero);
+  assert(st.chance < priorChance && st.lossPercent > priorPenalty);
+  priorChance = st.chance;
+  priorPenalty = st.lossPercent;
+  for (const [xp, stage] of [
+    [0, "Sơ kỳ"],
+    [st.need / 2 - 1, "Sơ kỳ"],
+    [st.need / 2, "Trung kỳ"],
+    [st.need - 1, "Trung kỳ"],
+  ]) {
+    hero.xp = xp;
+    assert.equal(D.info(hero).stage, stage);
+    assert.throws(() => D.act(hero, "trial", true, t, []), /Viên mãn/);
+    assert.equal(hero.g, 5000);
+  }
+  hero.xp = st.need;
+  assert.equal(D.info(hero).stage, "Viên mãn");
+  if (lv >= 6)
+    assert.throws(() => D.act(hero, "trial", false, t, []), /Lôi Ấn/);
+  const sealed = { ...hero, bag: [0, 1] };
+  D.act(sealed, "consume", 1, t, []);
+  assert.equal(D.info(sealed).chance, Math.min(100, st.chance + 15));
+  const success = D.act(sealed, "trial", false, t, [], () => 0);
+  assert.equal(sealed.lv, lv + 1);
+  assert(!sealed.seal);
+  assert.deepEqual(success.storm, st.storm);
+  assert.equal(sealed.xp, 0);
+  const failed = D.act(hero, "trial", true, t, [], () => 0.9999);
+  assert(!failed.trial);
+  assert.equal(hero.xp, st.need - st.penalty);
+  assert.equal(hero.g, 5000 - st.trialCost);
+  assert.equal(D.info(hero).chance, st.chance + 8);
+  assert.equal(D.info(hero).stage, "Trung kỳ");
+}
+assert.throws(
+  () =>
+    D.act({ ...D.fresh("Thiên", 0, t), lv: 11, xp: 2e7 }, "trial", true, t, []),
+  /phi thăng/,
+);
+console.log("11 tribulations, stages, aid, penalties and final realm passed");

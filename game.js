@@ -52,7 +52,8 @@ function render() {
   syncRims();
   $("portrait").className = frameClass(p.frame || 0);
   $("nameTag").textContent = p.name;
-  $("rank").textContent = D.realms[p.lv];
+  $("rank").innerHTML =
+    D.realms[p.lv] + ' <small class="phase">' + s.stage + "</small>";
   $("wallet").textContent = num(p.g);
   $("wallet").title = num(p.g) + " linh thạch";
   $("power").textContent = "Lực chiến " + num(s.power);
@@ -65,13 +66,10 @@ function render() {
     ((s.hourly * (100 + s.bonus)) / 100).toLocaleString("vi-VN") +
     " linh thạch/giờ";
 
-  $("trialLabel").innerHTML = max
-    ? "Đã phi thăng"
-    : "Độ kiếp<small>" +
-      (p.xp >= s.need ? "Sẵn sàng" : "Thiếu " + num(s.need - p.xp) + " tu vi") +
-      "</small>";
-  $("trial").className = p.xp >= s.need && !max ? "ready" : "";
-  if (max) $("trialLabel").textContent = "Xem thiên kiếp";
+  if (max) {
+    $("trialLabel").textContent = "Xem thiên kiếp";
+    $("trial").className = "";
+  }
   tick();
 }
 function waitText(seconds) {
@@ -96,7 +94,8 @@ function tick() {
       : "+" + num(b.next) + " tu vi · " + (30 - b.carry) + "s";
   $("amount").textContent = "+" + num(b.g) + " ♦ · +" + num(b.xp) + " tu vi";
   $("claim").disabled = b.t === 0;
-  const needed = D.info(p).need - p.xp;
+  const stat = D.info(p),
+    needed = stat.need - p.xp;
   if (p.lv < 11) {
     const left = remaining();
     $("trial").className = left === 0 && needed <= 0 ? "ready" : "";
@@ -105,7 +104,9 @@ function tick() {
       (left
         ? "Ổn định · " + waitText(left)
         : needed <= 0
-          ? "Sẵn sàng"
+          ? stat.requiresAid && !p.seal
+            ? "Cần ấn hoặc đan"
+            : "Sẵn sàng"
           : b.xp >= needed
             ? "Thu hoạch để mở"
             : "Thiếu " + num(needed) + " tu vi") +
@@ -170,6 +171,14 @@ async function send(a, val, extra = {}) {
     ) {
       prepare();
       $("error").textContent = result.msg;
+      return;
+    }
+    if (
+      a === "consume" &&
+      val === 1 &&
+      $("heading").textContent === "Thiên kiếp"
+    ) {
+      prepare();
       return;
     }
     if (a === "order" || a === "consume") {
@@ -253,7 +262,7 @@ function profile(q) {
           ? "#" + (all.filter((o) => D.info(o).power > s.power).length + 1)
           : "Chơi khách",
       ) +
-      row(D.paths[q.path], D.realms[q.lv]) +
+      row(D.paths[q.path], D.realms[q.lv] + " · " + s.stage) +
       row("Thú cưỡi", D.companion(q, "mount")) +
       row("Linh thú", D.companion(q, "pet")) +
       row("Lực chiến", num(s.power)) +
@@ -552,31 +561,68 @@ function shop() {
 function prepare() {
   let s = D.info(p);
   if (p.lv === 11) return preview();
+  const gate = s.requiresAid && !p.seal;
+  const steps = ["Sơ kỳ", "Trung kỳ", "Viên mãn"]
+    .map(
+      (name, i) =>
+        '<div class="' +
+        (name === s.stage ? "current" : "") +
+        '">' +
+        name +
+        "<small>" +
+        num((i * s.need) / 2) +
+        "</small></div>",
+    )
+    .join("");
+  const item = p.seal
+    ? "Đã dùng Lôi Ấn (+15 điểm phần trăm)"
+    : p.bag?.[1]
+      ? btn("Dùng Lôi Ấn", "send('consume',1)")
+      : online && offers[1] === 0
+        ? "Lôi Ấn tạm ẩn"
+        : btn("Xem Lôi Ấn", "purchase(1)");
+  const chance = Math.min(100, s.chance + 10);
+  const actions = remaining()
+    ? row(
+        "Ổn định cảnh giới",
+        '<span id="restClock">' + waitText(remaining()) + "</span>",
+      )
+    : p.xp < s.need
+      ? btn("Thu hoạch tu vi", "send('claim')", true)
+      : (gate
+          ? ""
+          : btn("Độ kiếp · " + s.chance + "%", "send('trial',false)", true)) +
+        (s.chance === 100 && !gate
+          ? ""
+          : btn(
+              "Dùng đan · " + num(s.trialCost) + " ♦ · " + chance + "%",
+              "send('trial',true)",
+              gate,
+            ));
   panelView(
     "Thiên kiếp",
     row(D.realms[p.lv] + " →", D.realms[p.lv + 1]) +
+      '<div class="phaseTrack">' +
+      steps +
+      "</div>" +
       row("Tu vi", num(p.xp) + " / " + num(s.need)) +
-      row(p.seal ? "Đã kích hoạt Lôi Ấn" : "Thành công", s.chance + "%") +
+      row(
+        s.storm.waves + " đợt sét",
+        gate ? "Dùng đan " + chance + "%" : "Thành công " + s.chance + "%",
+      ) +
       (s.settle ? row("Ổn định sau đột phá", waitText(s.settle)) : "") +
+      "<p><small>Đạt Viên mãn mới được độ kiếp. Từ Anh Biến cần Lôi Ấn hoặc dùng đan. Thất bại mất " +
+      num(s.penalty) +
+      " tu vi (" +
+      s.lossPercent +
+      "% mốc Viên mãn), cộng 8 điểm phần trăm cho lần sau.</small></p>" +
+      '<div class="trialTools">' +
+      item +
       btn("Xem thử thiên kiếp", "preview()") +
-      "<p><small>Ba đợt sét tự động. Thất bại mất 12% tu vi yêu cầu, tăng 8% cơ hội lần sau. Nâng Hộ lôi phù để tăng tỷ lệ.</small></p>" +
-      (remaining()
-        ? row(
-            "Ổn định cảnh giới",
-            '<span id="restClock">' + waitText(remaining()) + "</span>",
-          ) + "<small>Vẫn tích lũy tu vi trong thời gian này.</small>"
-        : p.xp < s.need
-          ? btn("Thu hoạch tu vi", "send('claim')", true)
-          : btn("Độ kiếp", "send('trial',false)", true) +
-            " " +
-            btn(
-              "Dùng đan • " +
-                num(s.trialCost) +
-                " ♦ (" +
-                Math.min(100, s.chance + 10) +
-                "%)",
-              "send('trial',true)",
-            )),
+      "</div>" +
+      '<div class="trialTools">' +
+      actions +
+      "</div>",
   );
 }
 async function board(mode = 0, refresh = true) {
@@ -676,7 +722,10 @@ function play(r, result) {
     t: 0,
     speed: 1,
     last: performance.now(),
-    duration: r ? Math.max(14500, r.turns.length * 600) : 9700,
+    storm: r ? null : result.storm || D.info(p).storm,
+    duration: r
+      ? Math.max(14500, r.turns.length * 600)
+      : (result.storm || D.info(p).storm).waves * 2500 + 2200,
   };
   $("scene").classList.add("watch");
   $("film").hidden = false;
@@ -1689,15 +1738,16 @@ const stormCloud = tile(512, (c) => {
 });
 function stormScene(t, w, h, x, y, r) {
   const ok = movie.result.trial,
-    round = Math.min(2, Math.floor(t / 2500)),
+    { waves, level } = movie.storm,
+    round = Math.min(waves - 1, Math.floor(t / 2500)),
     phase = t - round * 2500;
   const u = clamp((phase - 1550) / 850),
-    end = clamp((t - 7350) / 1700),
+    end = clamp((t - waves * 2500 + 150) / 1700),
     impact = phase >= 1550 ? (1 - u) ** 1.45 : 0;
   const hue = ok ? amber : rose,
     head = y - r * 1.05;
   const text =
-    t > 7700
+    t > waves * 2500 + 200
       ? ok
         ? "Đột phá thành công"
         : "Kết giới tan vỡ"
@@ -1706,7 +1756,8 @@ function stormScene(t, w, h, x, y, r) {
         ] +
         "  ·  " +
         (round + 1) +
-        " / 3";
+        " / " +
+        waves;
   if ($("detail").textContent !== text) $("detail").textContent = text;
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
@@ -1724,15 +1775,17 @@ function stormScene(t, w, h, x, y, r) {
     let seed = round + 1,
       rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     ctx.beginPath();
-    for (let j = -round; j <= round; j++) {
-      let ax = x + j * r * 0.62,
+    const forks = Math.min(4, round + Math.floor(level / 4));
+    const spread = Math.min(0.62, (w * 0.45) / (Math.max(1, forks) * r));
+    for (let j = -forks; j <= forks; j++) {
+      let ax = x + j * r * spread,
         ay = head * 0.36;
       ctx.moveTo(ax, ay);
       for (let k = 1; k <= 24; k++) {
         let v = k / 24,
           bx =
             x +
-            j * r * (0.62 - v * 0.39) +
+            j * r * spread * (1 - v * 0.65) +
             (rand() - 0.5) * r * 0.42 * Math.sin(v * Math.PI),
           by = head * (0.36 + 0.66 * v);
         ctx.lineTo(bx, by);
@@ -1748,8 +1801,8 @@ function stormScene(t, w, h, x, y, r) {
     }
     ctx.lineJoin = "round";
     for (let [size, color] of [
-      [19, "#7230ed"],
-      [8, "#a378ff"],
+      [19 + level, level >= 8 ? "#f53255" : level >= 4 ? "#8933ff" : "#246ce0"],
+      [8, level >= 8 ? "#ffb65c" : level >= 4 ? "#c595ff" : "#79d9ff"],
       [3, "#ffffff"],
     ]) {
       ctx.globalAlpha = clamp(impact * 5) * (size > 10 ? 0.45 : 1);
@@ -1766,7 +1819,7 @@ function stormScene(t, w, h, x, y, r) {
     ctx.globalAlpha = (1 - u) * 0.9;
     ring(ctx, r * (0.15 + u * 2.6), "#ffdfb7", 3);
     ctx.restore();
-    for (let i = 0; i < 44; i++) {
+    for (let i = 0; i < 44 + level * 3; i++) {
       let a = i * 2.4,
         d = r * u * (0.6 + (i % 6) * 0.32);
       glow(
