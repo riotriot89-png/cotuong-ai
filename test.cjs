@@ -154,18 +154,38 @@ async function call(body, cookie = "", adminKey = "") {
   await call({ a: "daily" }, two.cookie);
   assert((await call({ a: "mission", val: 0 }, two.cookie)).value.result.msg);
   assert.equal((await call({ a: "mission", val: 0 }, two.cookie)).code, 400);
-  console.log("Admin, market, inventory and task tests passed");
+  const appearance = await call({ a: "state" }, two.cookie);
+  await call(
+    { ...grant, previous: appearance.value.p.g, amount: 12000 },
+    "",
+    key,
+  );
+  for (const id of [100, 115]) {
+    const bought = await call(
+      { a: "order", val: id, quote: D.goods[id][2] },
+      two.cookie,
+    );
+    assert.equal(bought.value.p[D.goods[id][4]], D.goods[id][5]);
+  }
+  const line = (
+    await call({ a: "chat", val: "Truyền âm" }, two.cookie)
+  ).value.messages.at(-1);
+  assert.deepEqual([line.skin, line.frame], [1, 17]);
+  assert.equal((await call({ a: "messages" }, one.cookie)).code, 401);
+  console.log(
+    "Admin, market, inventory, chat appearance and task tests passed",
+  );
   console.log("Passed progression, ranked duels and two-account API tests");
 })();
 
 const collector = D.fresh("Lưu", 0, t);
-collector.g = 10000000;
+collector.g = 30000000;
 collector.lv = 10;
 for (const [i, item] of D.goods.entries()) {
   const [, , price, , kind, code] = item;
   D.act(collector, "order", i, t, [], Math.random, {}, price);
   assert.equal(collector.bag[i], 1);
-  if (["aura", "frame", "mount", "pet"].includes(kind)) {
+  if (["aura", "frame", "mount", "pet", "skin"].includes(kind)) {
     assert.equal(collector[kind], code);
     assert.throws(() =>
       D.act(collector, "order", i, t, [], Math.random, {}, price),
@@ -181,8 +201,8 @@ for (const [i, item] of D.goods.entries()) {
     if (kind === "path") assert.equal(collector.path, code);
   }
 }
-assert.equal(collector.aura, 9);
-assert.equal(collector.frame, 16);
+assert.equal(collector.aura, 29);
+assert.equal(collector.frame, 28);
 console.log("Shop passed", D.goods.length, "items");
 
 const idle = D.fresh("Gió", 0, t);
@@ -313,3 +333,7 @@ assert.equal(streak.bag[39], 1);
 assert.equal(streak.bag[2], 1);
 assert.equal(D.goods.filter((x) => x[4] === "mount").length, 18);
 assert.equal(D.info({ ...streak, mount: 18 }).bonus, 22);
+
+assert.equal(collector.skin, 15);
+assert.equal(collector.pet, 20);
+assert.equal(D.goods.length, 127);

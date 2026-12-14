@@ -186,6 +186,7 @@ module.exports = async (req, res) => {
           at: now,
           name: hero.name,
           frame: hero.frame || 0,
+          skin: hero.skin || 0,
           realm: D.realms[hero.lv] + " · " + D.info(hero).stage,
           text,
         });
@@ -231,6 +232,7 @@ module.exports = async (req, res) => {
           xp,
           mount,
           pet,
+          skin,
           frame,
           aura,
           goldAura,
@@ -241,6 +243,7 @@ module.exports = async (req, res) => {
           gear,
           mount,
           pet,
+          skin,
           frame,
           aura,
           goldAura,

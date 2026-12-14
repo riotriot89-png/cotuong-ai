@@ -8,6 +8,10 @@ const Dao = (() => {
     0, 5, 10, 15, 6, 7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22,
   ];
   // Append-only indices preserve existing bags and admin price overrides.
+  const petBonus = [
+    0, 8, 16, 24, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 25, 26,
+    27,
+  ];
   const gifts = [null, 0, 60, 2, 61, 39, 1];
   const skills = ["Tiên kiếm", "Đạo bào", "Tụ linh trận", "Hộ lôi phù"];
   function fresh(name, path, now) {
@@ -54,7 +58,7 @@ const Dao = (() => {
       power,
       hourly: 60 + 12 * c + 6 * p.lv,
       trialCost: 250 + 50 * p.lv,
-      qi: ((30 + 12 * c + 18 * p.lv) * (100 + (p.pet || 0) * 8)) / 100,
+      qi: ((30 + 12 * c + 18 * p.lv) * (100 + (petBonus[p.pet] || 0))) / 100,
       bonus: mountBonus[p.mount] || 0,
       need,
       stage,
@@ -258,6 +262,62 @@ const Dao = (() => {
       60,
     ],
     ["Thiên Thư", "Nhận ngay 3.000 tu vi", 12500, "scroll", "xp", 3000],
+
+    ..."Tiểu Hổ|Long Nhi|Trúc Bảo|Hoa Lộc|Tuyết Báo|Bạch Khổng|Phượng Nhi|Tử Lang|Liên Quy|Đào Miêu|Kim Sư|Băng Vũ|Mộng Điệp|Dạ Báo|Hạt Dẻ|Bích Vũ|Tuyết Hồ"
+      .split("|")
+      .map((name, i) => [
+        name,
+        "Tu vi +" + petBonus[i + 4] + "%",
+        5000 + 600 * i * i,
+        "",
+        "pet",
+        i + 4,
+        Math.floor(i / 3),
+      ]),
+    ..."Thủy Liên|Xích Luân|Ngân Tinh|Vân Nguyệt|Lôi Vực|Hồng Liên|Phong Nhãn|Kim Ô|Hàn Nguyệt|Thiên Phạt|Tử Liên|Huyết Vũ|Bắc Đẩu|Nhật Nguyệt|Lôi Hỏa|Thanh Liên|Thiên Phong|Vạn Tinh|Nguyệt Thực|Hỗn Nguyên"
+      .split("|")
+      .map((name, i) => [
+        name,
+        [
+          "Cánh sen nở theo nhịp",
+          "Dải lụa xoáy",
+          "Sao băng và tinh đồ",
+          "Quỹ đạo trăng khuyết",
+          "Mạch sét phân nhánh",
+        ][i % 5],
+        3600 + i * i * 330,
+        "",
+        "aura",
+        10 + i,
+      ]),
+    ..."Xích Đế|Băng Tâm|Kim Hoàng|Đào Yêu|Tử Huyền|Thanh Trúc|Vân Lão|Bạch Ngọc|Hải Vân|Hồng Dạ|Tùng Quân|Tử Hà|Tinh Chủ|Bích Hải|Viêm Đế"
+      .split("|")
+      .map((name, i) => [
+        name,
+        "Ngoại hình · Giữ nguyên chỉ số",
+        5000 + i * i * 850,
+        "",
+        "skin",
+        i + 1,
+      ]),
+    ..."Kim Diệp|Lam Nguyệt|Huyết Tinh|Bích Điệp|Phượng Miện|Tuyết Hoa|Nhật Quang|Tử Tinh|Hải Châu|Xích Vũ|Tinh Hà|Cửu Long"
+      .split("|")
+      .map((name, i) => [
+        name,
+        "Khung động · " +
+          [
+            "Lá ngọc",
+            "Trăng đôi",
+            "Pha lê",
+            "Cánh bướm",
+            "Vương miện",
+            "Hoa tuyết",
+          ][i % 6],
+        4100 + 750 * i * i,
+        "",
+        "frame",
+        i + 17,
+      ]),
   ];
   const goals = [
     ["Điểm danh", 1, 10],
@@ -324,7 +384,7 @@ const Dao = (() => {
       p.bag ??= [];
       const kind = item[4],
         code = item[5],
-        wear = ["frame", "aura", "mount", "pet"].includes(kind);
+        wear = ["frame", "aura", "mount", "pet", "skin"].includes(kind);
       if (p.goldAura && p.aura == null) p.aura = 1;
       function equip(v) {
         if (kind === "pet" || kind === "mount") settle();

@@ -450,3 +450,114 @@
     font-size: 13px;
   }
 }
+
+#panel .skinCard {
+  display: block;
+  width: 94px;
+  height: 94px;
+  max-width: 100%;
+  background-image: url(selves.webp);
+  background-size: 405% 405%;
+  margin: auto;
+  filter: drop-shadow(0 0 6px #56b0c463);
+}
+#panel .bigProduct .skinCard {
+  width: min(56vw, 230px);
+  height: min(56vw, 230px);
+}
+#panel .storeTabs button:nth-child(7) {
+  grid-column: 1/-1;
+}
+#panel .gallery .ware:has(.skinCard) {
+  background: radial-gradient(ellipse at center, #23546c, #071927 85%);
+}
+.look1 {
+  background-position: 0.207% 0.207%;
+}
+.avatar.face1 {
+  background: #102c42 url(selves.webp) 8.333% 0.417%/1000% 1000% no-repeat;
+}
+.look2 {
+  background-position: 33.402% 0.207%;
+}
+.avatar.face2 {
+  background: #102c42 url(selves.webp) 36.111% 0.417%/1000% 1000% no-repeat;
+}
+.look3 {
+  background-position: 66.598% 0.207%;
+}
+.avatar.face3 {
+  background: #102c42 url(selves.webp) 63.889% 0.417%/1000% 1000% no-repeat;
+}
+.look4 {
+  background-position: 99.793% 0.207%;
+}
+.avatar.face4 {
+  background: #102c42 url(selves.webp) 91.667% 0.417%/1000% 1000% no-repeat;
+}
+.look5 {
+  background-position: 0.207% 33.402%;
+}
+.avatar.face5 {
+  background: #102c42 url(selves.webp) 8.333% 28.194%/1000% 1000% no-repeat;
+}
+.look6 {
+  background-position: 33.402% 33.402%;
+}
+.avatar.face6 {
+  background: #102c42 url(selves.webp) 36.111% 28.194%/1000% 1000% no-repeat;
+}
+.look7 {
+  background-position: 66.598% 33.402%;
+}
+.avatar.face7 {
+  background: #102c42 url(selves.webp) 63.889% 28.194%/1000% 1000% no-repeat;
+}
+.look8 {
+  background-position: 99.793% 33.402%;
+}
+.avatar.face8 {
+  background: #102c42 url(selves.webp) 91.667% 28.194%/1000% 1000% no-repeat;
+}
+.look9 {
+  background-position: 0.207% 66.598%;
+}
+.avatar.face9 {
+  background: #102c42 url(selves.webp) 8.333% 55.972%/1000% 1000% no-repeat;
+}
+.look10 {
+  background-position: 33.402% 66.598%;
+}
+.avatar.face10 {
+  background: #102c42 url(selves.webp) 36.111% 55.972%/1000% 1000% no-repeat;
+}
+.look11 {
+  background-position: 66.598% 66.598%;
+}
+.avatar.face11 {
+  background: #102c42 url(selves.webp) 63.889% 55.972%/1000% 1000% no-repeat;
+}
+.look12 {
+  background-position: 99.793% 66.598%;
+}
+.avatar.face12 {
+  background: #102c42 url(selves.webp) 91.667% 55.972%/1000% 1000% no-repeat;
+}
+.look13 {
+  background-position: 0.207% 99.793%;
+}
+.avatar.face13 {
+  background: #102c42 url(selves.webp) 8.333% 83.75%/1000% 1000% no-repeat;
+}
+.look14 {
+  background-position: 33.402% 99.793%;
+}
+.avatar.face14 {
+  background: #102c42 url(selves.webp) 36.111% 83.75%/1000% 1000% no-repeat;
+}
+.look15 {
+  background-position: 66.598% 99.793%;
+}
+.avatar.face15 {
+  background: #102c42 url(selves.webp) 63.889% 83.75%/1000% 1000% no-repeat;
+}

@@ -107,12 +107,19 @@
     [0, 416, 418, 380, "#40caff"],
     [839, 827, 415, 423, "#37ffb2"],
   ];
-  const beasts = ["fauna", "fauna2"].map((name) => {
+  const beasts = ["fauna", "fauna2", "familiars"].map((name) => {
     const img = new Image();
     img.src = "visuals/" + name + ".webp";
     return img;
   });
-  const sheet = (id) => (id <= 3 ? atlas : beasts[id <= 12 ? 0 : 1]);
+  const sheet = (id) =>
+    id === 38
+      ? immortals
+      : id >= 22
+        ? beasts[2]
+        : id <= 3
+          ? atlas
+          : beasts[id <= 12 ? 0 : 1];
   "8ee5ff ff7041 b488ff ffe9b1 6c96ff ff5933 e0adff 52f8df ffcc71 39bfff ff9f39 ffbade ff4358 38f6bf ffd64a 99ffe1 ff673b 79afff"
     .split(" ")
     .forEach((tone, i) => {
@@ -125,13 +132,24 @@
         "#" + tone,
       ]);
     });
+  for (let i = 0; i < 17; i++) {
+    const j = Math.min(i, 15);
+    boxes.push([
+      Math.round((j % 4) * 313.5) + 2,
+      Math.round(Math.floor(j / 4) * 313.5) + 2,
+      307,
+      308,
+      palettes[10 + i][0],
+    ]);
+  }
   const portraits = [];
   function spirit(c, id, x, y, d) {
     if (!portraits[id]) {
       const [sx, sy, sw, sh, color] = boxes[id];
       const plate = document.createElement("canvas");
-      plate.width = plate.height = 680;
+      plate.width = plate.height = id > 18 ? 340 : 510;
       const g = plate.getContext("2d");
+      g.scale(plate.width / 680, plate.width / 680);
       g.translate(340, 340);
       const aura = g.createRadialGradient(0, 0, 70, 0, 0, 334);
       aura.addColorStop(0, color + "36");
@@ -287,7 +305,7 @@
         if (p.pet && boxes[p.pet + 18] && sheet(p.pet + 18).naturalWidth) {
           ctx.save();
           ctx.translate(x - r * 0.99, cy + r * (0.52 + 0.04 * cos(s * 2)));
-          ctx.scale(-1, 1);
+          if (p.pet <= 3) ctx.scale(-1, 1);
           spirit(ctx, 18 + p.pet, 0, 0, r * 0.86);
           ctx.restore();
         }

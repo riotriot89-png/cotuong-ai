@@ -50,7 +50,7 @@ function render() {
   $("account").textContent = online ? "Tài khoản" : "Đăng nhập";
   $("portrait").innerHTML = rimCanvas(p.frame || 0);
   syncRims();
-  $("portrait").className = frameClass(p.frame || 0);
+  $("portrait").className = frameClass(p.frame || 0) + skinClass(p.skin);
   $("nameTag").textContent = p.name;
   $("rank").innerHTML =
     D.realms[p.lv] + ' <small class="phase">' + s.stage + "</small>";
@@ -251,7 +251,7 @@ function profile(q) {
   panelView(
     q.name,
     '<div class="portraitRow">' +
-      portrait(q.frame) +
+      portrait(q.frame, q.skin) +
       "<span>" +
       (D.goods.find((g) => g[4] === "aura" && g[5] === worn(q))?.[0] ||
         "Vân Hải") +
@@ -317,7 +317,15 @@ function calendar() {
 function bagFilters(filter) {
   return (
     '<div class="bagFilters">' +
-    ["Tất cả", "Vật phẩm", "Vòng sáng", "Khung", "Thú cưỡi", "Linh thú"]
+    [
+      "Tất cả",
+      "Vật phẩm",
+      "Vòng sáng",
+      "Khung",
+      "Thú cưỡi",
+      "Linh thú",
+      "Nhân vật",
+    ]
       .map((name, i) => btn(name, "market(3," + i + ")", i === filter))
       .join("") +
     "</div>"
@@ -373,7 +381,7 @@ function worldChat() {
               '<article class="' +
               (m.name === p.name ? "mine" : "") +
               '">' +
-              portrait(m.frame) +
+              portrait(m.frame, m.skin) +
               "<div><b>" +
               esc(m.name) +
               "</b><time>" +
@@ -466,8 +474,18 @@ const worn = (q) => q.aura ?? (q.goldAura ? 1 : 0);
 function frameClass(id) {
   return id >= 9 ? "avatar crystal" : "avatar trim" + id;
 }
-function portrait(id = 0) {
-  return '<i class="' + frameClass(id) + '">' + rimCanvas(id) + "</i>";
+function skinClass(id) {
+  return id > 0 && id <= 15 ? " face" + id : "";
+}
+function portrait(id = 0, skin = 0) {
+  return (
+    '<i class="' +
+    frameClass(id) +
+    skinClass(skin) +
+    '">' +
+    rimCanvas(id) +
+    "</i>"
+  );
 }
 let shelf = 0;
 function product(i) {
@@ -480,7 +498,8 @@ function product(i) {
       code +
       '"></canvas>'
     );
-  if (kind === "frame") return portrait(code);
+  if (kind === "skin") return '<i class="skinCard look' + code + '"></i>';
+  if (kind === "frame") return portrait(code, p.skin);
   if (kind === "aura")
     return (
       '<i class="miniAura" style="background-image:url(' +
@@ -500,17 +519,18 @@ function market(tab = 0, filter = 0) {
     "Túi đồ",
     "Thú cưỡi",
     "Linh thú",
+    "Nhân vật",
   ]
     .map((t, k) => btn(t, "market(" + k + ")", k === tab))
     .join("");
   const rows = D.goods
     .map(([name, desc, cost, icon, kind, code], i) => {
-      const group = { frame: 2, aura: 1, mount: 4, pet: 5 }[kind] || 0;
+      const group = { frame: 2, aura: 1, mount: 4, pet: 5, skin: 6 }[kind] || 0;
       const price = prices[i] ?? cost,
         count = p.bag?.[i] || 0;
       if (
         bag
-          ? !count || (filter && filter !== [1, 2, 3, 0, 4, 5][group])
+          ? !count || (filter && filter !== [1, 2, 3, 0, 4, 5, 6][group])
           : group !== tab || !price
       )
         return "";
@@ -575,7 +595,7 @@ function purchase(i) {
   const [name, desc, cost, icon, kind, code] = D.goods[i],
     price = (online ? offers[i] : null) ?? cost,
     count = p.bag?.[i] || 0;
-  const permanent = ["mount", "pet", "frame", "aura"].includes(kind),
+  const permanent = ["mount", "pet", "frame", "aura", "skin"].includes(kind),
     active = (kind === "aura" ? worn(p) : p[kind]) === code;
   const trial =
     kind === "aura"
@@ -644,7 +664,7 @@ function showPreview(id) {
       c.globalCompositeOperation = "lighter";
       drawEmblem(c, id, z, 96);
       c.restore();
-      if (monk.naturalWidth)
+      if (!drawSkin(c, p.skin, 180, 125, 148) && monk.naturalWidth)
         c.drawImage(
           monk,
           0,
@@ -823,7 +843,7 @@ async function board(mode = 0, refresh = true) {
               (i + 1) +
               " " +
               btn(
-                portrait(q.frame) + esc(q.name),
+                portrait(q.frame, q.skin) + esc(q.name),
                 "profile(all[" + all.indexOf(q) + "])",
               ),
             mode === 2 ? D.realms[q.lv] : num(score(q)),
@@ -873,7 +893,24 @@ function imageFor(src) {
   return i;
 }
 const monk = imageFor("meditate"),
-  fighter = imageFor("hero");
+  fighter = imageFor("hero"),
+  immortals = imageFor("visuals/selves");
+function drawSkin(c, id, x, y, d) {
+  if (!id || !immortals.naturalWidth) return false;
+  const cell = immortals.naturalWidth / 4;
+  c.drawImage(
+    immortals,
+    Math.round(((id - 1) % 4) * cell) + 2,
+    Math.round(Math.floor((id - 1) / 4) * cell) + 3,
+    Math.floor(cell) - 5,
+    Math.floor(cell) - 7,
+    x - d / 2,
+    y - d / 2,
+    d,
+    d,
+  );
+  return true;
+}
 function play(r, result) {
   $("panel").close();
   $("toast").textContent = "";
@@ -920,6 +957,7 @@ function finish() {
   );
 }
 function sprite(img, n, cols, x, y, size, flip = false) {
+  if (img === monk && drawSkin(ctx, p.skin, x, y, size * 0.94)) return;
   if (!img.naturalWidth) return;
   let b = img.naturalWidth / cols,
     h = img.naturalHeight / cols;
@@ -994,6 +1032,9 @@ const palettes = [
   ["#b878ff", "#ffe9ff"],
   ["#e06233", "#ffd796"],
   ["#96ffff", "#f6cf80"],
+  ..."4effed:94baff ff6737:ffe890 bbd9ff:ffdb96 f5e8ba:77aaff 8e75ff:d1feff ff5e9d:fff4c0 66ffc8:fff099 ffaf25:fff7aa 75bcff:dfebff e033ff:ffce98 cb86ff:ffb8eb f63553:ffbd52 4f91ff:a5ffff ff9752:99d8ff ff472e:ffdf44 51ff96:7af8ff 54baff:dc89ff ffe697:fe96cd ab7dff:ffdb92 ffcc54:62fff6"
+    .split(" ")
+    .map((pair) => pair.split(":").map((h) => "#" + h)),
 ];
 const darkInk = tile(256, (c) => {
   const g = c.createRadialGradient(0, 0, 0, 0, 0, 128);
@@ -1009,6 +1050,7 @@ const hues = palettes.map(([hex]) =>
 const designs = new Map(),
   thumbs = new Map();
 function emblem(id) {
+  if (id >= 10) return emblem(((id - 10) % 9) + 1);
   if (designs.has(id)) return designs.get(id);
   const [color, trim] = palettes[id],
     n = [12, 16, 12, 6, 8, 5, 7, 9, 18, 9][id];
@@ -1284,6 +1326,142 @@ const trimColors = [
   "#c998ff",
   ...prisms,
 ];
+// Shared vector effects for world, shop thumbnails and animated previews.
+function celestial(c, id, z, r) {
+  const index = id - 10,
+    family = index % 5,
+    tier = Math.floor(index / 5),
+    n = 6 + 2 * tier;
+  const [h, g] = palettes[id],
+    t = z * (tier % 2 ? -1 : 1);
+  c.save();
+  c.scale(r / 100, r / 100);
+  c.lineJoin = "round";
+  const sheen = c.createLinearGradient(-90, -90, 90, 90);
+  [h, g, "#fff6da", h, g].forEach((v, j) => sheen.addColorStop(j / 4, v));
+  ring(c, 78, g + "9c", 1);
+  ring(c, 84, sheen, 1.7);
+  around(c, 48, -t * 0.37, (i) => {
+    c.fillStyle = i % 4 ? h : g;
+    c.fillRect(-0.65, -81, 1.3, i % 4 ? 2 : 6);
+  });
+  around(c, n, t * 0.56, (j) => {
+    const pulse = Math.sin(t * 6 + j * 2.4);
+    c.translate(0, -83);
+    c.scale(1, 1 + 0.125 * pulse);
+    if (family === 0) {
+      paint(
+        c,
+        "M-22 2Q-9 -3 0 -29Q9 -3 22 2Q0 14 -22 2Z",
+        h + "42",
+        sheen,
+        1.4,
+      );
+      paint(c, "M-10 1Q-4 -5 0 -20Q4 -5 10 1", g + "66", g, 1);
+      gem(c, 0, -8, 4, h);
+    } else if (family === 1) {
+      paint(
+        c,
+        "M-24 9Q-19 -27 35 -23Q0 -17 -2 5Q-9 -9 -24 9Z",
+        h + "66",
+        sheen,
+        1.6,
+      );
+      paint(c, "M-15 3Q-2 -19 25 -21", null, g, 1.5);
+    } else if (family === 2) {
+      c.rotate(t * 1.3);
+      paint(c, "M0 -21L4 -5L15 0L4 4L0 21L-4 4L-15 0L-4 -5Z", h + "bb", g, 1.1);
+      gem(c, 0, 0, 6, g);
+    } else if (family === 3) {
+      c.rotate(t * 0.88);
+      paint(c, "M-16 0A16 16 0 1 0 16 0Q0 18 -16 0Z", h + "bf", g, 1.2);
+      gem(c, 0, -3, 4.5, g);
+    } else {
+      paint(c, "M-16 10L3 -8L-4 -9L12 -31L5 -12L14 -12Z", h + "ba", g, 1.3);
+      paint(c, "M3 -8L-12 -18L-10 -25", null, h, 1.2);
+    }
+  });
+  if (tier === 1) {
+    around(c, 6, -t * 0.8, () => {
+      c.translate(0, -101);
+      c.rotate(t);
+      paint(c, "M0 -8L2 -2L8 0L2 2L0 8L-2 2L-8 0L-2 -2Z", g, h, 0.9);
+    });
+  } else if (tier === 2) {
+    around(c, 8, t * 0.38, () => {
+      c.beginPath();
+      c.arc(0, 0, 101, -1.93, -1.58);
+      c.strokeStyle = g + "98";
+      c.lineWidth = 1.3;
+      c.stroke();
+      gem(c, 0, -101, 3, h);
+    });
+  } else if (tier === 3) {
+    around(c, 16, -t * 0.44, (i) => {
+      c.translate(0, -100 - 8 * Math.sin(i + t * 4));
+      c.rotate(t);
+      gem(c, 0, 0, 3.6, i % 2 ? h : g);
+    });
+  }
+  around(c, 3 + tier, -t * 1.65, (i) => {
+    const d = 106 + 5 * Math.sin(t * 5 + i);
+    flare(c, 0, -d, 15, hues[id]);
+    gem(c, 0, -d, 3.5, g);
+    c.beginPath();
+    c.arc(0, 0, d, -2, -1.61);
+    c.strokeStyle = h + "af";
+    c.lineWidth = 1.5;
+    c.stroke();
+  });
+  c.restore();
+}
+function royalRim(c, i, t) {
+  const [h, g] = palettes[[17, 18, 21, 15, 11, 12, 27, 20, 10, 24, 22, 29][i]];
+  const k = i % 6;
+  const motif = [
+    "M0 0Q-16 -6 -5 -23Q9 -17 0 0Z",
+    "M-13 0A13 13 0 0 1 13 0Q0 -11 -13 0Z",
+    "M-10 -8L0 -25L10 -8L0 3Z",
+    "M0 0Q-8 -24 -20 -17Q-18 -2 0 0Q18 -2 20 -17Q8 -24 0 0",
+    "M-17 0L-20 -14L-8 -8L0 -25L8 -8L20 -14L17 0Z",
+    "M0 0V-24M-9 -19L0 -11L9 -19M-7 -10L0 -5L7 -10",
+  ][k];
+  const gilt = c.createLinearGradient(-52, -45, 52, 42);
+  [h, "#fff1be", g, h, "#fff2d0"].forEach((v, n) =>
+    gilt.addColorStop(n / 4, v),
+  );
+  ring(c, 46, "#101729", 10);
+  ring(c, 46, gilt, 6);
+  ring(c, 42, g, 1.5);
+  around(c, 32, t * 0.22, (j) => {
+    c.fillStyle = j % 2 ? "#fff7d0" : h;
+    c.fillRect(-1, -52, 2, 3);
+  });
+  around(c, i < 6 ? 6 : 8, t * 0.09 * (i < 6 ? 1 : -1), (j) => {
+    c.translate(0, -47);
+    c.scale(0.74, 0.76 + 0.16 * Math.sin(t * 2.6 + j));
+    paint(c, motif, k === 5 ? null : h + "d9", gilt, 2);
+    gem(c, 0, -5, 5, g);
+  });
+  around(c, 3, -t * 0.7, () => {
+    flare(c, 0, -52, 12, hues[10 + i]);
+    gem(c, 0, -52, 3, "#fff");
+  });
+  if (i >= 6)
+    mirror(c, () => {
+      c.translate(40, 21);
+      c.rotate(-0.09 * Math.sin(t * 2));
+      paint(
+        c,
+        "M0 0Q28 -8 33 -27Q28 4 4 10Q25 7 27 0Q22 18 -1 17Z",
+        h + "af",
+        gilt,
+        1.5,
+      );
+    });
+  gem(c, 0, 49, 9 + Math.sin(t * 3), h);
+}
+
 function animateRim(node, t) {
   const c = node.getContext("2d"),
     id = +node.dataset.trim,
@@ -1294,6 +1472,11 @@ function animateRim(node, t) {
   c.clearRect(-80, -80, 160, 160);
   c.save();
   c.lineJoin = "round";
+  if (id >= 17) {
+    royalRim(c, id - 17, t);
+    c.restore();
+    return;
+  }
   if (id >= 9) {
     ring(c, 45, "#17162c", 8);
     ring(c, 48, g, 2);
@@ -1579,6 +1762,7 @@ function flare(c, x, y, r, tex) {
   c.drawImage(tex, x - r, y - r, r * 2, r * 2);
 }
 function drawEmblem(c, id, z, r) {
+  if (id >= 10) return celestial(c, id, z, r);
   const t = z / 0.28,
     [h, g] = palettes[id],
     sin = Math.sin,
