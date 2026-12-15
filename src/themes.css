@@ -499,9 +499,11 @@ dialog button[data-visit] {
   color: var(--ink);
 }
 #rotate::backdrop {
-  background:
-    linear-gradient(#32213b75, #221326aa),
-    url(/village.webp) center/cover;
+  background: repeating-linear-gradient(
+    45deg,
+    #3f2940 0 18px,
+    #452d46 18px 36px
+  );
 }
 #rotate svg {
   width: 90px;
@@ -571,5 +573,30 @@ dialog button[data-visit] {
   }
   body #use svg {
     display: none;
+  }
+}
+#farmInfo {
+  position: fixed;
+  top: calc(var(--y) + 64px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #422b44;
+  color: #fff0bf;
+  border: 2px solid #ffda89;
+  padding: 7px 10px;
+  font-size: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px #372237;
+}
+@media (max-width: 920px), (pointer: coarse) {
+  #farmInfo {
+    top: var(--y);
+    font-size: 12px;
+  }
+}
+@media (max-width: 620px) {
+  #farmInfo {
+    top: calc(var(--y) + 64px);
   }
 }

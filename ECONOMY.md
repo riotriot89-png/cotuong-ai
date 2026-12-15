@@ -11,3 +11,7 @@ Mỗi kg lúa hoặc gạo bán cho chợ tăng cung một đơn vị. Cung gi�
 ## Quy định sử dụng
 
 Cơ Nghiệp Việt Online là trò chơi miễn phí, phi lợi nhuận. Xu chỉ dùng để chơi. Trò chơi không hỗ trợ nạp, rút, đổi Xu hoặc vật phẩm thành tiền thật. Không mua bán bằng tiền thật giữa người chơi. Giữ phần thưởng và trang phục trong hệ thống tiến trình miễn phí.
+
+## Trồng trọt và chăn nuôi
+
+Mỗi ô có một lượt riêng. Lúa dùng giống trong kho. Bắp tốn 7.000 Xu, chờ 35 giây, thu 5 kg và bán 4.000 Xu/kg. Cà chua tốn 11.000 Xu, chờ 55 giây, thu 8 kg và bán 4.200 Xu/kg. Thời gian tính từ khi tưới. Đổi 2 kg bắp và 6 thể lực lấy 2 lít sữa và 4 quả trứng sau 60 giây. Giá sữa 5.300 Xu/lít, trứng 2.400 Xu/quả.

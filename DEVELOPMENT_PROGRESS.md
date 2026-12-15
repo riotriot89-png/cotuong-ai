@@ -7,3 +7,13 @@ Giai đoạn 1–3 mới triển khai một phần. Còn thiếu tùy biến nh�
 Ưu tiên tiếp theo là kiểm tra ghi đồng thời và khôi phục bản sao, chuyển lưu trữ sang PostgreSQL với migration kiểm đếm tiền và kho. Sau đó đưa vị trí sang máy chủ và bổ sung WebSocket theo vùng, dựa trên cùng ID người chơi. Hiện máy chủ chỉ kiểm tra thời gian tối thiểu giữa các điểm, chưa chứng thực quỹ đạo. Đừng coi các NPC là người thật.
 
 Đã áp dụng mẫu C từ nhánh design/ui-review cho bản chính. Đã thử Chromium với cảm ứng mô phỏng ở 390 × 844, 844 × 390, 568 × 320 và với chuột ở 1280 × 800. Xoay giữa lúc nhập tên giữ nguyên nội dung. Cần kiểm tra thêm bàn phím ảo và thanh trình duyệt trên Safari iOS và Chrome Android thật.
+
+## Nông trại
+
+Bản đồ dựng từ địa hình, nhà, cây, công trình, vật nuôi và vật cản riêng. Thay ảnh nền cũ. Sáu ô độc lập và ba giống cây. Đã kiểm thử thu 8 kg cà chua trên Chromium mô phỏng điện thoại ngang, trồng xen lúa và bắp, kiểm thử máy chủ cho sản phẩm vật nuôi, vụ cũ và thời gian chín. Chưa có đồng bộ người chơi trực tiếp. Vật nuôi hiện dùng chung một chu kỳ cho ăn, di chuyển theo đường định sẵn. Cần kiểm thử hiệu năng trên điện thoại thật.
+
+Kiểm thử trên Chromium ở 844 × 390, chạm ô 2, cuốc đất, gieo, tưới, tải lại khi cây đang lớn. Sau 45 giây thu được 6 kg lúa trong túi đồ. Đây là ảnh của lần thử cục bộ.
+
+| Sau khi tải lại | Lúa chín | Sau thu hoạch |
+|---|---|---|
+| ![Đẻ nhánh](docs/farm/restart.jpg) | ![Chín](docs/farm/gold.jpg) | ![Đất sau khi gặt](docs/farm/harvest.jpg) |

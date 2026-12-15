@@ -1,3 +1,4 @@
+import { plots, crops } from "../shared/rice.js";
 import { randomUUID } from "node:crypto";
 export class Rule extends Error {}
 export function check(ok, msg) {
@@ -15,8 +16,7 @@ export function player(name, coat, now) {
     energy: 100,
     rest: now,
     items: { seed: 1, paddy: 0, rice: 0, fish: 0 },
-    plot: 0,
-    ready: 0,
+    plots: plots(),
     shift: null,
     mill: false,
     staff: false,
@@ -33,6 +33,10 @@ export function prices(w, t) {
   return {
     paddy: Math.max(2200, 4800 - stock * 50),
     rice: Math.max(11500, 17300 - stock * 70),
+    milk: 5300,
+    eggs: 2400,
+    corn: 4000,
+    tomato: 4200,
     fish: 7200 + (Math.floor(t / 120000) % 5) * 400,
     stock,
   };
@@ -43,6 +47,7 @@ export function stamina(p, t) {
 const places = {
   home: ["sleep", "open", "hire", "mill", "collect"],
   field: ["hoe", "sow", "water", "harvest"],
+  pen: ["feed", "gather"],
   dock: ["shift", "fish", "catch"],
   market: ["deliver", "seed", "sell", "list", "take", "cancel"],
 };
@@ -63,6 +68,15 @@ export function act(w, p, b, t) {
     t - p.at >= (site === p.place ? 350 : 1800),
     "Chưa đủ thời gian di chuyển",
   );
+  let cell;
+  if (site === "field") {
+    const n = b.cell === undefined ? 0 : b.cell;
+    check(Number.isInteger(n) && n >= 0 && n < 6, "Ô ruộng không hợp lệ");
+    p.plots = plots(p);
+    delete p.plot;
+    delete p.ready;
+    cell = p.plots[n];
+  }
   p.energy = stamina(p, t);
   p.rest = t;
   function pay(amount) {
@@ -79,6 +93,21 @@ export function act(w, p, b, t) {
   }
   let msg = "";
   switch (a) {
+    case "feed":
+      check(!p.fed, "Đàn vật nuôi đã ăn");
+      check(i.corn >= 2, "Cần 2 kg bắp");
+      work(6);
+      need("corn", 2);
+      p.fed = t + 60000;
+      msg = "Đã cho đàn vật nuôi ăn";
+      break;
+    case "gather":
+      check(p.fed && t >= p.fed, "Chưa đến giờ thu sản phẩm");
+      p.fed = 0;
+      i.milk = (i.milk || 0) + 2;
+      i.eggs = (i.eggs || 0) + 4;
+      msg = "Thu 2 lít sữa và 4 quả trứng";
+      break;
     case "sleep":
       check(p.energy < 100, "Đã đầy thể lực");
       p.energy = 100;
@@ -113,33 +142,44 @@ export function act(w, p, b, t) {
       msg = "Mua giống lúa";
       break;
     case "hoe":
-      check(!p.plot, "Đất đã cuốc");
+      check(!cell.stage, "Đất đã cuốc");
       work(8);
-      p.plot = 1;
+      cell.stage = 1;
       msg = "Cuốc đất";
       break;
     case "sow":
-      check(p.plot === 1, "Cần cuốc đất");
-      need("seed", 1);
+      check(cell.stage === 1, "Cần cuốc đất");
+      check(
+        Object.hasOwn(crops, b.crop ?? "paddy") &&
+          typeof (b.crop ?? "paddy") === "string",
+        "Giống không hợp lệ",
+      );
+      cell.crop = b.crop ?? "paddy";
+      if (cell.crop === "paddy") need("seed", 1);
+      else pay(crops[cell.crop].cost);
       work(5);
-      p.plot = 2;
-      msg = "Gieo lúa";
+      cell.stage = 2;
+      msg = "Gieo " + crops[cell.crop].name;
       break;
     case "water":
-      check(p.plot === 2, "Cần gieo lúa");
+      check(cell.stage === 2, "Cần gieo lúa");
       work(6);
-      p.plot = 3;
-      p.ready = t + 45000;
+      cell.stage = 3;
+      cell.ready = t + crops[cell.crop ?? "paddy"].ms;
       msg = "Tưới ruộng";
       break;
     case "harvest":
-      check(p.plot === 3 && t >= p.ready, "Lúa chưa chín");
+      check(cell.stage === 3 && t >= cell.ready, "Cây chưa chín");
       work(10);
-      p.plot = p.ready = 0;
+      cell.stage = cell.ready = 0;
       {
-        const n = 6 + Math.min(3, Math.floor(p.harvests++ / 5));
-        i.paddy += n;
-        msg = "Gặt " + n + " kg lúa";
+        const k = cell.crop ?? "paddy";
+        const n =
+          crops[k].yield +
+          (k === "paddy" ? Math.min(3, Math.floor(p.harvests++ / 5)) : 0);
+        i[k] = (i[k] || 0) + n;
+        delete cell.crop;
+        msg = "Thu " + n + " kg " + crops[k].name;
       }
       break;
     case "open":
@@ -170,17 +210,31 @@ export function act(w, p, b, t) {
       break;
     case "sell": {
       const k = b.item;
-      check(["rice", "paddy", "fish"].includes(k), "Mặt hàng không hợp lệ");
+      check(
+        ["rice", "paddy", "fish", "milk", "eggs", "corn", "tomato"].includes(k),
+        "Mặt hàng không hợp lệ",
+      );
       const n = i[k];
       check(n > 0, "Kho trống");
       need(k, n);
       p.money += n * price[k];
-      if (k !== "fish") {
+      if (k === "rice" || k === "paddy") {
         w.supply = price.stock + n;
         w.last = t;
       }
       msg =
-        "Bán " + n + " " + { rice: "kg gạo", paddy: "kg lúa", fish: "cá" }[k];
+        "Bán " +
+        n +
+        " " +
+        {
+          rice: "kg gạo",
+          paddy: "kg lúa",
+          fish: "cá",
+          milk: "lít sữa",
+          eggs: "quả trứng",
+          corn: "kg bắp",
+          tomato: "kg cà chua",
+        }[k];
       break;
     }
     case "list":
@@ -218,6 +272,7 @@ export function act(w, p, b, t) {
       break;
     }
   }
+  if (cell) msg = "Ô " + ((b.cell ?? 0) + 1) + " · " + msg;
   p.place = site;
   p.at = t;
   log(p, t, msg, p.money - start);

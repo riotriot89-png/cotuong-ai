@@ -1,0 +1,689 @@
+import { growth } from "../shared/rice.js";
+export const beds = Array.from({ length: 6 }, (_, i) => [
+  472 + 192 * (i % 3),
+  568 + 176 * Math.floor(i / 3),
+]);
+export const bedAt = (x, y) =>
+  beds.findIndex(([a, b]) => Math.abs(x - a) < 84 && Math.abs(y - b) < 66);
+export const sites = {
+  home: [496, 360, "Nhà & xưởng", "House"],
+  market: [1112, 360, "Chợ quê", "Store"],
+  field: [664, 488, "Ruộng lúa", "Wheat"],
+  pen: [1184, 648, "Chuồng trại", "Sprout"],
+  dock: [1120, 808, "Bến đò", "Anchor"],
+};
+const trees = [
+  [274, 265, 0.94],
+  [705, 270, 0.9],
+  [877, 248, 0.87],
+  [1320, 302, 1],
+  [1440, 435, 0.77],
+  [290, 803, 0.8],
+  [85, 343, 1],
+  [1034, 138, 0.8],
+  [380, 129, 0.82],
+  [150, 120, 1],
+  [1264, 146, 0.9],
+  [576, 140, 0.8],
+  [1470, 178, 1],
+  [802, 96, 1],
+  [102, 812, 0.8],
+];
+const palms = [
+  [330, 343, 1],
+  [801, 317, 0.84],
+  [1275, 390, 0.82],
+  [1355, 842, 0.76],
+  [343, 845, 0.76],
+  [50, 738, 1],
+  [200, 298, 1],
+  [1478, 881, 0.94],
+  [926, 343, 0.8],
+];
+const obstacles = [
+  [80, 572, 328, 755],
+  [1200, 562, 1460, 754],
+];
+export const props = [];
+function prop(id, x, y, w, h, bw, bh, key) {
+  props.push({ id, x, y, w, h, key });
+  if (bw) obstacles.push([x - bw / 2, y - bh, x + bw / 2, y + 4]);
+}
+prop("house", 496, 334, 332, 246, 246, 138, "home");
+prop("market", 1112, 334, 278, 202, 220, 104, "market");
+prop("mill", 152, 502, 241, 198, 179, 118, "home");
+for (const [x, y, s] of trees) prop("mango", x, y, 178 * s, 167 * s, 45, 42);
+for (const [x, y, s] of palms) prop("palm", x, y, 162 * s, 213 * s, 29, 26);
+for (const [a, b, y] of [
+  [338, 424, 378],
+  [566, 716, 378],
+  [932, 1040, 378],
+  [1198, 1258, 378],
+  [75, 308, 547],
+  [1248, 1440, 550],
+  [470, 855, 847],
+]) {
+  for (let x = a; x < b; x += 43) prop("fence", x, y, 46, 44, 43, 10);
+}
+function river(x) {
+  return 871 + 12 * Math.sin(x / 97) + 8 * Math.sin(x / 43);
+}
+export function allowed(x, y) {
+  if (
+    x < 20 ||
+    y < 95 ||
+    x > 1516 ||
+    (y > river(x) - 6 && !(x > 1065 && x < 1175 && y < 946))
+  )
+    return false;
+  if (bedAt(x, y) !== -1) return false;
+  return !obstacles.some(
+    ([a, b, d, e]) => x > a - 6 && x < d + 6 && y > b - 4 && y < e + 4,
+  );
+}
+// Search the walking grid only when the destination changes.
+const cols = 192,
+  rows = 128,
+  free = new Uint8Array(cols * rows),
+  prev = new Int32Array(free.length),
+  queue = new Int32Array(free.length);
+for (let i = 0; i < free.length; i++)
+  free[i] = +allowed((i % cols) * 8, Math.floor(i / cols) * 8);
+export function route(x, y, tx, ty) {
+  const start = Math.round(y / 8) * cols + Math.round(x / 8);
+  let head = 0,
+    len = 1,
+    best = start,
+    dist = Infinity;
+  prev.fill(-1);
+  prev[start] = start;
+  queue[0] = start;
+  while (head < len) {
+    const i = queue[head++],
+      score = ((i % cols) * 8 - tx) ** 2 + (Math.floor(i / cols) * 8 - ty) ** 2;
+    if (score < dist) {
+      best = i;
+      dist = score;
+    }
+    if (score <= 32) break;
+    for (const d of [
+      -1,
+      1,
+      -cols,
+      cols,
+      -cols - 1,
+      -cols + 1,
+      cols - 1,
+      cols + 1,
+    ]) {
+      const j = i + d;
+      if (!free[j] || prev[j] !== -1) continue;
+      if (
+        Math.abs(d) !== cols &&
+        Math.abs(d) !== 1 &&
+        (!free[i + Math.sign(d) * cols] || !free[j - Math.sign(d) * cols])
+      )
+        continue;
+      prev[j] = i;
+      queue[len++] = j;
+    }
+  }
+  const path = [];
+  for (let i = best; i !== start; i = prev[i])
+    path.push([(i % cols) * 8, Math.floor(i / cols) * 8]);
+  return path;
+}
+function rng(seed) {
+  return () =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+}
+function ellipse(c, x, y, w, h, color, rot = 0) {
+  c.fillStyle = color;
+  c.beginPath();
+  c.ellipse(x, y, w, h, rot, 0, 7);
+  c.fill();
+}
+function stroke(c, x, y, a, b, color, width = 1) {
+  c.strokeStyle = color;
+  c.lineWidth = width;
+  c.beginPath();
+  c.moveTo(x, y);
+  c.lineTo(a, b);
+  c.stroke();
+}
+function box(c, x, y, w, h, r, color) {
+  c.fillStyle = color;
+  c.beginPath();
+  c.roundRect(x, y, w, h, r);
+  c.fill();
+}
+function surface(w, h) {
+  const cv = document.createElement("canvas");
+  cv.width = w;
+  cv.height = h;
+  return cv.getContext("2d");
+}
+function terrain(cx, cy) {
+  const c = surface(256, 256),
+    r = rng(cx + cy * 13 + 82);
+  const X = cx * 256,
+    Y = cy * 256;
+  c.translate(-X, -Y);
+  function ground(x, y) {
+    const lane = Math.min(
+      Math.abs(y - 440 - 10 * Math.sin(x / 122)) - 46,
+      Math.abs(x - 1112 + 10 * Math.sin(y / 112)) - 48,
+      Math.abs(x - 490) - 37 + Math.max(0, y - 446),
+      Math.abs(x - 780) - 35 + Math.max(0, y - 427),
+    );
+    const d =
+      lane + 5 * Math.sin(y / 23 + x / 31) + 4 * Math.cos(y / 13 - x / 21);
+    if (y > river(x))
+      return y < river(x) + 9
+        ? "#916035"
+        : y < river(x) + 15
+          ? "#84dac0"
+          : y < river(x) + 46
+            ? "#4ab9aa"
+            : "#279a97";
+    if (d < 0) return d < -10 ? "#efbd77" : "#dbac62";
+    if (x > 372 && x < 955 && y > 490 && y < 825) return "#a2ae46";
+    return d < 5
+      ? "#b7c250"
+      : Math.sin(x * 0.024 + y * 0.014) + Math.sin(y * 0.041 - x * 0.03) > 0.5
+        ? "#a3c749"
+        : "#8fbb49";
+  }
+  for (let y = Y; y < Y + 256; y += 4)
+    for (let x = X; x < X + 256; x += 4) {
+      c.fillStyle = ground(x, y);
+      c.fillRect(x, y, 4, 4);
+    }
+  for (let i = 0; i < 1250; i++) {
+    const x = X + r() * 256,
+      y = Y + r() * 256,
+      kind = ground(x, y);
+    if (y > river(x)) {
+      if (i % 9 === 0) ellipse(c, x, y, 3 + r() * 16, 1, "#bcffde40");
+      continue;
+    }
+    if (kind === "#efbd77" || kind === "#dbac62") {
+      ellipse(
+        c,
+        x,
+        y,
+        1 + r() * 7,
+        r() * 2,
+        r() < 0.5 ? "#ffdb9859" : "#ba76341c",
+      );
+      continue;
+    }
+    ellipse(
+      c,
+      x,
+      y,
+      2 + r() * 7,
+      r() * 3,
+      r() < 0.5 ? "#e7ea5729" : "#42702d25",
+    );
+    if (i % 5 === 0) {
+      for (let j = -1; j <= 1; j++)
+        stroke(
+          c,
+          x,
+          y,
+          x + j * 3,
+          y - r() * 6 - 2,
+          j === -1 ? "#d6e55b" : "#609b37",
+          1.7,
+        );
+      if (i % 85 === 0) {
+        ellipse(c, x, y - 4, 3, 2, i % 2 ? "#fff3bc" : "#f99750");
+        ellipse(c, x, y - 5, 1, 1, "#ffbd35");
+      }
+    }
+  }
+  for (let yy = Math.floor(Y / 24) * 24; yy < Y + 256; yy += 24)
+    for (let xx = X; xx < X + 256; xx += 32) {
+      const x = xx + 15,
+        y = yy + 12;
+      if (
+        y > 807 ||
+        (Math.abs(y - 440) > 31 &&
+          Math.abs(x - 1112) > 31 &&
+          !(y < 440 && Math.abs(x - 490) < 21))
+      )
+        continue;
+      box(c, xx, yy, 31, 23, 5, "#8e7258");
+      box(
+        c,
+        xx,
+        yy,
+        30,
+        20,
+        5,
+        ["#c6b18a", "#e7cfa2", "#beaf94", "#e5bd86"][Math.floor(r() * 4)],
+      );
+      stroke(c, xx + 5, yy + 3, xx + 24, yy + 3, "#fff4cb80", 2);
+    }
+  return c.canvas;
+}
+const chunks = new Map(),
+  assets = new Map();
+function asset(name) {
+  if (!assets.has(name)) {
+    const img = new Image();
+    img.src = "/" + name + ".webp";
+    assets.set(name, img);
+  }
+  return assets.get(name);
+}
+export function groundLayer(c, left, top, right, bottom, t, water) {
+  const used = new Set();
+  // Reject projected chunks outside the viewport before generating soil and grass.
+  const view = c.getTransform(),
+    marginX = 256 * Math.abs(view.a),
+    marginY = 256 * Math.abs(view.b);
+
+  for (let x = Math.floor(left / 256) * 256; x < right; x += 256)
+    for (let y = Math.floor(top / 256) * 256; y < bottom; y += 256) {
+      const u = view.a * (x + 128) + view.c * (y + 128) + view.e;
+      const v = view.b * (x + 128) + view.d * (y + 128) + view.f;
+      if (
+        u < -marginX ||
+        v < -marginY ||
+        u > c.canvas.width + marginX ||
+        v > c.canvas.height + marginY
+      )
+        continue;
+      const i = x + 100000 * y;
+      used.add(i);
+      if (!chunks.has(i)) chunks.set(i, terrain(x / 256, y / 256));
+      c.drawImage(chunks.get(i), x, y, 256.5, 256.5);
+    }
+  for (const i of chunks.keys()) if (!used.has(i)) chunks.delete(i);
+  if (bottom < 790) return;
+  if (water)
+    for (let i = 0; i < 110; i++) {
+      const x = (i * 193) % 1536;
+      ellipse(
+        c,
+        x + 7 * Math.sin(t / 720 + i),
+        river(x) + 25 + ((i * 61) % 114),
+        8 + 7 * Math.sin(t / 510 + i),
+        1.2,
+        "#c9ffe5a3",
+      );
+    }
+  for (let i = 0; i < 67; i++) {
+    const x = (i * 137) % 1536;
+    if (x > 972 && x < 1350) continue;
+    const y = river(x) + 23 + ((i * 57) % 75);
+    ellipse(c, x, y, 10, 5, "#2c7557");
+    ellipse(c, x, y - 2, 9, 4, "#86bf47");
+    if (i % 4 === 0)
+      for (let j = -1; j <= 1; j++)
+        ellipse(c, x + j * 3, y - 7, 2.5, 5, "#ffd3dc", j * 0.55);
+  }
+  for (let j = 0; j < 11; j++) {
+    box(c, 1058, 813 + j * 13, 124, 15, 3, "#714124");
+    box(c, 1058, 813 + j * 13, 124, 12, 3, j % 2 ? "#ba7842" : "#d99451");
+    stroke(c, 1067, 816 + j * 13, 1175, 816 + j * 13, "#f6bc71", 2);
+  }
+  for (const x of [1063, 1176])
+    for (const y of [828, 900, 948]) {
+      box(c, x - 6, y - 20, 13, 22, 2, "#744122");
+      ellipse(c, x, y - 20, 7, 4, "#f1b55e");
+    }
+  const boat = asset("boat");
+  if (boat.naturalWidth) {
+    c.save();
+    c.translate(1290, 956);
+    upright(c);
+    c.drawImage(
+      boat,
+      -100,
+      -88 + (water ? Math.sin(t / 750) * 3 : 0),
+      200,
+      100,
+    );
+    c.restore();
+  }
+}
+export function drawProp(c, o, t) {
+  const { id, x, y, w, h } = o;
+  if (id === "fence") {
+    for (const j of [-28, -14]) {
+      box(c, x - 23, y + j, 46, 8, 2, "#844323");
+      box(c, x - 23, y + j, 46, 5, 2, "#ecb568");
+    }
+    box(c, x - 22, y - 39, 10, 41, 2, "#814525");
+    box(c, x - 21, y - 39, 7, 37, 2, "#daa253");
+    box(c, x - 21, y - 40, 8, 4, 2, "#ffe199");
+    return;
+  }
+  const img = asset(id);
+  if (!img.naturalWidth) return;
+  ellipse(c, x + 7, y - 5, w * 0.44, h * 0.087, "#43370748");
+  c.save();
+  c.translate(x, y);
+  if (id === "palm" || id === "mango")
+    c.transform(1, 0, 0.012 * Math.sin(t / 850 + x), 1, 0, 0);
+  c.drawImage(img, -w / 2, -h, w, h);
+  c.restore();
+}
+const soil = [],
+  plants = [];
+function patch(stage) {
+  const c = surface(172, 136),
+    r = rng(963);
+  box(c, 2, 4, 168, 132, 16, "#71431e");
+  box(c, 2, 1, 168, 128, 16, "#d39b4f");
+  box(
+    c,
+    7,
+    6,
+    158,
+    117,
+    12,
+    stage === 3 ? "#528982" : stage ? "#874522" : "#ad6f38",
+  );
+  for (let j = 0; j < 4; j++) {
+    const y = 19 + j * 27;
+    if (stage !== 3) {
+      box(c, 11, y - 6, 150, 21, 9, stage ? "#683519" : "#925226");
+      box(c, 12, y - 7, 149, 15, 7, stage ? "#af6332" : "#c58546");
+      box(c, 15, y - 6, 142, 4, 2, stage ? "#d58e46" : "#e7a764");
+    }
+    for (let k = 0; k < 120; k++)
+      ellipse(
+        c,
+        14 + r() * 143,
+        y + r() * 22 - 6,
+        r() * (stage === 3 ? 11 : 4) + 0.5,
+        r() * 2,
+        r() < 0.5 ? "#3a180f2f" : "#ffef9d40",
+      );
+    if (stage === 2)
+      for (let k = 0; k < 7; k++) {
+        const x = 21 + k * 21;
+        ellipse(c, x, y + 5, 6, 3, "#784022");
+        ellipse(c, x, y + 3, 3, 1.7, "#ffe795", -0.6);
+        ellipse(c, x + 4, y + 4, 3, 1.5, "#ffc35b", 0.35);
+      }
+  }
+  for (let i = 0; i < 125; i++) {
+    const x = r() * 168,
+      y = r() * 126;
+    if (x < 10 || x > 160 || y < 6 || y > 120)
+      ellipse(c, x, y, 3, 2, "#9b632d");
+  }
+  return c.canvas;
+}
+function tuft(level) {
+  const c = surface(96, 144);
+  c.scale(2, 2);
+  c.translate(24, 66);
+  const f = level / 24,
+    h = 9 + f * 40,
+    r = rng(122);
+  const color =
+    f < 0.55
+      ? ["#235b27", "#4c9625", "#84c72b", "#c4e73d"]
+      : f < 0.8
+        ? ["#3e7122", "#77a71f", "#a4c129", "#dae037"]
+        : ["#7f6719", "#b89919", "#e1bb2b", "#ffe462"];
+  for (let i = 0; i < 17; i++) {
+    const side = i % 2 ? -1 : 1,
+      dx = side * (2 + r() * 17) * (0.45 + f * 0.55),
+      dy = h * (0.4 + r() * 0.67);
+    c.fillStyle = color[(i + Math.floor(i / 4)) % 4];
+    c.beginPath();
+    c.moveTo(-2, 0);
+    c.quadraticCurveTo(dx * 0.25, -dy, dx, -dy * 0.69);
+    c.quadraticCurveTo(dx * 0.35, -dy * 0.75, 2, 0);
+    c.fill();
+  }
+  if (f > 0.52)
+    for (let i = -1; i <= 1; i++) {
+      const x = i * 7 + 1,
+        y = -h - 4 + r() * 7;
+      stroke(c, 0, 0, x, y, color[3], 1.5);
+      for (let k = 0; k < 9; k++) {
+        const px = x + (i < 0 ? -1 : 1) * k * 1.12,
+          py = y - 2 + k * k * 0.15 + (k % 2) * 2.4;
+        ellipse(c, px, py, 1.7, 2.8, "#865313", -0.5);
+        ellipse(
+          c,
+          px - 0.3,
+          py - 0.7,
+          1.45,
+          2.5,
+          f < 0.78 ? "#dfe64d" : k % 2 ? "#ffd13c" : "#fff18b",
+          -0.5,
+        );
+      }
+    }
+  return c.canvas;
+}
+export function drawBed(c, index, cell, clock, t, selected, fx) {
+  const [x, y] = beds[index],
+    f = growth(cell, clock),
+    age = fx && fx.index === index ? (t - fx.at) / 1000 : 99;
+  const cutting = age < 1 && fx.action === "harvest";
+  const stage = cutting ? 3 : cell.stage,
+    crop = cutting ? fx.crop : cell.crop;
+  c.save();
+  c.translate(x, y);
+  if (selected) {
+    box(c, -90, -73, 180, 144, 19, "#fff29c");
+  }
+  const soilType = stage === 3 && crop && crop !== "paddy" ? 1 : stage;
+  c.drawImage((soil[soilType] ??= patch(soilType)), -86, -68);
+  if (stage === 3) {
+    const level = cutting ? 24 : Math.floor(f * 24),
+      img = (plants[level] ??= tuft(level));
+    for (let j = 0; j < 4; j++)
+      for (let k = 0; k < 7; k++) {
+        const a = k * 21 - 64 + (j % 2) * 3,
+          b = j * 26 - 34;
+        if (cutting && k < age * 8) continue;
+        ellipse(c, a, b, 10, 3, "#233f286e");
+        c.save();
+        c.translate(a, b);
+        upright(c);
+        c.transform(1, 0, 0.11 * Math.sin(t / 430 + j + k * 0.75), 1, 0, 0);
+        if (crop && crop !== "paddy") {
+          const plant = asset(crop);
+          if (k % 2 === 0 && j % 2 === 1 && plant.naturalWidth) {
+            const h = 12 + (cutting ? 1 : f) * 57;
+            c.drawImage(plant, -h * 0.39, -h, h * 0.78, h);
+          }
+        } else c.drawImage(img, -24, -66, 48, 72);
+        c.restore();
+      }
+    box(c, -54, 50, 108, 7, 3, "#4c321a");
+    box(
+      c,
+      -53,
+      51,
+      106 * (cutting ? 0 : f),
+      5,
+      2,
+      f === 1 ? "#ffe15b" : "#b1ed5e",
+    );
+  }
+  if (age < 1)
+    for (let i = 0; i < 35; i++) {
+      const u = (age + i * 0.071) % 1;
+      const rain = fx.action === "water";
+      ellipse(
+        c,
+        ((i * 47) % 147) - 73,
+        ((i * 21) % 98) - 44 - (rain ? (1 - u) * 55 : Math.sin(u * 3.14) * 34),
+        2,
+        4,
+        rain
+          ? "#b6f6ff"
+          : cutting
+            ? "#fff28e"
+            : fx.action === "hoe"
+              ? "#763814"
+              : "#ffda76",
+        u * 3,
+      );
+    }
+  c.save();
+  upright(c);
+  const ready = f === 1;
+  box(
+    c,
+    -12,
+    -60,
+    25,
+    23,
+    4,
+    ready ? "#ad3824" : selected ? "#fff0aa" : "#4a2b27",
+  );
+  c.fillStyle = selected && !ready ? "#582c1b" : "#fff5cf";
+  c.font = "bold 16px sans-serif";
+  c.textAlign = "center";
+  c.fillText(index + 1, 0, -43);
+  if (ready) {
+    const h = -72 + Math.sin(t / 350) * 3;
+    box(c, -32, h - 17, 64, 23, 5, "#96361d");
+    c.fillStyle = "#ffef93";
+    c.fillText("Thu", 0, h);
+  }
+  c.restore();
+  c.restore();
+}
+export function project(x, y) {
+  return [(x - y) * 0.86, (x + y) * 0.5];
+}
+export function unproject(a, b) {
+  return [b + a / 1.72, b - a / 1.72];
+}
+function upright(c) {
+  c.transform(1 / 1.72, -1 / 1.72, 1, 1, 0, 0);
+}
+for (let j = 0; j < 16; j++) {
+  prop("mango", j * 110, -8, 175, 154, 0, 0);
+  prop("palm", -27, j * 107, 159, 205, 0, 0);
+  prop("mango", 1570, j * 103, 167, 149, 0, 0);
+}
+export const pens = [
+  [80, 572, 328, 755],
+  [1200, 562, 1460, 754],
+];
+export function rails(c, front) {
+  for (const [a, b, x, y] of pens) {
+    const ox = front ? x : a,
+      oy = front ? y : b;
+    for (let i = 0; i <= 5; i++) {
+      const px = a + ((x - a) * i) / 5,
+        py = b + ((y - b) * i) / 5;
+      for (const z of [9, 21]) {
+        for (const [u, v, U, V] of [
+          [a, oy, x, oy],
+          [ox, b, ox, y],
+        ]) {
+          if (i) continue;
+          stroke(c, u - z, v - z, U - z, V - z, "#6e3d21", 8);
+          stroke(c, u - z - 1, v - z - 1, U - z - 1, V - z - 1, "#e6ad65", 5);
+        }
+      }
+      for (const [u, v] of [
+        [px, oy],
+        [ox, py],
+      ]) {
+        stroke(c, u, v, u - 30, v - 30, "#6a3920", 10);
+        stroke(c, u - 1, v - 1, u - 30, v - 30, "#bf7f42", 7);
+        ellipse(c, u - 30, v - 30, 5, 5, "#ffda8b");
+      }
+    }
+  }
+}
+export function herd(c, t, detail) {
+  rails(c, false);
+  for (let i = 0; i < 10; i++) {
+    const pig = i < 4,
+      hen = i >= 7;
+    const x =
+      (pig ? 130 : 1250) + (i % 3) * 55 + Math.sin(t / 1600 + i * 8) * 20;
+    const y = 610 + (i % 2) * 80 + Math.cos(t / 1800 + i * 7) * 21;
+    const img = asset(pig ? "pig" : hen ? "hen" : "cow");
+    if (!img.naturalWidth) continue;
+    c.save();
+    c.translate(x, y);
+    upright(c);
+    const w = pig ? 65 : hen ? 34 : 82;
+    ellipse(c, 0, -3, w * 0.46, w * 0.13, "#47301155");
+    c.scale(Math.cos(t / 1600 + i * 8) > 0 ? -1 : 1, 1);
+    c.rotate(detail ? Math.sin(t / 160 + i) * 0.04 : 0);
+    c.drawImage(
+      img,
+      -w / 2,
+      -w * 0.85 + (detail ? Math.sin(t / 123 + i) * 1.7 : 0),
+      w,
+      w * 0.85,
+    );
+    c.restore();
+  }
+  const trough = asset("trough");
+  if (trough.naturalWidth)
+    for (const a of [275, 1414]) {
+      c.save();
+      c.translate(a, 700);
+      upright(c);
+      c.drawImage(trough, -34, -42, 63, 48);
+      c.restore();
+    }
+  rails(c, true);
+}
+// Clip the motion to the same short interval as the matching soil effect.
+export function drawTool(c, fx, t, x, y) {
+  if (!fx || t - fx.at > 900) return;
+  const [a, b] = project(...beds[fx.index]);
+  if (Math.hypot(x - a, y - b) > 135) return;
+  const f = (t - fx.at) / 900;
+  const angle = Math.sin(f * Math.PI * 3);
+  c.save();
+  const side = a > x ? 1 : -1;
+  c.translate(x + 13 * side, y - 25);
+  c.scale(-side, 1);
+  c.lineJoin = "round";
+  c.lineCap = "round";
+  if (fx.action === "hoe") {
+    c.rotate(0.75 * angle - 0.35);
+    stroke(c, 5, 0, -42, 8, "#703617", 7);
+    stroke(c, 5, -1, -42, 7, "#e4a153", 4);
+    box(c, -48, 4, 14, 21, 3, "#3d4249");
+    box(c, -46, 5, 10, 17, 2, "#b7c6ce");
+  } else if (fx.action === "water") {
+    c.rotate(-0.45 + 0.1 * angle);
+    stroke(c, -13, 2, -41, -11, "#1f5267", 9);
+    stroke(c, -13, 1, -41, -12, "#9ed7e0", 5);
+    box(c, -47, -19, 8, 15, 2, "#215465");
+    box(c, -27, -10, 27, 23, 4, "#245664");
+    box(c, -25, -9, 22, 18, 3, "#55b5cc");
+    stroke(c, -22, -3, -7, -3, "#caeef8", 3);
+  } else if (fx.action === "harvest") {
+    c.rotate(angle * 0.95);
+    stroke(c, 0, 0, -18, 10, "#723915", 7);
+    c.beginPath();
+    c.moveTo(-19, 9);
+    c.quadraticCurveTo(-57, 4, -32, -24);
+    c.quadraticCurveTo(-41, 0, -16, 1);
+    c.closePath();
+    c.fillStyle = "#e1eff4";
+    c.fill();
+    c.strokeStyle = "#394253";
+    c.lineWidth = 2;
+    c.stroke();
+  } else {
+    ellipse(c, -10, 1, 12, 14, "#884923");
+    ellipse(c, -10, -5, 11, 6, "#ffdb76");
+  }
+  c.restore();
+}

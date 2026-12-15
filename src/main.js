@@ -1,3 +1,4 @@
+import { plots, tasks, priority, status, crops } from "../shared/rice";
 import "./style.css";
 import { illustrate } from "./themes";
 import {
@@ -109,6 +110,10 @@ const dialog = $("dialog"),
     rice: "Gạo (kg)",
     paddy: "Lúa (kg)",
     fish: "Cá",
+    corn: "Bắp (kg)",
+    tomato: "Cà chua (kg)",
+    milk: "Sữa (lít)",
+    eggs: "Trứng (quả)",
   };
 const game = scene({ go, getPlayer: () => p, refresh, now });
 function toast(s) {
@@ -129,20 +134,51 @@ function goal() {
     return p.mill || p.money >= 165000
       ? ["home", p.mill ? "Xay lúa thành gạo" : "Mở xưởng tại nhà"]
       : ["market", "Mang lúa đến chợ"];
+  if (p.items.milk || p.items.eggs || p.items.tomato)
+    return ["market", "Mang nông sản đến chợ"];
   if (p.items.fish) return ["market", "Mang cá đến chợ"];
-  if (p.plot === 1 && !p.items.seed)
-    return p.money >= 9000
-      ? ["market", "Mua giống ở chợ"]
-      : ["dock", "Nhận việc giao hàng"];
+  const cell = plots(p)[priority(p, now())];
+  if (cell.stage === 3 && cell.ready <= now())
+    return ["field", "Thu hoạch nông sản"];
+  if (p.fed && p.fed <= now()) return ["pen", "Lấy sữa và trứng"];
+  if (p.items.corn >= 2 && !p.fed) return ["pen", "Cho vật nuôi ăn"];
   return [
     "field",
     [
-      "Cuốc đất ở ruộng lúa",
-      "Gieo hạt giống",
+      "Cuốc đất ở ruộng",
+      "Chọn giống để gieo",
       "Tưới ruộng",
-      "Canh ngày thu hoạch",
-    ][p.plot],
+      "Chăm ô khác khi chờ",
+    ][cell.stage],
   ];
+}
+function updateFarm() {
+  const el = $("#farmInfo"),
+    i = game.cell(),
+    use = $("#use");
+  el.hidden = !p || game.near() !== "field" || i < 0;
+  if (el.hidden) return;
+  const cell = plots(p)[i],
+    waiting = cell.stage === 3 && now() < cell.ready;
+  const label = [
+    "Cuốc đất",
+    "Gieo hạt",
+    "Tưới nước",
+    waiting ? "Đang lớn" : "Thu hoạch",
+  ][cell.stage];
+  el.textContent =
+    "Ô " +
+    (i + 1) +
+    " · " +
+    status(cell, now()) +
+    "  /  " +
+    Math.min(100, p.energy + Math.floor((now() - p.rest) / 5000)) +
+    " TL";
+  if (use.dataset.task !== label) {
+    use.dataset.task = label;
+    use.innerHTML =
+      icon(["Hammer", "Sprout", "CloudRain", "Wheat"][cell.stage]) + label;
+  }
 }
 function refresh(near = game.near()) {
   portrait(p?.coat || 0);
@@ -166,6 +202,8 @@ function refresh(near = game.near()) {
     " <kbd>" +
     (settings.use || "E").toUpperCase() +
     "</kbd>";
+  $("#use").dataset.task = "";
+  updateFarm();
 }
 async function call(action, extra = {}) {
   if (busy) return;
@@ -187,6 +225,8 @@ async function call(action, extra = {}) {
         retry = setTimeout(() => call("state"), 400);
       return;
     }
+    const previousCrop =
+      extra.cell != null && p ? plots(p)[extra.cell]?.crop : null;
     p = data.p;
     offers = data.offers || [];
     prices = data.prices;
@@ -194,7 +234,9 @@ async function call(action, extra = {}) {
     refresh();
     if (data.msg) {
       toast(data.msg);
-      game.work();
+      game.work(action, extra.cell, previousCrop);
+      if (tasks.includes(action) && dialog.open && screen === "field")
+        dialog.close();
     }
     if (["register", "login", "logout"].includes(action)) {
       dialog.close();
@@ -238,6 +280,7 @@ function timer(t, a, s) {
   );
 }
 function tick() {
+  updateFarm();
   const t = now(),
     m = Math.floor(t / 500) % 1440;
   $("#time").innerHTML =
@@ -256,6 +299,7 @@ function tick() {
     e.disabled = n > 0;
     e.textContent = e.dataset.label + (n > 0 ? " · " + n + " giây" : "");
   }
+  if (p && goal()[1] !== $("#quest span").lastChild.textContent) refresh();
   if (p && $("meter"))
     $("meter").value = Math.min(
       100,
@@ -279,6 +323,24 @@ function go(k, redraw = false) {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen?.();
     return;
+  }
+  if (k === "pig") {
+    toast("Chuồng heo · Đến chuồng trại phía chợ để chăm bò và gà");
+    return;
+  }
+  if (k === "field") {
+    const cell = game.cell();
+    if (cell < 0) {
+      game.visit("field");
+      return;
+    }
+    const state = plots(p)[cell];
+    if (state.stage !== 1) {
+      if (state.stage === 3 && state.ready > now())
+        toast(status(state, now()) + " · Chọn ô khác để trồng tiếp");
+      else call(tasks[state.stage], { cell });
+      return;
+    }
   }
   screen = k;
   let title = sites[k]?.[2] || tabs[k]?.[1],
@@ -316,19 +378,19 @@ function go(k, redraw = false) {
       break;
     case "map":
       html =
-        '<img alt="Làng An Bình" src="/village.webp">' +
+        "<p>Chọn nơi muốn đến để nhân vật tự tìm đường.</p>" +
         Object.keys(sites).map(visit).join("");
       break;
     case "guide":
       html =
         "<p>Chọn nhãn địa điểm để đi đến đó. Dùng cần ảo hoặc WASD và phím mũi tên để đi bộ. Chụm hai ngón hoặc lăn chuột để thu phóng.</p>" +
         btn(goal()[0], goal()[1], "Navigation", "visit") +
-        "<p>Cuốc đất, gieo rồi tưới. Trong lúc đợi lúa chín, hãy đến bến đò nhận hàng và giao cho chợ. Bán lúa để dành 165.000 Xu mở xưởng tại nhà.</p><p>Giá lúa và gạo giảm khi nhiều người bán. Bạn có thể giữ hàng hoặc ký gửi cho người chơi khác.</p>";
+        "<p>Chạm một trong sáu ô đất để tới gần. Chạm lại hoặc nhấn nút tương tác để cuốc, gieo, tưới và thu hoạch. Dùng 2 kg bắp cho đàn vật nuôi ăn để thu sữa và trứng. Trong lúc đợi lúa chín, hãy đến bến đò nhận hàng và giao cho chợ. Bán lúa để dành 165.000 Xu mở xưởng tại nhà.</p><p>Giá lúa và gạo giảm khi nhiều người bán. Bạn có thể giữ hàng hoặc ký gửi cho người chơi khác.</p>";
       break;
     case "bag":
       html =
         Object.entries(labels)
-          .map(([k, l]) => row(l, p.items[k]))
+          .map(([k, l]) => row(l, p.items[k] || 0))
           .join("") +
         row("Dụng cụ", "Cuốc, bình tưới, lưới") +
         visit("market");
@@ -361,16 +423,25 @@ function go(k, redraw = false) {
                   : "")));
       break;
     case "field":
+      title = "Chọn giống · Ô " + (game.cell() + 1);
       html =
-        row("Giống lúa", p.items.seed) +
-        row("Số vụ đã gặt", p.harvests) +
-        [
-          act("hoe", "Cuốc đất", "Hammer"),
-          p.items.seed ? act("sow", "Gieo hạt", "Sprout") : visit("market"),
-          act("water", "Tưới nước", "CloudRain"),
-          timer(p.ready, "harvest", "Gặt lúa"),
-        ][p.plot] +
-        (p.plot === 3 ? visit("dock") : "");
+        row("Túi giống lúa", p.items.seed) +
+        row("Ví Xu", money(p.money)) +
+        (p.items.seed
+          ? act("sow:paddy", "Lúa · 1 túi · 45 giây", "Wheat")
+          : visit("market")) +
+        act("sow:corn", "Bắp · 7.000 Xu · 35 giây", "Sprout") +
+        act("sow:tomato", "Cà chua · 11.000 Xu · 55 giây", "Sprout");
+      break;
+    case "pen":
+      html =
+        row("Bắp trong kho", (p.items.corn || 0) + " kg") +
+        "<p>Dùng 2 kg bắp cho đàn vật nuôi ăn. Sau 60 giây, thu 2 lít sữa bò và 4 quả trứng gà.</p>" +
+        (p.fed
+          ? timer(p.fed, "gather", "Thu sữa và trứng")
+          : p.items.corn >= 2
+            ? act("feed", "Cho ăn · 2 kg bắp")
+            : visit("field"));
       break;
     case "dock":
       html = p.shift
@@ -386,7 +457,7 @@ function go(k, redraw = false) {
           ? timer(p.shift.end, "deliver", "Giao kiện hàng")
           : "") +
         act("seed", "Mua túi giống · 9.000 Xu", "Sprout") +
-        ["paddy", "rice", "fish"]
+        ["paddy", "rice", "fish", "corn", "tomato", "milk", "eggs"]
           .map(
             (k) =>
               row(labels[k], money(prices[k])) +
@@ -534,11 +605,13 @@ document.onclick = (e) => {
     const [action, value] = a.split(":");
     call(
       action,
-      action === "sell"
-        ? { item: value }
-        : action === "list"
-          ? { price: Number($("#price").value) }
-          : { id: value },
+      action === "sow"
+        ? { crop: value, cell: game.cell() }
+        : action === "sell"
+          ? { item: value }
+          : action === "list"
+            ? { price: Number($("#price").value) }
+            : { id: value },
     );
   }
 };

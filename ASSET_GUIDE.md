@@ -1,5 +1,5 @@
-# Hình ảnh
+# Đồ họa nông trại
 
-Làng miền Tây được tạo bằng công cụ tạo ảnh cho dự án. Bản nền 1536 × 1024 được mã hóa thành 16 ô WebP 384 × 256, chỉ số từ trái sang phải, trên xuống dưới. village.webp là ảnh nhỏ cho bản đồ. Khi đổi nền, kiểm tra lại tọa độ sites, vùng đi được và đường tự đi. Không đặt nút hoặc chữ vào ảnh nền.
+Bản đồ không dùng ảnh nền phẳng. src/farm.js dựng địa hình từng ô 256 × 256, đường đá, bờ sông, cầu tàu, hàng rào, đất, luống lúa và công cụ. Hình chiếu của (x,y) là (0,86 × (x − y), 0,5 × (x + y)). Điểm neo của vật thể ở chân. Cập nhật cả vật cản và kiểm thử đường đi khi dời công trình.
 
-Nhân vật vẽ theo lớp bằng Canvas, lưu atlas 4 màu áo, mỗi hàng 10 khung. Điểm neo ở chân. Biểu tượng HUD từ Lucide theo giấy phép của gói. Chưa có âm thanh thu sẵn.
+Ảnh rời trong public/ được tạo riêng cho dự án bằng công cụ tạo ảnh, đóng gói WebP có kênh trong suốt. Nhà, quầy chợ, xưởng, dừa, xoài và ghe nằm ở bộ thứ nhất. Bò, heo, gà, bắp, cà chua và máng ăn thuộc bộ thứ hai. Lúa vẽ bằng Canvas gồm lá, bông và hạt, bộ nhớ đệm tối đa 25 cấp sinh trưởng. Nhân vật có 4 màu áo và 10 khung mỗi hàng. Biểu tượng HUD gồm nét vẽ riêng và Lucide. Chữ Be Vietnam Pro qua Fontsource.
