@@ -1,6 +1,7 @@
 import { centerOf } from "../shared/land";
 import {
   drawTool,
+  asset,
   sites,
   props,
   allowed,
@@ -28,6 +29,7 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
     [cx, cy] = project(x, y),
     selected = -1,
     fx,
+    loot,
     z = 1,
     zoom = 1,
     scale = 1,
@@ -378,6 +380,22 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
           continue;
         sprites.push([a, b, 0, 0, 0, 0, o]);
       }
+      for (let i = 0; i < 4; i++) {
+        const [a, b] = project(
+          754 + Math.sin(t / 2800 + i * 0.51) * 84,
+          515 + Math.sin(t / 930 + i) * 7 + i * 7,
+        );
+        const size = i ? 23 : 37;
+        sprites.push([
+          a,
+          b,
+          0,
+          0,
+          0,
+          0,
+          { id: "duck", n: i, w: size, h: size },
+        ]);
+      }
       for (let n = 0; n < (settings.npc ?? q + 1); n++) {
         const [a, b] = project(
           765 + Math.sin(t / 6300 + n * 11) * 402,
@@ -430,13 +448,29 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
       }
       c.save();
       c.translate(a, b);
-      c.scale(size * d, size);
+      const body = size === 1 ? 1.21 : size;
+      c.scale(body * d, body);
       if (settings.shadow ?? q > 0) {
         c.fillStyle = "#41280750";
         c.beginPath();
         c.ellipse(0, 0, 25, 7, 0, 0, 7);
         c.fill();
       }
+      const loaded =
+        size === 1 &&
+        p &&
+        (p.items.paddy ||
+          p.items.corn ||
+          p.items.tomato ||
+          p.items.mango ||
+          p.items.coconut);
+      const basket = loaded && asset("basket");
+      const carry = () => {
+        if (!basket?.naturalWidth) return;
+        const bounce = f ? Math.sin(t / 105) * 2 : Math.sin(t / 550);
+        c.drawImage(basket, back ? -27 : -42, -57 + bounce, 34, 34);
+      };
+      if (!back && f !== 9) carry();
       drawPerson(
         c,
         size === 1 ? p?.model || "f" : k % 2 ? "m" : "f",
@@ -444,7 +478,10 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
         f,
         size === 1 && back,
         t,
+        size === 1 ? (p?.charm ?? 1) : 0,
+        size === 1 ? fx : null,
       );
+      if (back && f !== 9) carry();
       c.restore();
     }
     c.fillStyle = "#fff4a5";
@@ -470,14 +507,69 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
       py,
       estate.active && fx ? centerOf(estate.bed(fx.index)) : null,
     );
-    const tip = py - 101 + Math.sin(t / 280) * 3;
+    c.beginPath();
+    const tip = py - 125 + Math.sin(t / 280) * 3;
     c.moveTo(px, tip);
     c.lineTo(px - 9, tip - 11);
     c.lineTo(px + 9, tip - 11);
     c.closePath();
     c.fill();
     c.stroke();
+    if (loot) {
+      const age = (t - loot.at) / 1650;
+      if (age >= 1) loot = null;
+      else {
+        c.save();
+        // Offset the yield from the central toast and from the animated tool.
+        const side = dir > 0 ? -1 : 1;
+        const extent = loot.gains.length * 41;
+        c.translate(px + side * (52 + extent), py - 10 - 38 * age);
+        c.globalAlpha = Math.min(1, age * 7, (1 - age) * 5);
+        c.font = "bold 19px 'Be Vietnam Pro', sans-serif";
+        c.textAlign = "left";
+        c.lineWidth = 2;
+        const stride = 82;
+        for (const [i, [key, n]] of loot.gains.entries()) {
+          const img = asset("goods/" + key);
+          const left = stride * (i - loot.gains.length / 2);
+          c.beginPath();
+          c.roundRect(left, -38, 78, 37, 13);
+          c.strokeStyle = "#7b4925";
+          c.fillStyle = "#fff2bf";
+          c.fill();
+          c.stroke();
+          if (img.naturalWidth) c.drawImage(img, left + 1, -36, 34, 34);
+          c.fillStyle = "#30511e";
+          c.fillText("+" + n, left + 35, -12, 40);
+        }
+        c.restore();
+      }
+    }
     if (settings.dust ?? q > 1) {
+      // Butterflies glide in small arcs among the flowers.
+      for (let i = 0; i < 7; i++) {
+        const a = t / 1400 + i * 2.3;
+        c.save();
+        c.translate(
+          left + (((i * 0.377) % 1) * w) / scale + Math.cos(a) * 43,
+          top + (((i + 0.5) / 7) * h) / scale + Math.sin(a * 1.3) * 24,
+        );
+        c.rotate(0.42 * Math.cos(a));
+        c.scale(0.18 + 0.82 * Math.abs(Math.sin(t / 92 + i)), 1);
+        for (const side of [-1, 1]) {
+          c.fillStyle = i % 2 ? "#fba62b" : "#fff6ab";
+          c.strokeStyle = "#8c542d";
+          c.lineWidth = 1;
+          c.beginPath();
+          c.ellipse(side * 3, -2, 3.3, 5, side * 0.6, 0, 7);
+          c.fill();
+          c.stroke();
+          c.beginPath();
+          c.ellipse(side * 2, 1, 2.5, 2.8, 0, 0, 7);
+          c.fill();
+        }
+        c.restore();
+      }
       c.fillStyle = "#fff7b099";
       for (let i = 0; i < 60; i++)
         c.fillRect(
@@ -543,6 +635,7 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
       y = b;
       [cx, cy] = project(x, y);
       fx = null;
+      loot = null;
       near = "";
       selected = -1;
       z = zoom = 1;
@@ -555,8 +648,9 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
     near: () => near,
     cell: () => selected,
     choose,
-    work: (action, index, crop) => {
+    work: (action, index, crop, gains) => {
       const at = performance.now();
+      if (gains.length) loot = { at, gains };
       if (index == null || !estate.active) return;
       const [a, b] = project(...centerOf(estate.bed(index)));
       const [u, v] = project(x, y);

@@ -26,3 +26,9 @@ Kiểm thử trên Chromium ở 844 × 390, chạm ô 2, cuốc đất, gieo, t�
 ![Ba luống sau khi di chuyển và tải lại](docs/estate/fields.jpg)
 
 Chưa mô phỏng sức khỏe và sinh sản của từng con. Đất riêng chưa mở cho người khác ghé thăm. Cần tiếp tục kiểm thử tải, cân bằng, thiết bị thật, quản lý từng con vật, phương tiện, doanh nghiệp và đồng bộ trực tiếp.
+
+## Chợ quê và nhân vật
+
+Đã thêm chân dung, phụ kiện, xem trước trang phục, cảnh chợ, hiệu ứng thu hoạch và hai luống tặng riêng cho tài khoản mới. shared/trade.js chứa danh mục và quy tắc phân bổ vốn. server/trade.js tính báo giá, hạn mức từng phiên và ghi nhận giao dịch. src/trade.js hiển thị giá, so sánh ba thương lái, canh một mặt hàng và xác nhận bán. Giao dịch ký gửi giữa người chơi vẫn tách riêng.
+
+Đã thử trên Chromium cục bộ bằng chuột và cảm ứng mô phỏng. Thu 5 kg bắp, mang 4 kg ra chợ, xác nhận, tải lại rồi kiểm tra ví, 1 kg còn trong kho, hạn mức và trang phục. Bộ kiểm thử máy chủ bao gồm giao dịch lỗ, thay đổi giá, hết hạn mức, hoàn ký gửi và chuyển tiếp hàng tồn cũ. Cần theo dõi cân bằng thu nhập khi có nhiều người chơi và thử trên thiết bị thật.

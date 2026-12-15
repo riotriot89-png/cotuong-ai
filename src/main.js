@@ -1,3 +1,6 @@
+import { items as produce } from "../shared/trade";
+import { previewOutfit } from "./characters";
+import { trading, itemImage } from "./trade";
 import { createEstate } from "./estate";
 import { plots, tasks, priority, status, crops } from "../shared/rice";
 import "./style.css";
@@ -29,6 +32,7 @@ import {
   Navigation,
 } from "lucide";
 import { scene, sites, portrait, settings, save } from "./world";
+import "./trade.css";
 const icons = {
   Wheat,
   House,
@@ -120,6 +124,7 @@ const dialog = $("dialog"),
     milk: "Sữa (lít)",
     eggs: "Trứng (quả)",
   };
+const trade = trading({ send: call, go, now, toast });
 const estate = createEstate({ player: () => p, now, go, send: call, toast });
 const game = scene({ estate, go, getPlayer: () => p, refresh, now });
 function toast(s) {
@@ -130,6 +135,8 @@ function toast(s) {
 }
 function goal() {
   if (!p) return ["account", "Bắt đầu lập nghiệp"];
+  if (plots(p).some((c) => c.stage === 3 && c.ready <= now()))
+    return ["field", "Thu hoạch nông sản"];
   if (p.shift)
     return p.shift.type === "fish"
       ? ["fishing", "Kéo lưới ở nông trại"]
@@ -150,10 +157,11 @@ function goal() {
     return ["market", "Mang nông sản đến chợ"];
   if (p.items.fish) return ["market", "Mang cá đến chợ"];
   const cell = plots(p)[priority(p, now())];
-  if (cell.stage === 3 && cell.ready <= now())
-    return ["field", "Thu hoạch nông sản"];
+
   if (p.fed && p.fed <= now()) return ["pen", "Lấy sữa và trứng"];
   if (p.items.corn >= 2 && !p.fed) return ["pen", "Cho vật nuôi ăn"];
+  if (p.items.corn || p.items.compost || p.items.paddy)
+    return ["market", "Hỏi giá thương lái"];
   return [
     "field",
     [
@@ -248,19 +256,39 @@ async function call(action, extra = {}) {
       return;
     }
     const previousCrop =
-      extra.cell != null && p ? plots(p)[extra.cell]?.crop : null;
+      extra.cell != null && p ? (plots(p)[extra.cell]?.crop ?? "paddy") : null;
+    const gains = [];
+    if (
+      p &&
+      data.p &&
+      (action === "harvest" ||
+        action === "pickup" ||
+        action === "gather" ||
+        action === "collect" ||
+        action === "catch" ||
+        (action === "sweep" && extra.task === "harvest"))
+    ) {
+      for (const k of produce) {
+        const n = (data.p.items[k] || 0) - (p.items[k] || 0);
+        if (n > 0) gains.push([k, n]);
+      }
+    }
+    const oldVersion = p?.version;
     const entered = p?.id !== data.p?.id;
     p = data.p;
     offers = data.offers || [];
     prices = data.prices;
     offset = (data.t || Date.now()) - Date.now();
-    estate.sync(p, action);
+    if (action !== "state" || entered || !p || oldVersion !== p.version)
+      estate.sync(p, action);
+    trade.sync(p, data.market, prices);
+    if (!p && entered) dialog.close();
     if (p && entered && !returnTo) estate.switchMap(true);
     if (action === "expand" || action === "appearance") dialog.close();
     refresh();
     if (data.msg) {
       toast(data.msg);
-      game.work(action, extra.cell, previousCrop);
+      game.work(action, extra.cell, previousCrop, gains);
       if (tasks.includes(action) && dialog.open && screen === "field")
         dialog.close();
     }
@@ -306,6 +334,7 @@ function timer(t, a, s) {
   );
 }
 function tick() {
+  trade.tick();
   updateFarm();
   const t = now(),
     m = Math.floor(t / 500) % 1440;
@@ -336,7 +365,7 @@ const noticeXu =
   '<aside class="xu"><b>Trò chơi miễn phí, phi lợi nhuận</b>Xu chỉ dùng trong Cơ Nghiệp Việt Online. Không thể nạp, rút hay quy đổi Xu và vật phẩm thành tiền thật. Không mua bán bằng tiền thật giữa người chơi.</aside>';
 function wardrobe() {
   return (
-    '<div class="models">' +
+    '<div class="fitting"><canvas id="outfit" width="240" height="240" aria-label="Thử trang phục"></canvas><div><div class="models">' +
     ["f", "m"]
       .map(
         (m) =>
@@ -364,7 +393,20 @@ function wardrobe() {
           "</option>",
       )
       .join("") +
-    "</select></label>"
+    '</select></label><label>Phụ kiện<select name="charm">' +
+    ["Nón trơn", "Hoa nắng", "Nơ đỏ"]
+      .map(
+        (n, i) =>
+          '<option value="' +
+          i +
+          '" ' +
+          ((p?.charm ?? 1) === i ? "selected" : "") +
+          ">" +
+          n +
+          "</option>",
+      )
+      .join("") +
+    "</select></label></div></div>"
   );
 }
 function go(k, redraw = false) {
@@ -418,7 +460,7 @@ function go(k, redraw = false) {
           '-password" minlength="10" maxlength="100" placeholder="Mật khẩu từ 10 ký tự">' +
           (reg
             ? wardrobe() +
-              "<p>Khởi đầu với nhà, một thửa ruộng, cuốc, bình tưới, giống lúa và 35.000 Xu.</p>" +
+              "<p>Nhận 35.000 Xu và sáu luống đất. Thu bắp ở ô 2, hái cà chua ở ô 5 rồi ghé chợ hỏi giá.</p>" +
               noticeXu
             : "") +
           "<button>" +
@@ -468,14 +510,20 @@ function go(k, redraw = false) {
           "<p>Chọn nhãn địa điểm để đi đến đó. Dùng cần ảo hoặc WASD và phím mũi tên để đi bộ. Chụm hai ngón hoặc lăn chuột để thu phóng.</p>" +
           btn(goal()[0], goal()[1], "Navigation", "visit") +
           "<p>Trong nông trại, chọn Xây để đặt vật thể. Kéo bản đồ để tìm đất trống. Chạm công trình rồi chọn Dời, Xoay hoặc Cất. Chọn Làm ruộng để quét nhiều luống cùng lúc, sau đó nhấn Làm.</p>" +
-          "<p>Chạm một luống đất để tới gần. Chạm lại hoặc nhấn nút tương tác để cuốc, gieo, tưới và thu hoạch. Dùng 2 kg bắp cho đàn vật nuôi ăn để thu sữa và trứng. Trong lúc đợi lúa chín, hãy đến bến đò nhận hàng và giao cho chợ. Bán lúa để dành 165.000 Xu mở xưởng tại nhà.</p><p>Giá lúa và gạo giảm khi nhiều người bán. Bạn có thể giữ hàng hoặc ký gửi cho người chơi khác.</p>";
+          "<p>Chạm một luống đất để tới gần. Chạm lại hoặc nhấn nút tương tác để cuốc, gieo, tưới và thu hoạch. Dùng 2 kg bắp cho đàn vật nuôi ăn để thu sữa và trứng. Trong lúc đợi lúa chín, hãy đến bến đò nhận hàng và giao cho chợ. Bán lúa để dành 165.000 Xu mở xưởng tại nhà.</p><p>Mở bảng Giá chợ để xem giá của ba thương lái. Mỗi 90 giây chợ đổi giá và hạn mức. Nút Canh giá báo khi giá tốt nhất tăng trong lúc chơi. Chạm Ra chợ bán để gặp thương lái. Chọn người mua và số lượng, kiểm tra lãi lỗ rồi xác nhận. Giá lúa và gạo giảm khi nhiều người bán. Bạn có thể giữ hàng hoặc ký gửi cho người chơi khác.</p>";
         break;
       case "bag":
         html =
           Object.entries(labels)
-            .map(([k, l]) => row(l, p.items[k] || 0))
+            .map(([k, l]) =>
+              row(
+                '<span class="inventory">' + itemImage(k) + l + "</span>",
+                p.items[k] || 0,
+              ),
+            )
             .join("") +
           row("Dụng cụ", "Cuốc, bình tưới, lưới") +
+          btn("quotes", "So giá thương lái", "Coins") +
           visit("market");
         break;
       case "phone":
@@ -538,37 +586,21 @@ function go(k, redraw = false) {
           ? visit(p.shift.type === "fish" ? "fishing" : "market")
           : act("shift", "Nhận đơn giao hàng tới chợ · 12.500 Xu", "Anchor");
         break;
+      case "quotes":
+        title = "Bảng giá nông sản";
+        html = trade.board(true, redraw);
+        break;
       case "market":
+        title = "Chợ quê · Thương lái";
         html =
           (p.shift?.type === "shift"
             ? timer(p.shift.end, "deliver", "Giao kiện hàng")
             : "") +
-          act("seed", "Mua túi giống · 9.000 Xu", "Sprout") +
-          [
-            "paddy",
-            "rice",
-            "fish",
-            "corn",
-            "tomato",
-            "milk",
-            "eggs",
-            "mango",
-            "coconut",
-            "compost",
-          ]
-            .map(
-              (k) =>
-                row(labels[k], money(prices[k])) +
-                (p.items[k]
-                  ? act(
-                      "sell:" + k,
-                      "Bán hết · " + money(p.items[k] * prices[k]),
-                      "Coins",
-                    )
-                  : ""),
-            )
-            .join("") +
-          visit("exchange");
+          trade.board(false, redraw) +
+          '<div class="tradefoot">' +
+          act("seed", "Túi giống · 9.000 Xu", "Sprout") +
+          visit("exchange") +
+          "</div>";
         break;
       case "exchange":
         html =
@@ -679,10 +711,26 @@ function go(k, redraw = false) {
         return;
     }
   $("h2").textContent = title;
+  const previous = redraw &&
+    $(".goods") && [$(".goods").scrollLeft, $(".goods").scrollTop];
   $("section").innerHTML = html;
   tick();
   if (!dialog.open) dialog.showModal();
   if (!redraw) dialog.scrollTop = 0;
+  const goods = $(".goods");
+  if (goods) {
+    if (previous) goods.scrollTo(...previous);
+    else {
+      const active = goods.querySelector('[aria-pressed="true"]');
+      const top = active.offsetTop - goods.firstElementChild.offsetTop;
+      const left = active.offsetLeft - goods.firstElementChild.offsetLeft;
+      if (top + active.offsetHeight > goods.clientHeight)
+        goods.scrollTop = top - 60;
+      if (left + active.offsetWidth > goods.clientWidth)
+        goods.scrollLeft = left - 60;
+    }
+  }
+  if ($("#outfit")) previewOutfit();
 }
 function direct(k) {
   dialog.close();
@@ -699,6 +747,8 @@ document.onclick = (e) => {
   const el = e.target.closest("button");
   if (!el) return;
   const { go: k, visit: v, act: a } = el.dataset;
+  if (el.dataset.trade)
+    return !busy && trade.select(el.dataset.trade, el.dataset.key, screen);
   if (el.dataset.plan) {
     if (["village", "enter"].includes(el.dataset.plan)) dialog.close();
     estate.dispatch(el.dataset.plan);
@@ -719,11 +769,9 @@ document.onclick = (e) => {
         ? { id: Number(value) }
         : action === "sow"
           ? { crop: value, cell: game.cell() }
-          : action === "sell"
-            ? { item: value }
-            : action === "list"
-              ? { price: Number($("#price").value) }
-              : { id: value },
+          : action === "list"
+            ? { price: Number($("#price").value) }
+            : { id: value },
     );
   }
 };
@@ -731,6 +779,7 @@ document.onsubmit = (e) => {
   e.preventDefault();
   const b = Object.fromEntries(new FormData(e.target));
   b.coat = Number(b.coat);
+  if (b.charm !== undefined) b.charm = Number(b.charm);
   call(e.target.hasAttribute("data-look") ? "appearance" : screen, b);
 };
 document.onchange = (e) => {

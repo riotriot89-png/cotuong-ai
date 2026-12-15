@@ -1,6 +1,7 @@
+import { market } from "../server/trade.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { newWorld, player, act } from "../server/economy.js";
+import { newWorld, player, act, prices } from "../server/economy.js";
 const w = newWorld(),
   p = player("Lan", 0, 0),
   q = player("Linh", 1, 0);
@@ -60,7 +61,20 @@ test("Delivery, ownership, milling and staff costs", () => {
   assert.throws(() => run("collect", {}, q));
   run("collect", {}, q, 12500);
   assert.equal(q.items.rice, 4);
-  run("sell", { item: "rice" }, q);
+  assert.equal(q.basis.rice, 32000);
+  const { turn, quotes } = market(q, prices(w, t + 2000), t + 2000);
+  run(
+    "sell",
+    {
+      item: "rice",
+      turn,
+      unit: quotes.rice[0].unit,
+      buyer: 0,
+      quantity: 4,
+      acceptLoss: true,
+    },
+    q,
+  );
   assert.equal(q.items.rice, 0);
 });
 test("appearance persists independently of land and balance, with validation", () => {

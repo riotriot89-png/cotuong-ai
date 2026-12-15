@@ -1,3 +1,4 @@
+import { receive } from "./trade.js";
 import {
   catalog,
   initialLand,
@@ -78,7 +79,8 @@ export function manage(p, b, t, check, pay, work, need) {
       cell.stage === 3 && cell.ready > t && !cell.fertilized,
       "Mỗi vụ chỉ bón một lần khi cây đang lớn",
     );
-    need("compost", 1);
+    const cost = need("compost", 1);
+    cell.cost = cost == null || cell.cost == null ? null : cell.cost + cost;
     cell.fertilized = true;
     cell.ready = Math.max(t, cell.ready - 12000);
     return "Đã bón phân, rút ngắn 12 giây";
@@ -97,15 +99,16 @@ export function manage(p, b, t, check, pay, work, need) {
     check(!o.until, "Đã bắt đầu lượt này");
     if (feed) {
       check(p.items.corn >= feed, "Cần " + feed + " kg bắp");
-      need("corn", feed);
-    }
+      o.cost = need("corn", feed);
+    } else o.cost = 0;
     work(5);
     o.until = t + seconds * 1000;
     return feed ? "Đã cho ăn" : "Đã chăm cây";
   }
   check(action === "pickup" && o.until && t >= o.until, "Chưa đến lúc thu");
   const total = o.upgraded ? Math.ceil(n * 1.5) : n;
-  p.items[item] = (p.items[item] || 0) + total;
+  receive(p, item, total, o.cost);
+  delete o.cost;
   delete o.until;
   return "Thu " + total + " " + produce[item];
 }

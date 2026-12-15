@@ -78,16 +78,24 @@ function garden(c, o, t) {
     x = o.x * U,
     y = o.y * U;
   if (o.kind === "path") {
-    rect(c, x, y, U, U, "#aa885c");
-    for (let i = 0; i < 4; i++)
-      rect(
-        c,
-        x + 2 + (i % 2) * 36,
-        y + 2 + Math.floor(i / 2) * 36,
-        33,
-        33,
-        ["#ead0a0", "#dbc194", "#c9b697", "#f1d7aa"][i],
-      );
+    rect(c, x, y, U + 0.5, U + 0.5, "#bd975d");
+    for (let j = 0; j < 3; j++)
+      for (let k = 0; k < 2; k++) {
+        const X = x + k * 36 + 1,
+          Y = y + j * 24 + 1;
+        c.beginPath();
+        c.roundRect(X, Y, 34, 22, 5);
+        c.fillStyle = "#8b6947";
+        c.fill();
+        c.beginPath();
+        c.roundRect(X, Y, 33, 20, 4);
+        c.fillStyle = ["#efc688", "#d7ad77", "#f6d99d", "#e2bd88"][
+          (o.x + k + 3 * j) % 4
+        ];
+        c.fill();
+        rect(c, X + 4, Y + 1, 23, 1, "#fff0bf");
+        rect(c, X + 6 + ((o.x * k + j) % 8), Y + 10, 6, 2, "#b479464a");
+      }
   } else if (o.kind === "pond") {
     rect(c, x, y, U * w, U * h, "#9b713b", "#633719");
     rect(c, x + 7, y + 7, U * w - 14, U * h - 14, "#43ab9e", "#97d6b3");
@@ -712,6 +720,48 @@ export function createEstate({ player, now, go, send, toast }) {
           { id: kind, w: 124, h: kind === "palm" ? 158 : 105 },
         ]);
       }
+    // These small flourishes vanish on built tiles and while planning.
+    if (!mode) {
+      for (const [id, a, b, size] of [
+        ["scarecrow", 16, 22, 88],
+        ["straw", 20, 17, 98],
+        ["cart", 21, 16, 100],
+        ["sunflower", 15, 19, 58],
+        ["sunflower", 16, 19, 68],
+        ["sunflower", 14, 19, 52],
+        ["sunflower", 19, 16, 57],
+        ["sunflower", 22, 18, 64],
+        ["sunflower", 25, 21, 60],
+        ["sunflower", 14, 23, 61],
+        ["sunflower", 15, 23, 55],
+        ["sunflower", 20, 26, 56],
+        ["straw", 22, 25, 95],
+        ["sunflower", 21, 25, 74],
+        ["sunflower", 16, 26, 61],
+        ["scarecrow", 22, 23, 90],
+        ["sunflower", 23, 23, 65],
+      ]) {
+        if (cells[b * edge + a]) continue;
+        const [u, v] = project((a + 0.5) * U, (b + 0.55) * U);
+        sprites.push([u, v, 0, 0, 0, 0, { id, w: size, h: size }]);
+      }
+      for (let i = 0; i < 3; i++) {
+        const a = 21.7 + Math.sin(t / 2800 + i * 0.51) * 1.15,
+          b = 18.9 + i * 0.24 + Math.sin(t / 710 + i) * 0.07;
+        if (cells[Math.floor(b) * edge + Math.floor(a)]) continue;
+        const [u, v] = project(a * U, b * U),
+          size = i ? 24 : 38;
+        sprites.push([
+          u,
+          v,
+          0,
+          0,
+          0,
+          0,
+          { id: "duck", n: i, w: size, h: size },
+        ]);
+      }
+    }
     const nearTile = tile(x, y),
       adjacent = neighbors(nearTile)
         .map((n) => cells[n])
@@ -729,6 +779,12 @@ export function createEstate({ player, now, go, send, toast }) {
       )
         continue;
       const [w, h] = dimensions(o);
+      if (o.kind === "bed" || o.kind === "house" || o.kind === "coop") {
+        c.fillStyle = "#a97f353e";
+        c.beginPath();
+        c.roundRect(o.x * U - 9, o.y * U - 9, w * U + 18, h * U + 18, 23);
+        c.fill();
+      }
       garden(c, o, t);
       if (o.kind === "bed") {
         c.save();

@@ -1,3 +1,4 @@
+import { sell, receive, consume } from "./trade.js";
 import { manage, landActions } from "./land.js";
 import { initialLand } from "../shared/land.js";
 import { plots, crops } from "../shared/rice.js";
@@ -19,6 +20,7 @@ export function player(name, coat, now, model = "f") {
     energy: 100,
     rest: now,
     items: { seed: 1, paddy: 0, rice: 0, fish: 0 },
+    basis: { seed: 0 },
     plots: plots(),
     land: initialLand(),
     shift: null,
@@ -66,7 +68,6 @@ function log(p, t, msg, delta) {
 }
 export function act(w, p, b, t) {
   const a = b.action,
-    i = p.items,
     start = p.money,
     price = prices(w, t);
   check(b.version === p.version, "Dữ liệu đã đổi, hãy làm mới.");
@@ -75,6 +76,10 @@ export function act(w, p, b, t) {
       ["m", "f"].includes(b.model) && [0, 1, 2, 3].includes(b.coat),
       "Ngoại hình không hợp lệ",
     );
+    if (b.charm !== undefined) {
+      check([0, 1, 2].includes(b.charm), "Phụ kiện không hợp lệ");
+      p.charm = b.charm;
+    }
     p.model = b.model;
     p.coat = b.coat;
     p.version++;
@@ -141,8 +146,8 @@ export function act(w, p, b, t) {
     p.energy -= n;
   }
   function need(item, n) {
-    check(i[item] >= n, "Thiếu nguyên liệu");
-    i[item] -= n;
+    check(p.items[item] >= n, "Thiếu nguyên liệu");
+    return consume(p, item, n);
   }
   let msg = "";
   if (site === "estate") msg = manage(p, b, t, check, pay, work, need);
@@ -150,17 +155,19 @@ export function act(w, p, b, t) {
     switch (a) {
       case "feed":
         check(!p.fed, "Đàn vật nuôi đã ăn");
-        check(i.corn >= 2, "Cần 2 kg bắp");
+        check(p.items.corn >= 2, "Cần 2 kg bắp");
         work(6);
-        need("corn", 2);
+        p.feedCost = need("corn", 2);
         p.fed = t + 60000;
         msg = "Đã cho đàn vật nuôi ăn";
         break;
       case "gather":
         check(p.fed && t >= p.fed, "Chưa đến giờ thu sản phẩm");
         p.fed = 0;
-        i.milk = (i.milk || 0) + 2;
-        i.eggs = (i.eggs || 0) + 4;
+        const milk = p.feedCost == null ? null : Math.round(p.feedCost / 2);
+        receive(p, "milk", 2, milk);
+        receive(p, "eggs", 4, milk == null ? null : p.feedCost - milk);
+        delete p.feedCost;
         msg = "Thu 2 lít sữa và 4 quả trứng";
         break;
       case "sleep":
@@ -184,7 +191,7 @@ export function act(w, p, b, t) {
         );
         p.shift = null;
         if (a === "catch") {
-          i.fish += 2;
+          receive(p, "fish", 2, 0);
           msg = "Kéo lưới được 2 cá";
         } else {
           p.money += 12500;
@@ -193,7 +200,7 @@ export function act(w, p, b, t) {
         break;
       case "seed":
         pay(9000);
-        i.seed++;
+        receive(p, "seed", 1, 9000);
         msg = "Mua giống lúa";
         break;
       case "hoe":
@@ -210,8 +217,11 @@ export function act(w, p, b, t) {
           "Giống không hợp lệ",
         );
         cell.crop = b.crop ?? "paddy";
-        if (cell.crop === "paddy") need("seed", 1);
-        else pay(crops[cell.crop].cost);
+        if (cell.crop === "paddy") cell.cost = need("seed", 1);
+        else {
+          cell.cost = crops[cell.crop].cost;
+          pay(cell.cost);
+        }
         work(5);
         cell.stage = 2;
         msg = "Gieo " + crops[cell.crop].name;
@@ -234,7 +244,8 @@ export function act(w, p, b, t) {
           const n =
             crops[k].yield +
             (k === "paddy" ? Math.min(3, Math.floor(p.harvests++ / 5)) : 0);
-          i[k] = (i[k] || 0) + n;
+          receive(p, k, n, cell.cost);
+          delete cell.cost;
           delete cell.crop;
           delete cell.fertilized;
           msg = "Thu " + n + " kg " + crops[k].name;
@@ -254,69 +265,33 @@ export function act(w, p, b, t) {
         break;
       case "mill":
         check(p.mill && !p.batch, "Xưởng chưa sẵn sàng");
-        need("paddy", 6);
-        pay(p.staff ? 9000 : 5000);
+        const grain = need("paddy", 6);
+        const fee = p.staff ? 9000 : 5000;
+        pay(fee);
+        p.batchCost = grain == null ? null : grain + fee;
         work(p.staff ? 0 : 14);
         p.batch = t + (p.staff ? 12000 : 42000);
         msg = "Bắt đầu xay 6 kg lúa";
         break;
       case "collect":
         check(p.batch && t >= p.batch, "Chưa xay xong");
-        i.rice += 4;
+        receive(p, "rice", 4, p.batchCost);
+        delete p.batchCost;
         p.batch = 0;
         msg = "Nhập kho 4 kg gạo";
         break;
-      case "sell": {
-        const k = b.item;
-        check(
-          [
-            "rice",
-            "paddy",
-            "fish",
-            "milk",
-            "eggs",
-            "corn",
-            "tomato",
-            "mango",
-            "coconut",
-            "compost",
-          ].includes(k),
-          "Mặt hàng không hợp lệ",
-        );
-        const n = i[k];
-        check(n > 0, "Kho trống");
-        need(k, n);
-        p.money += n * price[k];
-        if (k === "rice" || k === "paddy") {
-          w.supply = price.stock + n;
-          w.last = t;
-        }
-        msg =
-          "Bán " +
-          n +
-          " " +
-          {
-            rice: "kg gạo",
-            paddy: "kg lúa",
-            fish: "cá",
-            milk: "lít sữa",
-            eggs: "quả trứng",
-            corn: "kg bắp",
-            tomato: "kg cà chua",
-            mango: "xoài",
-            coconut: "dừa",
-            compost: "phân hữu cơ",
-          }[k];
+      case "sell":
+        msg = sell(w, p, b, t, price, check, need);
         break;
-      }
       case "list":
         check(
           Number.isInteger(b.price) && b.price >= 12000 && b.price <= 60000,
           "Giá từ 12.000 đến 60.000 Xu",
         );
         check(!w.offers.some((o) => o.owner === p.id), "Đã có lô rao bán");
-        need("paddy", 6);
+        const basis = need("paddy", 6);
         w.offers.push({
+          basis,
           id: randomUUID(),
           name: p.name,
           owner: p.id,
@@ -339,7 +314,7 @@ export function act(w, p, b, t) {
           log(seller, t, "Bán lúa cho " + p.name, o.price);
           msg = "Mua lúa của " + seller.name;
         }
-        i.paddy += 6;
+        receive(p, "paddy", 6, a === "cancel" ? o.basis : o.price);
         w.offers = w.offers.filter((x) => x !== o);
         break;
       }

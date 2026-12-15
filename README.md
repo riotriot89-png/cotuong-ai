@@ -21,3 +21,11 @@ Trên điện thoại, xoay ngang để chơi. Nếu vẫn thấy thông báo, h
 - Chọn **Mở đất** để tăng chiều dài và chiều rộng thêm bốn ô. Từ 16 × 16 lên tối đa 40 × 40. Giữ đường tới nhà và các công trình sản xuất.
 - **Làm ruộng** cho phép quét tối đa 12 luống cùng trạng thái. Chọn dụng cụ hoặc hạt giống, quét hoặc chạm từng luống rồi chọn **Làm**. Nếu thiếu thể lực, giống hoặc Xu, cả lượt được giữ nguyên.
 - Chạm cây lâu năm để chăm, ao hoặc chuồng để cho ăn. Chạm lại sau khi hết giờ để thu. Bán sản phẩm tại chợ. Giếng giảm thể lực tưới từ 6 xuống 3. Phân hữu cơ từ chuồng heo rút ngắn vụ đang lớn 12 giây, mỗi vụ một lần.
+
+## Phiên chợ An Bình
+
+Tài khoản mới có bắp chín ở ô 2 và cà chua sắp chín ở ô 5. Chạm vào luống rồi chọn **Thu hoạch**. Chạm ảnh đại diện để thử màu áo, nón trơn, hoa nắng hay nơ đỏ.
+
+Mở **Giá chợ** để so ba mức giá cho từng mặt hàng. **Canh giá** theo dõi một mặt hàng trong phiên chơi và báo khi giá tốt nhất tăng ở phiên chợ sau. Chọn **Ra chợ bán**, chọn người mua, điều chỉnh số lượng và xem lãi lỗ trước khi xác nhận. Nếu bán dưới vốn, nút xác nhận ghi **Chấp nhận lỗ**. Xem lại giao dịch trong **Điện thoại**.
+
+Mỗi phiên kéo dài 90 giây. Có thể chia hàng cho nhiều người mua hoặc chờ phiên mới. Hàng cũ chưa biết giá vốn sẽ hiện “Vốn chưa rõ”. Xem ECONOMY.md để biết cách tính.

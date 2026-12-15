@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { player, act, newWorld } from "../server/economy.js";
+import { player, act, newWorld, prices } from "../server/economy.js";
+import { market } from "../server/trade.js";
 import {
   initialLand,
   placementError,
@@ -23,7 +24,7 @@ function fixture() {
     Object.assign(p, draft);
     return result;
   }
-  return { p, world, run };
+  return { p, world, run, time: () => t };
 }
 test("initial layout fits, every piece reachable and account state isolated", () => {
   const a = fixture(),
@@ -101,7 +102,7 @@ test("legacy fields survive layout changes, added plot and sweep settle together
   assert.equal(p.items.corn, 10);
 });
 test("production requires ownership, food and time; upgrade and pickup exactly once", () => {
-  const { p, run } = fixture(),
+  const { p, run, world, time } = fixture(),
     id = p.land.pieces.find((o) => o.kind === "coop").id;
   assert.throws(() => run("tend", { id }));
   p.items.corn = 1;
@@ -113,6 +114,11 @@ test("production requires ownership, food and time; upgrade and pickup exactly o
   run("pickup", { id }, 60000);
   assert.equal(p.items.eggs, 8);
   assert.throws(() => run("pickup", { id }));
-  run("sell", { item: "eggs" });
-  assert.equal(p.money, 45700);
+  const t = time() + 2000;
+  const { turn, quotes } = market(p, prices(world, t), t);
+  const unit = quotes.eggs[1].unit;
+  const start = p.money;
+  const msg = run("sell", { item: "eggs", buyer: 1, quantity: 8, unit, turn });
+  assert.match(msg, /chưa rõ vốn/);
+  assert.equal(p.money, start + 8 * unit);
 });

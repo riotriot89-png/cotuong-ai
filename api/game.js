@@ -1,3 +1,4 @@
+import { market } from "../server/trade.js";
 import { promisify } from "node:util";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { transaction } from "../server/store.js";
@@ -74,6 +75,15 @@ export default async function game(req, res) {
               b.model,
             ),
           };
+          // Welcome harvests live only on newly registered farms.
+          u.p.charm = [0, 1, 2].includes(b.charm) ? b.charm : 1;
+          u.p.plots[1] = { stage: 3, crop: "corn", ready: t, cost: 0 };
+          u.p.plots[4] = {
+            stage: 3,
+            crop: "tomato",
+            ready: t + 16000,
+            cost: 0,
+          };
           w.users.push(u);
         } else
           check(
@@ -89,7 +99,15 @@ export default async function game(req, res) {
         u.sessions = u.sessions.filter((s) => s.hash !== hash(token));
         return { p: null };
       } else if (a !== "state") msg = act(w, u.p, b, t);
-      return { p: u.p, prices: prices(w, t), offers: w.offers, t, msg };
+      const rates = prices(w, t);
+      return {
+        p: u.p,
+        prices: rates,
+        market: market(u.p, rates, t),
+        offers: w.offers.map(({ basis, ...listing }) => listing),
+        t,
+        msg,
+      };
     });
     if (auth || a === "logout")
       res.setHeader(

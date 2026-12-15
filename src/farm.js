@@ -43,8 +43,29 @@ function prop(id, x, y, w, h, bw, bh, key) {
   if (bw) obstacles.push([x - bw / 2, y - bh, x + bw / 2, y + 4]);
 }
 prop("house", 496, 334, 332, 246, 246, 138, "exchange");
-prop("market", 1112, 334, 278, 202, 220, 104, "market");
+prop("vendor", 1112, 334, 244, 232, 220, 104, "market");
 prop("market", 650, 684, 238, 172, 180, 88, "market");
+prop("cart", 712, 385, 128, 109, 86, 48, "market");
+prop("straw", 595, 342, 91, 74, 0, 0);
+prop("scarecrow", 932, 705, 86, 100, 0, 0);
+prop("straw", 782, 760, 111, 90, 0, 0);
+for (const [x, y] of [
+  [542, 628],
+  [745, 645],
+  [995, 375],
+  [620, 379],
+  [901, 763],
+  [966, 766],
+  [1044, 759],
+  [510, 764],
+  [477, 755],
+  [1052, 510],
+  [1057, 552],
+  [613, 825],
+  [390, 379],
+]) {
+  prop("sunflower", x, y, 57, 60, 0, 0);
+}
 for (const x of [465, 825, 985]) prop("flowers", x, 630, 74, 55, 48, 24);
 prop("mango", 320, 720, 190, 176, 43, 32);
 prop("palm", 1290, 700, 174, 225, 34, 24);
@@ -301,6 +322,32 @@ export function groundLayer(c, left, top, right, bottom, t, water) {
       c.drawImage(chunks.get(i), x, y, 256.5, 256.5);
     }
   for (const i of chunks.keys()) if (!used.has(i)) chunks.delete(i);
+  // Decorative village rice paddies. No farming interactions outside personal estates.
+  for (const [x, y, w, h] of [
+    [783, 556, 260, 162],
+    [210, 575, 235, 200],
+    [522, 70, 152, 100],
+    [917, 75, 225, 118],
+  ]) {
+    if (x + w < left || y + h < top || x > right || y > bottom) continue;
+    box(c, x - 4, y - 4, w + 8, h + 8, 10, "#856135");
+    box(c, x, y, w, h, 10, "#dac05a");
+    box(c, x + 5, y + 5, w - 10, h - 10, 9, "#538c5b");
+    for (let row = 0; row < (h - 15) / 18; row++) {
+      c.save();
+      const breeze = 0.075 * Math.sin(t / 575 + row * 0.36);
+      for (let col = 0; col < (w - 17) / 18; col++) {
+        const level = 19 + ((col * 3 + row) % 6);
+        c.save();
+        c.translate(x + 10 + col * 18, y + 11 + row * 18);
+        upright(c);
+        c.transform(1, 0, breeze, 1, 0, 0);
+        c.drawImage((plants[level] ??= tuft(level)), -18, -44, 36, 49);
+        c.restore();
+      }
+      c.restore();
+    }
+  }
   if (bottom < 790) return;
   if (water)
     for (let i = 0; i < 110; i++) {
@@ -366,8 +413,18 @@ export function drawProp(c, o, t) {
   ellipse(c, x + 7, y - 5, w * 0.44, h * 0.087, "#43370748");
   c.save();
   c.translate(x, y);
-  if (id === "palm" || id === "mango")
+  if (
+    id === "palm" ||
+    id === "mango" ||
+    id === "sunflower" ||
+    id === "scarecrow"
+  )
     c.transform(1, 0, 0.012 * Math.sin(t / 850 + x), 1, 0, 0);
+  if (id === "duck") {
+    const phase = t / 2800 + o.n * 0.51;
+    c.scale(Math.cos(phase) < 0 ? 1 : -1, 1);
+    c.rotate(Math.sin(t / 126 + o.n) * 0.085);
+  }
   c.drawImage(img, -w / 2, -h, w, h);
   c.restore();
 }
@@ -535,6 +592,10 @@ export function drawBed(c, index, cell, clock, t, selected, fx, location) {
   c.save();
   upright(c);
   const ready = f === 1;
+  // Keep a small numbered wooden stake above the tallest leaves.
+  c.translate(0, stage === 3 ? -f * 29 : 0);
+  box(c, -3, -40, 6, 22, 2, "#905126");
+  box(c, -3, -40, 2, 21, 1, "#ecb161");
   box(
     c,
     -12,
@@ -548,11 +609,19 @@ export function drawBed(c, index, cell, clock, t, selected, fx, location) {
   c.font = "bold 16px sans-serif";
   c.textAlign = "center";
   c.fillText(index + 1, 0, -43);
-  if (ready) {
-    const h = -72 + Math.sin(t / 350) * 3;
-    box(c, -32, h - 17, 64, 23, 5, "#96361d");
-    c.fillStyle = "#ffef93";
-    c.fillText("Thu", 0, h);
+  if (ready && !cutting) {
+    const h = -70 + Math.sin(t / 320 + index) * 3;
+    const fruit = asset("goods/" + (crop || "paddy"));
+    box(c, -21, h - 36, 42, 40, 10, "#773b27");
+    box(c, -19, h - 34, 38, 36, 9, "#fff3c7");
+    if (fruit.naturalWidth) c.drawImage(fruit, -16, h - 32, 32, 32);
+    for (let i = 0; i < 3; i++) {
+      const x = Math.cos(i * 2.3) * 27,
+        y = h - 17 + Math.sin(i * 2.3) * 22;
+      const r = 2.8 + Math.sin(t / 210 + i * 3) * 2;
+      stroke(c, x - r, y, x + r, y, "#ffffc4", 2);
+      stroke(c, x, y - r, x, y + r, "#ffffc4", 2);
+    }
   }
   c.restore();
   c.restore();
