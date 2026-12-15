@@ -12,9 +12,8 @@
       content="Lập nghiệp miền Tây, trồng lúa, giao hàng và mở xưởng xay xát cùng người chơi khác."
     />
     <link rel="icon" href="/icon.svg" />
-    <link rel="stylesheet" href="/src/style.css" />
   </head>
-  <body>
+  <body class="c">
     <canvas id="world"></canvas>
     <div id="pins"></div>
     <header>
@@ -47,6 +46,29 @@
       <button id="close" data-icon="X" aria-label="Đóng"></button>
       <h2></h2>
       <section></section>
+    </dialog>
+    <dialog
+      id="rotate"
+      aria-labelledby="rotate-title"
+      aria-describedby="rotate-help"
+    >
+      <svg
+        viewBox="0 0 100 90"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="5"
+        stroke-linejoin="round"
+        stroke-linecap="round"
+      >
+        <rect x="10" y="37" width="80" height="44" rx="5" fill="#fff1c7" />
+        <path d="M77 38v42M84 58v3M22 26Q32 4 65 17M59 6l9 12-15 5" />
+        <path d="M25 59h13m-6-7v14M57 62h1m7-7h1" stroke="#a93437" />
+      </svg>
+      <h1 id="rotate-title">Xoay ngang điện thoại</h1>
+      <p id="rotate-help">
+        Xoay máy để vào làng. Nếu màn hình vẫn đứng, hãy tắt khóa xoay màn hình.
+      </p>
     </dialog>
     <script type="module" src="/src/main.js"></script>
   </body>

@@ -171,7 +171,14 @@ export function scene({ go, getPlayer, refresh, now }) {
   window.addEventListener("blur", stop);
   window.addEventListener("keyup", (e) => delete keys[e.key.toLowerCase()]);
   window.addEventListener("keydown", (e) => {
-    if ($("dialog").open || e.ctrlKey || e.metaKey || e.altKey || e.repeat)
+    if (
+      rotate.open ||
+      $("dialog").open ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      e.repeat
+    )
       return;
     const k = e.key.toLowerCase();
     keys[k] = 1;
@@ -250,9 +257,14 @@ export function scene({ go, getPlayer, refresh, now }) {
     touch.delete(e.pointerId);
   };
   cv.onpointercancel = (e) => touch.delete(e.pointerId);
+  const rotate = $("#rotate");
+  const portraitPhone = matchMedia(
+    "(orientation: portrait) and (max-width: 700px) and (pointer: coarse)",
+  );
+  let animation;
   function frame(t) {
-    if (document.hidden) return;
-    requestAnimationFrame(frame);
+    if (document.hidden || rotate.open) return;
+    animation = requestAnimationFrame(frame);
     const q =
       settings.quality ?? ((navigator.hardwareConcurrency || 4) <= 4 ? 1 : 3);
     const limit = settings.fps || (q <= 1 ? 30 : 60);
@@ -379,7 +391,7 @@ export function scene({ go, getPlayer, refresh, now }) {
       el.style.top =
         clamp(
           (b - top) * scale - 24,
-          h < 500 ? 116 : 176,
+          h < 500 ? 125 : 176,
           h - (w <= 560 ? 202 : 88),
         ) + "px";
       const close = Math.hypot(x - a, y - b) < 90;
@@ -469,15 +481,24 @@ export function scene({ go, getPlayer, refresh, now }) {
         c.fillRect((i * 163) % 1536, (i * 113 + t * 0.6) % 1024, 1, 13);
     }
   }
-  document.addEventListener("visibilitychange", () => {
+  function syncDisplay() {
+    cancelAnimationFrame(animation);
     stop();
+    if (portraitPhone.matches) {
+      if (!rotate.open) rotate.showModal();
+      return;
+    }
+    if (rotate.open) rotate.close();
     if (!document.hidden) {
       last = since = performance.now();
       frames = 0;
-      requestAnimationFrame(frame);
+      animation = requestAnimationFrame(frame);
     }
-  });
-  requestAnimationFrame(frame);
+  }
+  rotate.oncancel = (e) => e.preventDefault();
+  portraitPhone.addEventListener("change", syncDisplay);
+  document.addEventListener("visibilitychange", syncDisplay);
+  syncDisplay();
   return {
     visit,
     near: () => near,

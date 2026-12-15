@@ -1,3 +1,5 @@
+import "./style.css";
+import { illustrate } from "./themes";
 import {
   createElement,
   Wheat,
@@ -88,6 +90,7 @@ $("#pins").innerHTML = Object.entries(sites)
       "</button>",
   )
   .join("");
+illustrate();
 let p = null,
   prices,
   offers = [],
@@ -115,7 +118,7 @@ function toast(s) {
   notice = setTimeout(() => ($("#toast").textContent = ""), 3500);
 }
 function goal() {
-  if (!p) return ["account", "Tạo nhân vật để lập nghiệp"];
+  if (!p) return ["account", "Bắt đầu lập nghiệp"];
   if (p.shift)
     return p.shift.type === "fish"
       ? ["dock", "Kéo lưới tại bến"]
@@ -144,7 +147,7 @@ function goal() {
 function refresh(near = game.near()) {
   portrait(p?.coat || 0);
   $("#name").textContent = p?.name || "Tạo nhân vật";
-  $("#cash").innerHTML = p ? icon("Coins") + money(p.money) : "Khách tham quan";
+  $("#cash").innerHTML = p ? icon("Coins") + money(p.money) : "Đăng nhập  ›";
   $("#energy").innerHTML = p
     ? icon("Zap") +
       '<meter max="100" value="' +
@@ -159,7 +162,7 @@ function refresh(near = game.near()) {
     icon("ChevronRight");
   $("#use").innerHTML =
     icon(near ? sites[near][3] : "Navigation") +
-    (near ? sites[near][2] : "Đi tới") +
+    (near ? sites[near][2] : p ? "Đi tới" : "Vào làng") +
     " <kbd>" +
     (settings.use || "E").toUpperCase() +
     "</kbd>";
