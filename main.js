@@ -10,6 +10,10 @@ const state = {
   lift: 0,
   targetX: 0,
   targetY: 0,
+  dual: [
+    { x: -0.52, y: 0.15 },
+    { x: 0.52, y: -0.15 },
+  ],
   pilot: false,
   tracking: false,
 };
@@ -20,13 +24,29 @@ function announce(s) {
   clearTimeout(timer);
   timer = setTimeout(() => ($("notice").style.opacity = 0), 2350);
 }
-const names = ["Triệu Kiếm", "Kiếm Trận", "Thiên Môn", "Ngự Kiếm", "Quy Nhất"];
+const names = [
+  "Triệu Kiếm",
+  "Kiếm Trận",
+  "Thiên Môn",
+  "Ngự Kiếm",
+  "Quy Nhất",
+  "Tam Tài",
+  "Song Long",
+  "Kết Giới",
+  "Kiếm Vũ",
+  "Song Chỉ",
+];
 const seals = [
   "Trỏ và giữa duỗi thẳng",
   "Xòe bàn tay",
   "Hai tay kề nhau, duỗi trỏ và giữa",
   "Chỉ bằng ngón trỏ",
   "Nắm bàn tay",
+  "Duỗi ngón trỏ, giữa và áp út",
+  "Duỗi ngón trỏ và ngón út",
+  "Chạm cái vào trỏ, xòe ba ngón còn lại",
+  "Giơ ngón cái lên, khép các ngón khác",
+  "Giơ hai ngón trỏ và di chuyển riêng từng tay",
 ];
 // One etched emblem for each formation.
 const paths = [
@@ -35,8 +55,25 @@ const paths = [
   "M20 2l3 7-3 21-3-21zM10 23l10 5 10-5M20 29v7M16 33h8M7 30Q1 13 14 9M33 30Q39 13 26 9M9 17l4 2m18-2-4 2",
   "M20 2l5 14-5 12-5-12zM20 4v24m-13-6 13 6 13-6M20 28v10M15 33h10M3 10l9 7-2 5zM37 10l-9 7 2 5z",
   "M2 15Q20 3 38 15L20 4zM5 18h30M9 19v13m4-13v13m14-13v13m4-13v13M6 32h28M3 36h34M20 20l2 5-2 4-2-4z",
+  "M20 3 3 33h34L20 3Zm0 8-7 16h14L20 11Zm0 0v17m-8 0 16-9M28 28l-16-9",
+  "M5 19C6 4 35 0 30 17Q25 25 20 18C17 12 12 17 14 22Q17 28 25 28M35 21C34 36 5 40 10 23Q15 15 20 22C23 28 28 23 26 18Q23 12 15 12",
+  "M4 20a16 16 0 1 0 32 0a16 16 0 1 0-32 0M20 4Q4 20 20 36Q36 20 20 4M4 20Q20 5 36 20Q20 35 4 20M20 10v20",
+  "M10 3v26l-4-7m4 7 4-7M20 9v28l-4-8m4 8 4-8M30 3v26l-4-7m4 7 4-7M5 13l5 3 5-3m10 0 5 3 5-3",
+  "M4 19C4 4 15 10 20 20S36 36 36 21C36 4 25 10 20 20S4 36 4 19ZM10 19l2-3 2 3-2 3-2-3ZM26 19l2-3 2 3-2 3-2-3Z",
 ];
-const order = [0, 1, 3, 4, 2];
+const order = [0, 1, 3, 4, 2, 5, 6, 7, 8, 9];
+const expiry = formationTimer();
+const dual = state.dual.map((p) => ({ ...p }));
+let page = 0;
+function selectPage(n) {
+  page = n;
+  $("arts").dataset.page = String(page);
+  $("bank").querySelector("span").textContent = page ? "2/2" : "1/2";
+  $("bank").title = page ? "Xem thế tay 1–5" : "Xem thêm năm thế tay";
+  $("bank").setAttribute("aria-label", $("bank").title);
+}
+$("bank").onclick = () => selectPage(1 - page);
+selectPage(0);
 for (const [k, i] of order.entries()) {
   const b = document.createElement("button");
   b.innerHTML =
@@ -44,13 +81,20 @@ for (const [k, i] of order.entries()) {
     paths[k] +
     '"/></svg></span>' +
     names[i];
-  b.title = k + 1 + " · " + seals[i];
+  b.title = ((k + 1) % 10) + " · " + seals[i];
+  b.dataset.page = String(Math.floor(k / 5));
   b.dataset.id = i;
-  b.onclick = () => cast(i);
-  $("arts").append(b);
+  b.onclick = () => cast(mode === i ? -1 : i);
+  $("arts").insertBefore(b, $("bank"));
   $("seallist").insertAdjacentHTML(
     "beforeend",
-    "<div><b>" + names[i] + "</b><span>" + seals[i] + "</span></div>",
+    "<div><b><kbd>" +
+      ((k + 1) % 10) +
+      "</kbd>" +
+      names[i] +
+      "</b><span>" +
+      seals[i] +
+      "</span></div>",
   );
 }
 let audio, wind;
@@ -104,14 +148,14 @@ $("full").onclick = async () => {
   }
 };
 if (!document.fullscreenEnabled) $("full").style.display = "none";
-let mode = 0,
+let mode = -1,
   paused = false,
   rate = 1,
   tx = 0,
   ty = 0,
   tilt = 0,
   pitch = 0;
-const hands = setupHands({ state, cast, announce, names });
+const hands = setupHands({ state, cast, hold: expiry.hold, announce, names });
 setupPairing({ hands, announce });
 function hideUI() {
   $("reveal").hidden = !document.body.classList.toggle("quiet");
@@ -163,44 +207,71 @@ window.addEventListener("keydown", (e) => {
     e.preventDefault();
     $("pause").click();
   }
-  const id = order[Number(e.key) - 1];
+  if (e.code === "Escape" && mode !== -1) cast(-1);
+  const id = order[e.key === "0" ? 9 : Number(e.key) - 1];
   if (id !== undefined) cast(id);
 });
-function cast(id) {
+function cast(id, source = "manual") {
+  expiry.begin(id, source);
+  if (id >= 0) selectPage(Math.floor(order.indexOf(id) / 5));
+  if (id === 9 && source !== "camera")
+    state.dual = [
+      { x: -0.52, y: 0.15 },
+      { x: 0.52, y: -0.15 },
+    ];
   mode = id;
   if (paused) $("pause").click();
   cloud.cast(id);
-  for (const b of $("arts").children) {
+  for (const b of $("arts").querySelectorAll("[data-id]")) {
     b.classList.toggle("on", +b.dataset.id === id);
     b.setAttribute("aria-pressed", String(+b.dataset.id === id));
   }
+  if (id < 0) return;
   [1, 1.5, 2, 2.5].forEach((k, i) =>
-    tone([294, 330, 196, 392, 220][id] * k, 1.8, i * 0.08),
+    tone(
+      [294, 330, 196, 392, 220, 262, 440, 247, 349, 494][id] * k,
+      1.8,
+      i * 0.08,
+    ),
   );
 }
-let pointer = null,
-  hoverX = 0,
+const pointers = new Map();
+let hoverX = 0,
   hoverY = 0;
 function move(e) {
-  if (pointer !== null && pointer !== e.pointerId) return;
+  const active = pointers.get(e.pointerId);
+  if (!active && pointers.size) return;
   hoverX = (2 * e.clientX) / innerWidth - 1;
   hoverY = 1 - (2 * e.clientY) / innerHeight;
-  if (mode === 3 && !state.tracking) {
+  if (active) {
+    active.x = hoverX;
+    active.y = hoverY;
+  }
+  if (state.tracking) return;
+  if (mode === 9 && active) {
+    expiry.drag();
+    state.dual[active.slot] = { x: hoverX, y: hoverY };
+  } else if (mode === 3) {
+    expiry.drag();
     state.targetX = hoverX;
     state.targetY = hoverY;
   }
 }
 view.onpointerdown = (e) => {
-  if (pointer !== null) return;
-  pointer = e.pointerId;
-  view.setPointerCapture(pointer);
-  if (mode !== 3) cast(3);
+  if (pointers.size >= 2) return;
+  const prev = pointers.values().next().value;
+  const slot = prev ? 1 - prev.slot : Number(e.clientX > innerWidth / 2);
+  pointers.set(e.pointerId, { slot });
+  view.setPointerCapture(e.pointerId);
+  if (prev && mode !== 9) {
+    cast(9, "drag");
+    state.dual[prev.slot] = { x: prev.x, y: prev.y };
+  } else if (!prev && mode !== 9 && mode !== 3) cast(3, "drag");
   move(e);
 };
 view.onpointermove = move;
-view.onlostpointercapture = (e) => {
-  if (e.pointerId === pointer) pointer = null;
-};
+view.onlostpointercapture = (e) => pointers.delete(e.pointerId);
+window.addEventListener("blur", () => pointers.clear());
 view.onpointerleave = () => {
   hoverX = hoverY = 0;
 };
@@ -224,7 +295,7 @@ const renderer = new T.WebGLRenderer({
   antialias: true,
 });
 const cloud = swordCloud(scene);
-cast(0);
+cast(-1);
 let quality = 1;
 function resize() {
   cam.aspect = innerWidth / innerHeight;
@@ -251,6 +322,14 @@ function frame(now) {
   last = now;
   if (document.hidden) return;
   if (paused && !dirty) return;
+  if (
+    !paused &&
+    !pointers.size &&
+    !$("guide").open &&
+    !$("pair").open &&
+    expiry.tick(period * 1000)
+  )
+    cast(-1);
   if (period > 0.04 && period < 1) slow++;
   else slow = Math.max(0, slow - 1);
   if (slow > 18 && quality > 0.66) {
@@ -266,12 +345,16 @@ function frame(now) {
     : cam.position.z + (distance - cam.position.z) * k;
   tx += (state.targetX - tx) * (1 - Math.exp(-dt * 20));
   ty += (state.targetY - ty) * (1 - Math.exp(-dt * 20));
+  for (let i = 0; i < 2; i++) {
+    dual[i].x += (state.dual[i].x - dual[i].x) * (1 - Math.exp(-dt * 18));
+    dual[i].y += (state.dual[i].y - dual[i].y) * (1 - Math.exp(-dt * 18));
+  }
   tilt += ((state.pilot ? state.turn : hoverX * 0.3) - tilt) * k;
   pitch += ((state.pilot ? state.lift : hoverY * 0.3) - pitch) * k;
   speed += ((state.pilot ? 0.22 + 1.65 * state.throttle : rate) - speed) * k;
   if (wind) wind.gain.value = paused ? 0 : 0.08 + 0.12 * speed;
   if (!paused) t += dt * speed;
-  cloud.step(t, dt, cam.aspect, tx, ty, tilt, pitch, cam.position.z);
+  cloud.step(t, dt, cam.aspect, tx, ty, tilt, pitch, cam.position.z, dual);
   renderer.render(scene, cam);
   dirty = false;
 }

@@ -36,7 +36,8 @@ function sealPose(hands) {
     const [a, b] = hands;
     const scale = (size(a) + size(b)) / 2;
     const gap = Math.min(dist(a[8], b[8]), dist(a[12], b[12]));
-    return fingers.every((f) => f[0] && f[1]) &&
+    if (fingers.every(([i, m, r, l]) => i && !m && !r && !l)) return 9;
+    return fingers.every(([i, m, r, l]) => i && m && !r && !l) &&
       gap < scale * 1.65 &&
       dist(a[0], b[0]) > 0.55 * scale
       ? 2
@@ -44,9 +45,24 @@ function sealPose(hands) {
   }
   if (!hands.length) return -1;
   const [index, middle, ring, little] = fingers[0];
+  const h = hands[0],
+    palm = size(h);
+  if (!palm) return -1;
+  // A pinch takes priority over an open hand seen from an oblique angle.
+  if (middle && ring && little && dist(h[4], h[8]) < palm * 0.34) return 7;
   if (index && middle && ring && little) return 1;
+  if (index && middle && ring && !little) return 5;
+  if (index && little && !middle && !ring) return 6;
   if (index && !ring && !little) return middle ? 0 : 3;
-  if (!index && !middle && !ring && !little) return 4;
+  if (!index && !middle && !ring && !little) {
+    // A thumbs-up must clear the curled knuckles, even in landscape video.
+    const extended =
+      dist(h[4], h[2]) > palm * 0.47 && dist(h[4], h[5]) > palm * 0.54;
+    return extended &&
+      h[4].y < Math.min(h[3].y - 0.09 * palm, h[5].y - 0.12 * palm)
+      ? 8
+      : 4;
+  }
   return -1;
 }
 function sealTimer() {
@@ -63,7 +79,7 @@ function sealTimer() {
       if (pose === locked) release = null;
       else release ??= t;
       if (release === null || t - release < 230)
-        return { locked: true, progress: 0 };
+        return { locked: pose === locked, progress: 0 };
       locked = -1;
       release = null;
     }
@@ -83,7 +99,10 @@ function sealTimer() {
     )
       elapsed += Math.min(180, delta);
     lastMatch = t;
-    const progress = Math.min(1, elapsed / (pose === 3 ? 165 : 480));
+    const progress = Math.min(
+      1,
+      elapsed / (pose === 3 || pose === 9 ? 165 : 480),
+    );
     if (progress === 1) {
       locked = pose;
       current = -1;
@@ -93,5 +112,34 @@ function sealTimer() {
     return { progress };
   };
 }
+// A camera cast lasts as long as its hand sign. Brief dropouts must not
+// disperse the formation, and manual previews should work without a camera.
+function formationTimer() {
+  let source,
+    remaining = 0,
+    active = -1;
+  return {
+    begin(id, input) {
+      active = id;
+      source = input;
+      remaining = input === "camera" ? 1200 : input === "drag" ? 1800 : 9000;
+    },
+    hold(id) {
+      if (source === "camera" && id === active) remaining = 1200;
+    },
+    drag() {
+      if (active !== 3 && active !== 9) return;
+      source = "drag";
+      remaining = 1800;
+    },
+    tick(ms) {
+      if (active === -1) return false;
+      remaining -= ms;
+      if (remaining > 0) return false;
+      active = -1;
+      return true;
+    },
+  };
+}
 if (typeof module !== "undefined")
-  module.exports = { sealPose, sealTimer, handRoles };
+  module.exports = { sealPose, sealTimer, handRoles, formationTimer };

@@ -1,5 +1,5 @@
 import { watchHands, lightHint, traceHand } from "./vision.js";
-export function setupHands({ state, cast, announce, names }) {
+export function setupHands({ state, cast, hold, announce, names }) {
   const $ = (id) => document.getElementById(id),
     camera = $("cam"),
     label = camera.querySelector("span"),
@@ -78,10 +78,14 @@ export function setupHands({ state, cast, announce, names }) {
         hand === left ? "#70ffeb" : "#ffce6a",
         w * (background === "lines" ? 0.007 : 0.004),
       );
+    const paired = hands.length === 2 ? sealPose(hands) : -1;
     const both =
-      hands.length === 2 &&
-      sealPose(hands) === 2 &&
-      Math.abs(left[8].x - right[8].x) < w * 0.28;
+      paired === 9 ||
+      (paired === 2 && Math.abs(left[8].x - right[8].x) < w * 0.28);
+    if (both) {
+      state.turn = state.lift = 0;
+      state.pilot = false;
+    }
     // Require consecutive single-hand detections before handing off the throttle.
     steeringFrames = left ? steeringFrames + 1 : 0;
     if (
@@ -104,9 +108,23 @@ export function setupHands({ state, cast, announce, names }) {
       state.pilot = false;
       state.throttle = 0;
     }
-    const pose = both ? 2 : right ? sealPose([right]) : -1;
+    const pose = both ? paired : right ? sealPose([right]) : -1;
     const soloPoint = !left && pose === 3;
-    if (right && pose === 3) {
+    if (pose === 9) {
+      rightLast = t;
+      state.tracking = true;
+      const [one, two] = swap ? [right, left] : [left, right];
+      state.dual = [one, two].map((hand) => ({
+        x: clamp((hand[8].x / w - 0.5) * 2.45),
+        y: clamp((0.4 - hand[8].y / h) * 2.7),
+      }));
+      c.strokeStyle = "#b4fff6";
+      c.lineWidth = w * 0.006;
+      c.beginPath();
+      c.moveTo(one[8].x, one[8].y);
+      c.lineTo(two[8].x, two[8].y);
+      c.stroke();
+    } else if (right && pose === 3) {
       rightLast = t;
       state.tracking = true;
       const tip = right[8];
@@ -129,18 +147,21 @@ export function setupHands({ state, cast, announce, names }) {
       c.fill();
     } else if (t - rightLast > 350) state.tracking = false;
     if ($("guide").open) return;
+    if (pose >= 0) hold(pose);
     const charge = timer(pose, t);
-    if (charge.cast !== undefined) cast(charge.cast);
+    if (charge.cast !== undefined) cast(charge.cast, "camera");
     feedback.textContent =
-      (soloPoint
-        ? "Dẫn kiếm"
-        : left
-          ? state.lift < -0.05
-            ? "↓ Nghiêng"
-            : state.lift > 0.05
-              ? "↑ Nghiêng"
-              : "Chỉnh trận ✓"
-          : "Chờ chỉnh trận") +
+      (both
+        ? "Hai tay"
+        : soloPoint
+          ? "Dẫn kiếm"
+          : left
+            ? state.lift < -0.05
+              ? "↓ Nghiêng"
+              : state.lift > 0.05
+                ? "↑ Nghiêng"
+                : "Chỉnh trận ✓"
+            : "Chờ chỉnh trận") +
       "  ·  " +
       (pose < 0
         ? right

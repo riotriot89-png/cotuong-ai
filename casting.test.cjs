@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { sealPose, sealTimer, handRoles } = require("./seals");
+const { sealPose, sealTimer, handRoles, formationTimer } = require("./seals");
 function hand(count, x = 0, side = 1) {
   const landmarks = Array.from({ length: 21 }, () => ({ x, y: 0 }));
   for (let i = 0; i < 4; i++) {
@@ -37,7 +37,7 @@ for (let side of [-1, 1]) {
     [0, 4],
     [1, 3],
     [2, 0],
-    [3, -1],
+    [3, 5],
     [4, 1],
   ])
     assert.equal(sealPose([hand(count, 0, side)]), expected);
@@ -45,6 +45,42 @@ for (let side of [-1, 1]) {
 assert.equal(sealPose([hand(2), hand(2, 10, -1)]), 2);
 assert.equal(sealPose([hand(4), hand(4, 80)]), -1);
 assert.equal(sealPose([hand(0), hand(4, 10)]), -1);
+const horns = hand(1),
+  pinch = hand(4),
+  thumb = hand(0);
+const spread = hand(4);
+horns.splice(17, 4, ...spread.slice(17));
+pinch[4] = { ...pinch[8] };
+thumb[4] = { x: -7, y: -10 };
+for (const factor of [-1, 1]) {
+  const pose = (h) =>
+    sealPose([h.map(({ x, y }) => ({ x: x * factor * 3 + 20, y: y * 3 + 4 }))]);
+  assert.equal(pose(horns), 6);
+  assert.equal(pose(pinch), 7);
+  assert.equal(pose(thumb), 8);
+  assert.equal(pose(hand(0)), 4);
+  assert.equal(pose(hand(3)), 5);
+}
+assert.equal(sealPose([hand(1), hand(1, 32)]), 9);
+assert.equal(sealPose([hand(1), hand(4, 32)]), -1);
+assert.equal(sealPose([hand(4), hand(4, 5)]), -1);
+const idle = formationTimer();
+assert.equal(idle.tick(10000), false);
+idle.begin(9, "camera");
+assert.equal(idle.tick(800), false);
+idle.hold(9);
+assert.equal(idle.tick(1000), false);
+idle.hold(3);
+assert.equal(idle.tick(300), true);
+assert.equal(idle.tick(300), false);
+idle.begin(6, "manual");
+assert.equal(idle.tick(8000), false);
+assert.equal(idle.tick(1100), true);
+idle.begin(3, "drag");
+idle.tick(1500);
+idle.drag();
+assert.equal(idle.tick(1000), false);
+assert.equal(idle.tick(810), true);
 const fast = sealTimer();
 assert.equal(fast(3, 0).cast, undefined);
 assert.equal(fast(3, 85).cast, undefined);
@@ -69,5 +105,5 @@ feed(0, 3900, 4900);
 feed(3, 4950, 6200);
 assert.deepEqual(shots, [0, 0, 3]);
 console.log(
-  "Five seals, mirrored poses, interruptions and single cast lock passed",
+  "Ten seals and idle transitions, mirrored poses, interruptions and single cast lock passed",
 );

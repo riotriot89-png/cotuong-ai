@@ -356,7 +356,8 @@ export function swordCloud(scene) {
   glow(hero, ice, 0, 0.567, 0.01, 0.2, 0.007, 1);
   glow(hero, 0x81ffff, 0, 0.567, 0.01, 0.06, 0.06, 1);
   const flash = glow(scene, 0xaafffb, 0, 0, 1, 14, 10, 0);
-  const cursor = glow(scene, 0xb6fff9, 0, 0, 1, 1, 1, 0.9);
+  const cursor = glow(scene, 0xb6fff9, 0, 0, 0, 1, 1, 0.9);
+  const secondCursor = glow(scene, 0xb6fff9, 0, 0, 0, 1, 1, 0.9);
   const dustGeo = new T.BufferGeometry(),
     p = [],
     rgb = [];
@@ -387,9 +388,7 @@ export function swordCloud(scene) {
       u = rand(),
       f = rand(),
       a = rand() * TAU;
-    const color = new T.Color(
-      i % 13 === 0 ? 0xffad4c : i % 4 === 0 ? 0x4ed6ef : 0xb9ffff,
-    );
+    const color = new T.Color(0xb9ffff);
     cloud.setColorAt(i, color.multiplyScalar(0.12 + 0.88 * r * r));
     return {
       r,
@@ -442,24 +441,43 @@ export function swordCloud(scene) {
     axis = new T.Vector3(0, 1, 0),
     pos = new T.Vector3(),
     dir = new T.Vector3();
-  let mode = 0,
+  const cyan = 0x0fd8e6;
+  trail.material.uniforms.tint.value.set(cyan);
+  mist.material.color.set(cyan).multiplyScalar(0.16);
+  aura.material.color.set(cyan);
+  flash.material.color.set(cyan);
+  let mode = -1,
     age = 10,
     first = true,
-    heroSize = 1;
-  const palette = [0x0fd8e6, 0xffa637, 0x9564ff, 0x00ffe6, 0xff6426];
+    heroSize = 0,
+    gateAlpha = 0;
   function cast(id) {
     mode = id;
     age = first ? 10 : 0;
-    const color = palette[id];
-    trail.material.uniforms.tint.value.set(color);
-    mist.material.color.set(color).multiplyScalar(0.16);
-    aura.material.color.set(color);
-    flash.material.color.set(color);
   }
-  function step(t, dt, aspect, x, y, tilt, pitch, cameraZ) {
+  function step(t, dt, aspect, x, y, tilt, pitch, cameraZ, dual) {
     age += dt;
-    const pulse = Math.exp(-age * 4),
-      lag = first ? 1 : 1 - Math.exp(-dt * (mode === 3 ? 18 : 8));
+    const idle = mode === -1;
+    const pulse = idle ? 0 : Math.exp(-age * 4);
+    const lag = first
+      ? 1
+      : 1 - Math.exp(-dt * (idle ? 3.2 : mode === 3 || mode === 9 ? 18 : 8));
+    const showGate = mode >= 0 && mode < 5;
+    gateAlpha += ((showGate ? 1 : 0) - gateAlpha) * lag;
+    const reach = cameraZ / 3;
+    const span = reach * aspect;
+    const tight = min(1, aspect * 1.36);
+    const centerX = (dual[0].x + dual[1].x) * span * 0.485;
+    const centerY = (dual[0].y + dual[1].y) * reach * 0.48;
+    const vx = (dual[1].x - dual[0].x) * span * 0.485;
+    const vy = (dual[1].y - dual[0].y) * reach * 0.48;
+    const separation = Math.hypot(vx, vy);
+    const twinWidth = max(
+      0.65,
+      min(separation * 0.76, reach * 0.36, span * 0.48),
+    );
+    const ax = separation < 0.001 ? 1 : vx / separation,
+      ay = separation < 0.001 ? 0 : vy / separation;
     const half = 5 * aspect;
     const compact = min(1, aspect * 1.45);
     // Keep the fingertip on the z=0 focal plane as the lens pulls back.
@@ -472,7 +490,7 @@ export function swordCloud(scene) {
     const ca = cos(bank),
       sa = sin(bank);
     heroSize +=
-      ((mode === 3 || mode === 2
+      ((!showGate || mode === 3 || mode === 2
         ? 0
         : mode === 4
           ? 1.2
@@ -502,8 +520,13 @@ export function swordCloud(scene) {
       -6,
     );
     flash.material.opacity = pulse * 0.8;
-    cursor.visible = mode === 3;
-    cursor.position.set(focusX, focusY, 0);
+    mist.material.opacity = idle ? 0.16 : 0.66;
+    cursor.visible = mode === 3 || mode === 9;
+    secondCursor.visible = mode === 9;
+    if (mode === 9) {
+      cursor.position.set(centerX - vx, centerY - vy, 0);
+      secondCursor.position.set(centerX + vx, centerY + vy, 0);
+    } else cursor.position.set(focusX, focusY, 0);
     dust.rotation.z = t * 0.014;
     dust.position.y = cos(t * 0.3) * 0.7;
     const radius =
@@ -511,7 +534,7 @@ export function swordCloud(scene) {
       (0.68 + 0.32 * compact);
     sparks.rotation.set(0.27 * sin(t * 0.33), 0.24 * cos(t * 0.32), t * 0.14);
     sparks.material.opacity = 0.78 + 0.21 * sin(t * 2);
-    stars.visible = mode !== 3;
+    stars.visible = showGate && mode !== 3;
     stars.position.set(tilt * 0.2, originY, -1.6);
     stars.scale.setScalar(radius / 2.54);
     stars.rotation.z = t * 0.082;
@@ -529,11 +552,19 @@ export function swordCloud(scene) {
         tilt * 0.38,
         i === 0 ? t * 0.082 : i === 1 ? -t * 0.13 : t * 0.047,
       );
+      ring.visible = gateAlpha > 0.01;
       ring.material.opacity =
-        (mode === 1 || mode === 2 ? 0.79 : 0.52) * (i === 2 ? 0.57 : 1);
+        gateAlpha *
+        (mode === 1 || mode === 2 ? 0.79 : 0.52) *
+        (i === 2 ? 0.57 : 1);
     });
-    trail.material.uniforms.gain.value =
-      mode === 1 ? 0.26 : mode === 0 ? 0.48 : 0.6;
+    trail.material.uniforms.gain.value = idle
+      ? 0.12
+      : mode === 1 || mode === 7
+        ? 0.26
+        : mode === 0
+          ? 0.48
+          : 0.53;
     for (let i = 0; i < N; i++) {
       const q = particles[i],
         { r, s, u, f, a, point } = q,
@@ -541,7 +572,146 @@ export function swordCloud(scene) {
       let size = 0.26 + r * r * 0.62,
         phase = 0,
         wrap = false;
-      if (mode === 0) {
+      if (idle) {
+        // Distribute at every depth in projected space so even tall screens
+        // have a full field of slowly bobbing, individually oriented swords.
+        const breeze = t * (0.22 + f * 0.15) + a;
+        const z = (r - 0.5) * 10 + 1.1 * sin(breeze);
+        const plane = (cameraZ - z) / 3;
+        const dx = (u - 0.5) * 2.11 + 0.041 * sin(breeze) + 0.04 * tilt * r;
+        const dy =
+          (s - 0.5) * 2.11 + 0.053 * cos(breeze * 0.84) + 0.035 * pitch * r;
+        pos.set(plane * aspect * dx, plane * dy, z);
+        const lean =
+          0.85 * sin(3.2 * dx + 2 * dy + t * 0.28) +
+          0.55 * sin(breeze) +
+          0.55 * (f - 0.5);
+        dir.set(sin(lean), cos(lean), 0.3 * cos(breeze));
+        size =
+          (0.17 + 1.06 * pow(r, 4)) * (0.8 + 0.4 * f) * (0.5 + 0.5 * tight);
+      } else if (mode === 5) {
+        // A continuous three-lobed knot with alternating over/under crossings.
+        const v = TAU * u + t * 0.63,
+          R = (1.58 + 0.48 * (s - 0.5)) * tight;
+        const X = sin(v) + 2 * sin(2 * v),
+          Y = cos(v) - 2 * cos(2 * v);
+        const dx = cos(v) + 4 * cos(2 * v),
+          dy = -sin(v) + 4 * sin(2 * v);
+        const spin = t * 0.16 + tilt * 0.5,
+          cc = cos(spin),
+          ss = sin(spin);
+        pos.set(
+          R * (cc * X - ss * Y),
+          R * (ss * X + cc * Y) + originY,
+          -2.75 * sin(3 * v) + 1.6 * (f - 0.5) + pitch * Y,
+        );
+        dir.set(
+          R * (cc * dx - ss * dy),
+          R * (ss * dx + cc * dy),
+          -8.25 * cos(3 * v),
+        );
+        size *= 0.57 + 0.46 * tight;
+      } else if (mode === 6) {
+        // Two counter-flowing helixes, each with a thinner secondary wake.
+        phase = (u + t * (0.135 + s * 0.022)) % 1;
+        wrap = true;
+        const v = phase * TAU * 1.42 + t * 0.6,
+          twist = phase * TAU * 5 + a + t;
+        const R = reach * (0.34 + 0.09 * sin(phase * PI) + 0.06 * (s - 0.5));
+        const spread = (0.14 + f * 0.74) * tight;
+        pos.set(
+          side * (phase - 0.5) * 2.35 * span,
+          side * R * sin(v) +
+            spread * cos(twist) +
+            tilt * (phase - 0.5) * reach,
+          side * 4 * cos(v) + spread * sin(twist) + pitch * 3,
+        );
+        dir.set(
+          side * 2.35 * span,
+          side * R * 8.92 * cos(v) - spread * 31.4 * sin(twist) + tilt * reach,
+          -side * 35.7 * sin(v) + spread * 31.4 * cos(twist),
+        );
+        size *= min(1, phase * 12, (1 - phase) * 12) * (0.62 + 0.62 * tight);
+      } else if (mode === 7) {
+        // Twelve inclined orbital paths form a revolving sphere.
+        const band = i % 12,
+          v =
+            (TAU * (Math.floor(i / 12) + s * 0.55)) / 100 +
+            t * (0.63 + 0.016 * band);
+        const longitude = (PI * band) / 12 + t * 0.17 + tilt,
+          lat = 0.54 + 0.24 * sin(t * 0.26) + pitch * 0.54;
+        const C = cos(longitude),
+          S = sin(longitude),
+          cl = cos(lat),
+          sl = sin(lat);
+        const R = (4.7 + 0.19 * (f - 0.5)) * tight;
+        pos.set(
+          R * C * cos(v),
+          R * (cl * sin(v) - sl * S * cos(v)) + originY,
+          R * (sl * sin(v) + cl * S * cos(v)),
+        );
+        dir.set(
+          -C * sin(v),
+          cl * cos(v) + sl * S * sin(v),
+          sl * cos(v) - cl * S * sin(v),
+        );
+        size *= 0.48 + 0.38 * tight;
+      } else if (mode === 8) {
+        // Staggered sheets of rain break into outward arcs at the waterline.
+        phase = (u + t * (0.29 + 0.2 * r)) % 1;
+        wrap = true;
+        const z = (r - 0.5) * 10,
+          plane = (cameraZ - z) / 3;
+        const fall = min(1, phase / 0.81),
+          bounce = max(0, (phase - 0.81) / 0.19);
+        const drift = 0.19 + tilt * 0.35;
+        const X = (s - 0.5) * 2.28 * aspect + (fall - 0.5) * drift;
+        pos.set(
+          plane * X + side * bounce * 1.8,
+          plane *
+            (1.17 -
+              1.83 * fall +
+              0.07 * sin(X * 4 + t) +
+              0.18 * sin(bounce * PI)),
+          z + bounce * 2 * cos(a),
+        );
+        if (bounce > 0)
+          dir.set(side * 1.8, plane * 0.18 * PI * cos(bounce * PI), 2 * cos(a));
+        else dir.set(drift, -1.83, 0.05);
+        size *=
+          min(1, phase * 12, 1 - bounce) *
+          (0.75 + r * 0.72) *
+          (0.6 + 0.4 * tight);
+      } else if (mode === 9) {
+        // The fingertips are the centres of two orbits joined by a moving braid.
+        const v = u * TAU + t * 1.74,
+          noise = (s - 0.5) * 0.24;
+        if (i % 3 === 0) {
+          const k = (u + 0.42 * t) % 1,
+            theta = k * TAU * 2 + t * 2;
+          const width = twinWidth * (0.21 + 0.18 * f);
+          pos.set(
+            centerX + vx * (2 * k - 1) - ay * width * sin(theta),
+            centerY + vy * (2 * k - 1) + ax * width * sin(theta),
+            width * cos(theta),
+          );
+          dir.set(
+            2 * vx - ay * width * TAU * 2 * cos(theta),
+            2 * vy + ax * width * TAU * 2 * cos(theta),
+            -width * TAU * 2 * sin(theta),
+          );
+          size *= min(1, k * 10, (1 - k) * 10) * 0.72;
+        } else {
+          const R = twinWidth * (0.63 + 0.39 * f + noise);
+          pos.set(
+            centerX + side * vx + R * cos(v),
+            centerY + side * vy + side * R * sin(v),
+            R * 0.61 * cos(v + t),
+          );
+          dir.set(-sin(v), side * cos(v), -0.61 * sin(v + t));
+          size *= 0.32 + 0.56 * min(1, twinWidth / 2);
+        }
+      } else if (mode === 0) {
         // Paired, banked logarithmic streams. Larger blades sweep across the foreground.
         phase = (u + t * (0.088 + 0.02 * f)) % 1;
         wrap = true;
@@ -639,7 +809,13 @@ export function swordCloud(scene) {
         size *= 2.2 * min(1, phase * 7, (1 - phase) * 9);
       }
       if (first || (wrap && phase < q.phase && age > 0.55)) point.copy(pos);
-      else point.lerp(pos, lag);
+      else if (idle) {
+        const k = 1 - Math.exp(-dt * (2.2 + 2.8 * f));
+        point.lerp(pos, k);
+        // Arc apart as the last formation dissolves.
+        point.x += sin(a) * dt * 9 * Math.exp(-age * 3);
+        point.y += cos(a) * dt * 9 * Math.exp(-age * 3);
+      } else point.lerp(pos, lag);
       q.phase = phase;
       q.dir.lerp(dir.normalize(), min(1, lag * 1.6)).normalize();
       q.scale += (size - q.scale) * lag;

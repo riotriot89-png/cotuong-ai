@@ -1,7 +1,7 @@
 # Vạn Kiếm
 Trình diễn 1.200 phi kiếm 3D trên nền đen, chạy bằng WebGL 2 và Three.js. Chạy `npm ci`, `npm test` và `npm run build`. Có thể phục vụ `dist` qua localhost hoặc HTTPS để dùng cảm ứng, chuột và camera trên thiết bị. Ghép camera điện thoại cần thêm hàm Vercel `api/pair.js` cùng miền.
 
-- Kéo để dẫn kiếm hoặc chọn một trong năm chiêu bằng phím 1–5. Dùng C hoặc nút góc nhìn để chuyển Gần / Xa (mặc định) / Toàn cảnh. Nhấn H để ẩn/hiện giao diện, phím cách để tạm dừng khi đang tương tác với cảnh.
+- Khi chờ lệnh, 1.200 thanh kiếm xanh ngọc trôi tự do khắp màn hình. Kéo một ngón để dẫn kiếm, hai ngón để điều khiển Song Chỉ. Bấm phím 1–9 và 0 để thử mười chiêu. Kiếm tự tản sau khi thả thế tay khoảng 1,2 giây, ngừng kéo 1,8 giây hoặc xem thử bằng nút 9 giây. Nhấn Esc hoặc chạm lại chiêu đang dùng để tản kiếm ngay. Dùng C hoặc nút góc nhìn để chuyển Gần / Xa (mặc định) / Toàn cảnh. Nhấn H để ẩn/hiện giao diện, phím cách để tạm dừng khi đang tương tác với cảnh.
 - Bật camera để dùng tay phải kết ấn và ngón trỏ phải dẫn kiếm. Tay trái điều chỉnh độ nghiêng và tốc độ. Chọn Đảo tay để đổi vai trò.
 - Trên máy tính chọn Điện thoại, quét QR trong 2 phút và kiểm tra mã trên hai màn hình. Trên điện thoại, mở bằng Safari hoặc Chrome, chọn ống kính và nhấn Phát camera. Giữ trang điện thoại mở. Bấm Dừng phát hoặc Tắt camera để ngắt. Khuyến nghị cùng Wi-Fi có hỗ trợ kết nối trực tiếp giữa các thiết bị.
 - Video truyền qua WebRTC, không có âm thanh, không ghi hình. Dùng Google STUN để tìm đường kết nối. Không có máy chủ TURN nên một số mạng sẽ không kết nối được. Máy chủ chỉ trao đổi mô tả phiên mã hóa AES-GCM với thời hạn 120 giây qua Vercel Runtime Cache. MediaPipe nhận diện ngay trên thiết bị mở camera. Điện thoại chỉ truyền khung hình đã lọc và vị trí các khớp tay, không truyền video gốc.
@@ -9,3 +9,18 @@ Trình diễn 1.200 phi kiếm 3D trên nền đen, chạy bằng WebGL 2 và Th
 - Tự tăng sáng khi thiếu sáng. Trong phòng tối, dùng nút Bật đèn màn hình trên điện thoại ghép đôi, hoặc bổ sung đèn thật để thấy rõ tay.
 - `swords.js` dựng kiếm, pháp trận, hạt sáng và quỹ đạo. `vision.js`, `camera.js` và `seals.js` nhận diện tay. `phone.js` ghép đôi và điều khiển luồng camera. Mô hình, WASM và thư viện nhận diện trong `visuals/hands`.
 - Bản phi hành có nhân vật ở commit e577959. Hướng dẫn gameplay trong AGENTS.md chỉ áp dụng cho bản game cũ ở commit 25b4d08.
+
+## Mười thế tay
+
+| Phím | Chiêu | Cử chỉ |
+| --- | --- | --- |
+| 1 | Triệu Kiếm | Duỗi ngón trỏ và giữa |
+| 2 | Kiếm Trận | Xòe bàn tay |
+| 3 | Ngự Kiếm | Chỉ ngón trỏ và di chuyển |
+| 4 | Quy Nhất | Nắm tay |
+| 5 | Thiên Môn | Đưa hai tay lại gần, cùng duỗi trỏ và giữa |
+| 6 | Tam Tài | Duỗi trỏ, giữa và áp út |
+| 7 | Song Long | Duỗi trỏ và út |
+| 8 | Kết Giới | Chạm đầu ngón cái vào ngón trỏ, duỗi ba ngón còn lại |
+| 9 | Kiếm Vũ | Giơ ngón cái lên, khép các ngón khác |
+| 0 | Song Chỉ | Chỉ hai ngón trỏ và di chuyển từng tay độc lập |

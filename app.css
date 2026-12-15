@@ -630,3 +630,69 @@ small {
   padding-block: max(12px, env(safe-area-inset-top))
     max(12px, env(safe-area-inset-bottom));
 }
+
+#seallist kbd {
+  display: inline-block;
+  color: #b8aa8d;
+  font: 12px system-ui;
+  min-width: 18px;
+}
+#seallist > div {
+  align-items: baseline;
+}
+#arts #bank {
+  position: absolute;
+  right: -43px;
+  top: 0;
+  min-width: 40px;
+  width: 40px;
+  gap: 2px;
+  font: 12px system-ui;
+  height: 100%;
+  color: var(--gold);
+}
+#arts[data-page="1"] #bank svg {
+  transform: rotate(180deg);
+}
+@media (max-width: 1320px) {
+  #arts[data-page="0"] button[data-page="1"],
+  #arts[data-page="1"] button[data-page="0"] {
+    display: none;
+  }
+}
+@media (min-width: 1321px) {
+  #arts #bank {
+    display: none;
+  }
+  #arts {
+    gap: clamp(8px, 1vw, 26px);
+  }
+}
+@media (max-width: 690px) {
+  #arts {
+    width: calc(100% - 38px);
+    margin-right: 38px;
+  }
+  #arts #bank {
+    right: -38px;
+    min-width: 35px;
+    width: 35px;
+  }
+  #arts button {
+    font-size: clamp(9px, 2.57vw, 13px);
+    min-width: 0;
+  }
+  .sigil {
+    width: clamp(34px, 10vw, 42px);
+    height: clamp(34px, 10vw, 42px);
+  }
+}
+@media (max-height: 530px) and (max-width: 690px) {
+  #arts button {
+    min-width: 0;
+  }
+  .sigil {
+    width: 33px;
+    height: 33px;
+  }
+}
