@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { sealPose, sealTimer } = require("./visuals/casting");
+const { sealPose, sealTimer } = require("./seals");
 function hand(count, x = 0, side = 1) {
   const landmarks = Array.from({ length: 21 }, () => ({ x, y: 0 }));
   for (let i = 0; i < 4; i++) {
@@ -14,7 +14,7 @@ function hand(count, x = 0, side = 1) {
 assert.equal(sealPose([]), -1);
 for (let side of [-1, 1]) {
   for (const [count, expected] of [
-    [0, -1],
+    [0, 4],
     [1, 3],
     [2, 0],
     [3, -1],
@@ -35,14 +35,14 @@ function feed(pose, start, end) {
 }
 feed(0, 0, 450);
 feed(-1, 500, 800);
-feed(0, 850, 1400);
+feed(0, 850, 1250);
 assert.deepEqual(shots, []);
-feed(0, 1450, 3500);
+feed(0, 1300, 3500);
 assert.deepEqual(shots, [0]);
 feed(-1, 3550, 3850);
 feed(0, 3900, 4900);
 feed(3, 4950, 6200);
 assert.deepEqual(shots, [0, 0, 3]);
 console.log(
-  "Four seals, mirrored poses, interruptions and single cast lock passed",
+  "Five seals, mirrored poses, interruptions and single cast lock passed",
 );

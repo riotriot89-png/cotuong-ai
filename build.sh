@@ -1,6 +1,8 @@
 #!/bin/bash
 set -eu
-mkdir -p public
-cp index.html game.js rules.js admin.html autumn.webp frames.webp brush.svg art.css hero.webp meditate.webp public/
-cp -R fonts icons.webp ui.css public/
-cp -R visuals public/
+dest=dist
+mkdir -p "$dest"
+cp index.html app.css seals.js main.js swords.js camera.js world.js figure.js "$dest/"
+cp -R fonts visuals/hands "$dest/"
+cp node_modules/three/build/three.{core,module}.min.js "$dest/"
+cp node_modules/three/LICENSE "$dest/THREE-LICENSE.txt"
