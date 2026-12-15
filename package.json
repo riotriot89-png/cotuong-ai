@@ -2,10 +2,12 @@
   "name": "van-kiem",
   "private": true,
   "dependencies": {
+    "@vercel/functions": "^4.0.1",
+    "qrcode-generator": "^2.0.4",
     "three": "0.174.0"
   },
   "scripts": {
     "build": "bash build.sh",
-    "test": "node casting.test.cjs"
+    "test": "node casting.test.cjs && node pair.test.cjs"
   }
 }

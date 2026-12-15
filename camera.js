@@ -17,9 +17,12 @@ export function setupHands({ state, cast, announce, names }) {
     leftLast = 0,
     lastTime = -1,
     timer = sealTimer(),
-    scheduled;
+    scheduled,
+    remoteClosed;
   function stop() {
     epoch++;
+    const release = remoteClosed;
+    remoteClosed = null;
     clearTimeout(scheduled);
     stream?.getTracks().forEach((track) => track.stop());
     video.srcObject = null;
@@ -29,13 +32,14 @@ export function setupHands({ state, cast, announce, names }) {
     screen.hidden = true;
     loading = false;
     label.textContent = "Bật camera";
-    state.manualStop = false;
+
     state.pilot = false;
     state.tracking = false;
     state.turn = state.lift = 0;
     timer = sealTimer();
     steeringFrames = rightLast = leftLast = 0;
     lastTime = -1;
+    release?.();
   }
   const clamp = (v) => Math.min(1, Math.max(-1, v));
   const zone = (x) =>
@@ -96,8 +100,7 @@ export function setupHands({ state, cast, announce, names }) {
     if (
       left &&
       (hands.length === 2 || steeringFrames >= 3 || state.pilot) &&
-      !both &&
-      !state.manualStop
+      !both
     ) {
       leftLast = t;
       state.pilot = true;
@@ -146,11 +149,11 @@ export function setupHands({ state, cast, announce, names }) {
         ? "Dẫn kiếm"
         : left
           ? state.lift < -0.05
-            ? "↓ Hạ"
+            ? "↓ Nghiêng"
             : state.lift > 0.05
-              ? "↑ Lên"
-              : "Lái ✓"
-          : "Thiếu tay lái") +
+              ? "↑ Nghiêng"
+              : "Chỉnh trận ✓"
+          : "Chờ chỉnh trận") +
       "  ·  " +
       (pose < 0
         ? right
@@ -165,7 +168,9 @@ export function setupHands({ state, cast, announce, names }) {
     swap = localStorage.getItem("vanDuSwapHands") === "1";
   } catch {}
   const roles = () =>
-    swap ? "Tay phải lái · Tay trái kết ấn" : "Tay trái lái · Tay phải kết ấn";
+    swap
+      ? "Tay phải chỉnh trận · Tay trái kết ấn"
+      : "Tay trái chỉnh trận · Tay phải kết ấn";
   function updateRoles() {
     $("swap").setAttribute("aria-pressed", String(swap));
     $("swap").textContent = swap ? "Đặt lại tay" : "Đảo tay";
@@ -187,28 +192,31 @@ export function setupHands({ state, cast, announce, names }) {
     state.pilot = false;
     announce(roles());
   };
-  camera.onclick = async () => {
+  async function start(remote, closed) {
     if (loading || stream) {
       stop();
       announce("Đã tắt camera");
       return;
     }
-    if (!navigator.mediaDevices?.getUserMedia) {
-      announce("Camera cần HTTPS. Bạn có thể kéo để lái.");
+    if (!remote && !navigator.mediaDevices?.getUserMedia) {
+      announce("Camera cần HTTPS. Bạn có thể kéo để dẫn kiếm.");
       return;
     }
+    remoteClosed = closed;
     const id = ++epoch;
     loading = true;
     label.textContent = "Hủy";
     try {
-      const media = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: "user",
-          width: { ideal: 640 },
-          height: { ideal: 480 },
-        },
-        audio: false,
-      });
+      const media =
+        remote ||
+        (await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: "user",
+            width: { ideal: 640 },
+            height: { ideal: 480 },
+          },
+          audio: false,
+        }));
       if (id !== epoch) {
         media.getTracks().forEach((x) => x.stop());
         return;
@@ -250,14 +258,16 @@ export function setupHands({ state, cast, announce, names }) {
         stop();
         announce(
           e.name === "NotAllowedError"
-            ? "Chưa cấp quyền camera · Kéo để lái"
-            : "Không mở được camera · Kéo để lái",
+            ? "Chưa cấp quyền camera · Kéo để dẫn kiếm"
+            : "Không mở được camera · Kéo để dẫn kiếm",
         );
       }
     }
-  };
+  }
+  camera.onclick = () => start();
   window.addEventListener("pagehide", stop);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && stream) stop();
   });
+  return { start, stop };
 }

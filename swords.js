@@ -1,311 +1,651 @@
 import * as T from "./three.module.min.js";
-const GUIDED = 3,
-  UNITY = 4,
-  PORTAL = 2;
-const { sin, cos, PI, pow, min, max } = Math,
+const { sin, cos, PI, min, max, pow, abs, sqrt } = Math,
   TAU = PI * 2;
-// Faceted double-edged blades, each with a jade ridge, swept gilt quillons and a wrapped grip.
-function swordGeometry() {
-  const pos = [],
-    rgb = [];
-  function face(a, b, c, color) {
-    pos.push(...a, ...b, ...c);
-    const col = new T.Color(color);
-    for (let i = 0; i < 3; i++) rgb.push(col.r, col.g, col.b);
+const N = 1200;
+const ink = 0x082330,
+  jade = 0x41fbf5,
+  ice = 0xf0ffff,
+  gilt = 0xffcf72,
+  bronze = 0x8c4c21,
+  pale = 0xfff1bf;
+// Facets share a raised spine. The central sword has a separate, high-detail mesh.
+function blade(royal = false) {
+  const points = [],
+    colors = [],
+    color = new T.Color();
+  function tri(a, b, c, hue) {
+    points.push(...a, ...b, ...c);
+    color.set(hue);
+    for (let i = 0; i < 3; i++) colors.push(color.r, color.g, color.b);
   }
-  function shard(y, w, d, bottom, top, left, right) {
-    const A = [0, top, 0],
-      B = [0, bottom, 0],
-      C = [w, y, 0],
-      D = [-w, y, 0],
-      F = [0, y, d],
-      G = [0, y, -d];
-    for (const m of [F, G]) {
-      face(A, C, m, left);
-      face(A, m, D, right);
-      face(B, m, C, left);
-      face(B, D, m, right);
-    }
+  function quad(a, b, c, d, hue) {
+    tri(a, b, c, hue);
+    tri(a, c, d, hue);
   }
-  shard(-0.19, 0.041, 0.019, -0.27, 0.63, 0xc5ffff, 0x1074a8);
-  shard(-0.34, 0.021, 0.017, -0.51, -0.22, 0xe99541, 0x42251d);
-  shard(-0.515, 0.031, 0.024, -0.58, -0.48, 0xf8b871, 0xfff1ac);
-  for (let s of [-1, 1]) {
-    const a = [s * 0.136, -0.16, 0],
-      b = [0, -0.29, 0],
-      e = [0, -0.188, 0];
-    for (let d of [-1, 1]) {
-      const k = [s * 0.082, -0.222, 0.024 * d];
-      face(e, k, b, 0xffe397);
-      face(e, a, k, 0xda8524);
-      face(k, a, b, 0xfff1b3);
-    }
+  function cut(x, y, w, h, z, a, b, c) {
+    const tip = [x, y + h, z],
+      foot = [x, y - h, z],
+      centre = [x, y, z + w * 0.48],
+      r = [x + w, y, z],
+      l = [x - w, y, z];
+    tri(tip, l, centre, a);
+    tri(tip, centre, r, b);
+    tri(foot, l, centre, c);
+    tri(foot, r, centre, a);
   }
-  const g = new T.BufferGeometry();
-  g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
-  g.setAttribute("color", new T.Float32BufferAttribute(rgb, 3));
-  return g;
-}
-export function swordCloud(group) {
-  const N = 1200,
-    mat = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
-  const cloud = new T.InstancedMesh(swordGeometry(), mat, N);
-  cloud.frustumCulled = false;
-  cloud.instanceMatrix.setUsage(T.DynamicDrawUsage);
-  group.add(cloud);
-  const trails = new T.BufferGeometry(),
-    lines = new T.BufferAttribute(new Float32Array(N * 6), 3);
-  trails.setAttribute("position", lines);
-  const glow = new T.LineSegments(
-    trails,
-    new T.LineBasicMaterial({
-      color: 0x64efff,
-      transparent: true,
-      blending: T.AdditiveBlending,
-      opacity: 0.52,
-      depthWrite: false,
-    }),
-  );
-  glow.frustumCulled = false;
-  group.add(glow);
-  const rot = new T.Object3D(),
-    axis = new T.Vector3(0, 1, 0),
-    aim = new T.Vector3(),
-    tmp = new T.Vector3(),
-    pos = new T.Vector3();
-  const particles = Array.from({ length: N }, (_, i) => ({
-    point: new T.Vector3(),
-    side: i % 2 ? 1 : -1,
-    r: Math.random(),
-    s: Math.random(),
-    t: Math.random(),
-    u: Math.random(),
-    direction: new T.Vector3(0, 1, 0),
-  }));
-  let mode = 0,
-    age = 0,
-    first = true;
-  function cast(id) {
-    mode = id;
-    age = 0;
-    glow.material.color.set(
-      [0x6ce4ff, 0xffbb4b, 0xffe881, 0x5dffec, 0x99abff][id],
+  function shard(A, B, C, D, palette) {
+    const centroid = A.map(
+      (v, i) => (v + B[i] + C[i] + D[i]) * 0.25 + (i === 2 ? 0.005 : 0),
+    );
+    [A, B, C, D].forEach((v, i) =>
+      tri(v, [B, C, D, A][i], centroid, palette[i]),
     );
   }
-  function fly(time, dt, target, turn) {
-    age += dt;
-    const pulse = Math.exp(-age * 2.3),
-      gather = 1 - pulse,
-      lag = 1 - Math.exp(-dt * (mode === GUIDED ? 19 : 5));
-    for (let i = 0; i < N; i++) {
-      const p = particles[i],
-        { r, s, t, u, side, point, direction } = p;
-      const a = TAU * r,
-        band = i % 12;
-      let size = 0.46 + s * 0.5;
-      if (mode === 0) {
-        // Twin rivers: move away from the rider, then spiral up towards the horizon.
-        const f = (u + time * (0.047 + 0.018 * r)) % 1,
-          z = 2.6 - 54 * f;
-        const phase = TAU * f * 1.17 + band * 0.04,
-          theta = a + time * 0.51 + 6 * f,
-          radius = (0.3 + 2.4 * f) * s;
-        const x = side * (2 + 12 * sin(f * PI) + radius * cos(theta));
-        const y =
-          0.26 + sin(phase - 0.85) * (1.2 + f * 6) + 1.4 + radius * sin(theta);
-        pos.set(x, y, z);
-        aim.set(
-          side * (0.74 * cos(f * PI) - radius * 0.115 * sin(theta)),
-          0.16 + (0.31 + f * 0.74) * cos(phase - 0.85),
-          -1,
+  const half = royal ? 0.03 : 0.041;
+  for (const side of [-1, 1]) {
+    const line = [
+      [0.57, 0],
+      [0.435, half * 0.69],
+      [-0.093, half],
+      [-0.19, half * 0.72],
+    ];
+    for (let j = 1; j < line.length; j++) {
+      const [ya, wa] = line[j - 1],
+        [yb, wb] = line[j],
+        l = side;
+      const P = (y, w, factor, depth) => [w * l * factor, y, depth * w];
+      for (const face of [1, -1]) {
+        const A = (f, z) => P(ya, wa, f, z * face),
+          B = (f, z) => P(yb, wb, f, z * face);
+        quad(
+          A(1, 0),
+          A(0.77, 0.16),
+          B(0.77, 0.16),
+          B(1, 0),
+          l > 0 ? ice : 0xa2efff,
         );
-        size *= (0.84 + sin(PI * f) * 0.65) * min(1, f * 15, (1 - f) * 16);
-        // Outer escort blades are deliberately readable in the foreground.
-        if (i < 36) {
-          const theta = (i >> 1) * 0.34 + time * 0.52;
-          pos.set(
-            side * (2.45 + 0.98 * cos(theta)),
-            1.12 + 1.46 * sin(theta),
-            -1.8 + sin(theta) * 2.35,
-          );
-          aim.set(side * 0.26 * sin(theta), 0.94, 0.48 * cos(theta) - 0.4);
-          size = 0.76 + 0.48 * cos(theta);
+        quad(
+          A(0.77, 0.16),
+          A(0.12, 0.41),
+          B(0.12, 0.41),
+          B(0.77, 0.16),
+          l > 0 ? (royal ? 0x107e95 : 0x19c6d8) : 0x96fffa,
+        );
+        quad(A(0.12, 0.41), A(0, 0.44), B(0, 0.44), B(0.12, 0.41), ice);
+      }
+    }
+    const g = royal ? 0.15 : 0.115;
+    const v = (x, y, z = 0.016) => [x * side, y, z];
+    shard(
+      v(0.001, -0.156),
+      v(g * 0.63, -0.158),
+      v(g, -0.096),
+      v(g * 0.53, -0.193),
+      [pale, gilt, bronze, gilt],
+    );
+    shard(
+      v(0.003, -0.165),
+      v(g * 0.56, -0.188),
+      v(g * 0.29, -0.223),
+      v(0, -0.194),
+      [bronze, gilt, pale, bronze],
+    );
+    if (royal) {
+      for (let feather = 0; feather < 3; feather++) {
+        const x = 0.104 - feather * 0.024,
+          y = -0.077 + feather * 0.023;
+        shard(
+          v(0.012, -0.154, 0.019),
+          v(x * 0.59, -0.124, 0.021),
+          v(x, y, 0.021),
+          v(x * 0.75, -0.15, 0.02),
+          [pale, ice, bronze, gilt],
+        );
+        tri(
+          v(x * 0.75, -0.15, 0.022),
+          v(x, -0.138, 0.02),
+          v(x, y, 0.021),
+          0x47f7f4,
+        );
+      }
+      shard(
+        v(0, -0.179, 0.025),
+        v(0.052, -0.16, 0.025),
+        v(0.096, -0.223, 0.027),
+        v(0.044, -0.193, 0.026),
+        [ice, ink, gilt, bronze],
+      );
+      for (let j = 0; j < 5; j++) {
+        const y = -0.11 + j * 0.023;
+        tri(
+          v(0.009, y, 0.017),
+          v(0.021, y + 0.022, 0.011),
+          v(0.011, y + 0.004, 0.017),
+          pale,
+        );
+      }
+      shard(
+        v(0, -0.13, 0.018),
+        v(0.024, -0.08, 0.01),
+        v(0.016, 0.17, 0.008),
+        v(0.006, -0.076, 0.018),
+        [bronze, pale, gilt, gilt],
+      );
+      for (let j = 0; j < 4; j++)
+        cut(
+          0.015 * side,
+          -0.375 + j * 0.048,
+          0.003,
+          0.013,
+          0.014,
+          gilt,
+          pale,
+          bronze,
+        );
+    }
+  }
+  const w = royal ? 0.014 : 0.019;
+  quad(
+    [-w, -0.167, 0],
+    [w, -0.167, 0],
+    [w, -0.408, 0],
+    [-w, -0.408, 0],
+    royal ? ink : bronze,
+  );
+  quad(
+    [-w, -0.203, 0.002],
+    [0, -0.203, 0.013],
+    [0, -0.399, 0.013],
+    [-w, -0.399, 0.002],
+    royal ? 0x165163 : gilt,
+  );
+  if (royal) {
+    for (let i = 0; i < 14; i++) {
+      const y = -0.222 - i * 0.012;
+      quad(
+        [-w, y, 0.014],
+        [w, y - 0.012, 0.014],
+        [w, y - 0.016, 0.014],
+        [-w, y - 0.004, 0.014],
+        i % 3 ? 0x419293 : gilt,
+      );
+    }
+    for (const y of [-0.203, -0.213, -0.385, -0.395]) {
+      quad(
+        [-0.019, y, 0.016],
+        [0.019, y, 0.016],
+        [0.019, y - 0.007, 0.016],
+        [-0.019, y - 0.007, 0.016],
+        gilt,
+      );
+    }
+    cut(0, -0.169, 0.045, 0.09, 0.031, pale, gilt, bronze);
+    cut(0, -0.169, 0.032, 0.06, 0.051, bronze, ink, gilt);
+    cut(0, -0.169, 0.019, 0.038, 0.066, ice, jade, 0x11bbc2);
+    cut(0, 0.11, 0.009, 0.035, 0.016, bronze, pale, gilt);
+  }
+  cut(0, -0.419, 0.031, 0.047, 0.016, pale, gilt, bronze);
+  if (royal) cut(0, -0.419, 0.017, 0.029, 0.031, ice, jade, 0x17ced7);
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.Float32BufferAttribute(points, 3));
+  geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  return geo;
+}
+const additive = {
+  transparent: true,
+  depthWrite: false,
+  blending: T.AdditiveBlending,
+};
+function radialTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext("2d"),
+    grad = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+  for (let i = 0; i <= 48; i++) {
+    const q = i / 48;
+    grad.addColorStop(q, "rgba(255,255,255," + pow(1 - q, 3.6) + ")");
+  }
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+  return new T.CanvasTexture(canvas);
+}
+// Each gate consists of concentric engraved arcs, spokes and broken trigrams.
+function gate(layer) {
+  const verts = [],
+    hues = [],
+    tint = new T.Color();
+  function line(a, r, b, R, bright = 0.6) {
+    verts.push(r * cos(a), r * sin(a), 0, R * cos(b), R * sin(b), 0);
+    tint.set(layer === 1 ? 0x7cfbfb : 0xffcb72).multiplyScalar(bright);
+    for (let k = 0; k < 2; k++) hues.push(tint.r, tint.g, tint.b);
+  }
+  const circle = (r, l) => {
+    for (let i = 0; i < 288; i++)
+      line((TAU * i) / 288, r, (TAU * (i + 1)) / 288, r, l);
+  };
+  if (layer === 0) {
+    circle(1, 1);
+    circle(0.982, 0.36);
+    circle(0.798, 0.83);
+    circle(0.783, 0.28);
+    for (let i = 0; i < 96; i++) {
+      const a = (TAU * i) / 96;
+      line(a, 1, a, i % 4 ? 1.014 : 1.035, i % 4 ? 0.38 : 1.2);
+    }
+    for (let i = 0; i < 8; i++) {
+      const a = (TAU * i) / 8;
+      for (let j = 0; j < 3; j++) {
+        const r = 0.857 + j * 0.038;
+        for (const side of [-1, 1])
+          for (let v = 0; v < 4; v++)
+            line(
+              a + side * 0.11,
+              r + 0.004 * v,
+              a + side * ((i >> j) & 1 ? 0.018 : 0),
+              r + 0.004 * v,
+              1.45,
+            );
+      }
+      const b = a + PI / 8;
+      for (const side of [-1, 1]) {
+        line(b, 0.807, b + side * 0.045, 0.897, 0.8);
+        line(b + side * 0.045, 0.897, b, 0.975, 0.8);
+        line(b, 0.857, b + side * 0.014, 0.897, 1.2);
+        line(b + side * 0.014, 0.897, b, 0.937, 1.2);
+      }
+    }
+  } else if (layer === 1) {
+    circle(0.666, 0.42);
+    circle(0.685, 0.65);
+    circle(0.431, 0.36);
+    for (let i = 0; i < 12; i++) {
+      const a = (TAU * i) / 12;
+      line(a, 0.665, a + TAU / 4, 0.665, 0.2);
+      line(a, 0.5, a, 0.76, 0.54);
+      for (let side of [-1, 1]) {
+        line(a, 0.75, a + side * 0.035, 0.692, 1);
+        line(a + side * 0.035, 0.692, a, 0.63, 1);
+      }
+    }
+  } else {
+    circle(1.147, 0.24);
+    circle(1.32, 0.15);
+    for (let i = 0; i < 24; i++) {
+      const a = (TAU * i) / 24;
+      for (let sign of [-1, 1]) {
+        line(a, 1.055, a + sign * 0.08, 1.146, 0.45);
+        line(a + sign * 0.08, 1.146, a, i % 3 === 0 ? 1.43 : 1.245, 0.34);
+      }
+      if (i % 3 === 0) line(a, 1.06, a, 1.49, 0.38);
+    }
+  }
+  return new T.LineSegments(
+    new T.BufferGeometry()
+      .setAttribute("position", new T.Float32BufferAttribute(verts, 3))
+      .setAttribute("color", new T.Float32BufferAttribute(hues, 3)),
+    new T.LineBasicMaterial({ vertexColors: true, ...additive }),
+  );
+}
+// Screen-facing luminous wakes share the instance transforms of the blades.
+function wakes(cloud) {
+  const g = new T.PlaneGeometry(1, 1);
+  const m = new T.ShaderMaterial({
+    ...additive,
+    uniforms: { tint: { value: new T.Color(0x27fbf7) }, gain: { value: 1 } },
+    vertexShader: `
+ varying vec2 tex; varying float wakeValue;
+ void main(){
+  vec4 centre=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
+  vec3 heading=mat3(modelViewMatrix)*instanceMatrix[1].xyz;
+  vec2 right=normalize(vec2(heading.y,-heading.x)+vec2(.0001));
+  vec2 local=uv-vec2(.5,.715);
+  centre.xyz+=heading*(local.y*3.);
+  centre.xy+=right*length(heading)*local.x*.57;
+  gl_Position=projectionMatrix*centre;
+  tex=uv; wakeValue=instanceColor.g;
+ }`,
+    fragmentShader: `
+ varying vec2 tex; varying float wakeValue;
+ uniform vec3 tint;uniform float gain;
+ void main(){
+  float x=abs(tex.x-.5)*2.,y=tex.y;
+  float tail=pow(y,1.9)*(1.-smoothstep(.71,.93,y));
+  float rim=exp(-x*x*8.-pow(abs(y-.73)*6.,2.))*(1.-smoothstep(.88,1.,y));
+  float trail=tail*(exp(-x*9.)*.85+exp(-x*46.)*.98);
+  gl_FragColor=vec4(tint*(rim*.25+trail)*wakeValue*gain,1.);
+  #include <colorspace_fragment>
+ }`,
+  });
+  const glow = new T.InstancedMesh(g, m, N);
+  glow.instanceMatrix = cloud.instanceMatrix;
+  glow.instanceColor = cloud.instanceColor;
+  glow.frustumCulled = false;
+  return glow;
+}
+export function swordCloud(scene) {
+  const material = new T.MeshBasicMaterial({
+    vertexColors: true,
+    side: T.DoubleSide,
+  });
+  const cloud = new T.InstancedMesh(blade(), material, N);
+  cloud.frustumCulled = false;
+  cloud.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  const hero = new T.Mesh(blade(true), material);
+  const halo = [0, 1, 2].map(gate);
+  const texture = radialTexture();
+  function glow(root, color, x, y, z, w, h, alpha) {
+    const light = new T.Sprite(
+      new T.SpriteMaterial({
+        map: texture,
+        color,
+        opacity: alpha,
+        ...additive,
+      }),
+    );
+    light.position.set(x, y, z);
+    light.scale.set(w, h, 1);
+    root.add(light);
+    return light;
+  }
+  const mist = glow(scene, 0x026871, 0, 0, -6, 17, 15, 0.66);
+  const aura = glow(hero, 0x00fffa, 0, 0.134, -0.025, 0.34, 1.83, 0.83);
+  glow(hero, 0x18e7ff, 0, -0.18, -0.03, 0.65, 0.57, 0.47);
+  const flare = glow(hero, ice, 0, -0.17, 0.085, 0.56, 0.012, 0.9);
+  glow(hero, ice, 0, -0.17, 0.085, 0.014, 0.2, 0.9);
+  glow(hero, 0x39ffff, 0, -0.17, 0.085, 0.11, 0.11, 0.95);
+  glow(hero, ice, 0, 0.567, 0.01, 0.2, 0.007, 1);
+  glow(hero, 0x81ffff, 0, 0.567, 0.01, 0.06, 0.06, 1);
+  const flash = glow(scene, 0xaafffb, 0, 0, 1, 14, 10, 0);
+  const cursor = glow(scene, 0xb6fff9, 0, 0, 1, 1, 1, 0.9);
+  const dustGeo = new T.BufferGeometry(),
+    p = [],
+    rgb = [];
+  let seed = 87263;
+  const rand = () =>
+    (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
+  for (let i = 0; i < 2200; i++) {
+    p.push((rand() - 0.5) * 42, (rand() - 0.5) * 20, -8 + rand() * 13);
+    const color = new T.Color(i % 3 ? 0xffc769 : 0x4dbdce).multiplyScalar(
+      pow(rand(), 2),
+    );
+    rgb.push(color.r, color.g, color.b);
+  }
+  dustGeo.setAttribute("position", new T.Float32BufferAttribute(p, 3));
+  dustGeo.setAttribute("color", new T.Float32BufferAttribute(rgb, 3));
+  const dust = new T.Points(
+    dustGeo,
+    new T.PointsMaterial({
+      vertexColors: true,
+      size: 0.042,
+      ...additive,
+      opacity: 0.74,
+    }),
+  );
+  const particles = Array.from({ length: N }, (_, i) => {
+    const r = rand(),
+      s = rand(),
+      u = rand(),
+      f = rand(),
+      a = rand() * TAU;
+    const color = new T.Color(
+      i % 13 === 0 ? 0xffad4c : i % 4 === 0 ? 0x4ed6ef : 0xb9ffff,
+    );
+    cloud.setColorAt(i, color.multiplyScalar(0.12 + 0.88 * r * r));
+    return {
+      r,
+      s,
+      u,
+      f,
+      a,
+      point: new T.Vector3(),
+      dir: new T.Vector3(0, 1, 0),
+      scale: 0,
+      phase: 0,
+    };
+  });
+  // Small glints and drifting fragments of gold around the moving seal.
+  const motes = new T.BufferGeometry(),
+    drift = [],
+    shades = [];
+  for (let j = 0; j < 540; j++) {
+    const a = rand() * TAU,
+      r = 1.4 + rand() * rand() * 8;
+    drift.push(r * cos(a), r * sin(a), rand() * 5 - 3);
+    const c = new T.Color(j % 5 === 0 ? 0x62ffff : 0xffb951).multiplyScalar(
+      0.1 + rand(),
+    );
+    shades.push(c.r, c.g, c.b);
+  }
+  motes.setAttribute("position", new T.Float32BufferAttribute(drift, 3));
+  motes.setAttribute("color", new T.Float32BufferAttribute(shades, 3));
+  const sparks = new T.Points(
+    motes,
+    new T.PointsMaterial({
+      map: texture,
+      vertexColors: true,
+      size: 0.21,
+      ...additive,
+    }),
+  );
+  const stars = new T.Group();
+  for (let j = 0; j < 8; j++) {
+    const a = (j * PI) / 4,
+      r = 2.84;
+    glow(stars, 0xffcc71, r * cos(a), r * sin(a), 0, 0.32, 0.32, 0.8);
+    glow(stars, 0xffdfa3, r * cos(a), r * sin(a), 0, 0.54, 0.022, 1);
+    glow(stars, 0xffdfa3, r * cos(a), r * sin(a), 0, 0.022, 0.54, 1);
+  }
+  scene.add(stars, sparks);
+  const trail = wakes(cloud);
+  scene.add(...halo, hero, cloud, trail, dust);
+  const obj = new T.Object3D(),
+    axis = new T.Vector3(0, 1, 0),
+    pos = new T.Vector3(),
+    dir = new T.Vector3();
+  let mode = 0,
+    age = 10,
+    first = true,
+    heroSize = 1;
+  const palette = [0x0fd8e6, 0xffa637, 0x9564ff, 0x00ffe6, 0xff6426];
+  function cast(id) {
+    mode = id;
+    age = first ? 10 : 0;
+    const color = palette[id];
+    trail.material.uniforms.tint.value.set(color);
+    mist.material.color.set(color).multiplyScalar(0.16);
+    aura.material.color.set(color);
+    flash.material.color.set(color);
+  }
+  function step(t, dt, aspect, x, y, tilt, pitch) {
+    age += dt;
+    const pulse = Math.exp(-age * 4),
+      lag = first ? 1 : 1 - Math.exp(-dt * (mode === 3 ? 18 : 8));
+    const half = 5 * aspect;
+    const compact = min(1, aspect * 1.45);
+    const focusX = x * half * 0.97,
+      focusY = y * 4.8;
+    const originY = 0.23;
+    const bank = 0.34 + 0.12 * sin(t * 0.27) + tilt * 0.55;
+    const ca = cos(bank),
+      sa = sin(bank);
+    heroSize +=
+      ((mode === 3 || mode === 2
+        ? 0
+        : mode === 4
+          ? 1.2
+          : mode === 1
+            ? 0.68
+            : 1) -
+        heroSize) *
+      lag;
+    hero.visible = heroSize > 0.02;
+    hero.position.set(
+      0.09 * sin(t * 0.61) + tilt * 0.32,
+      originY + 0.085 * sin(t * 1.2),
+      1.45,
+    );
+    hero.rotation.set(
+      pitch * 0.2,
+      0.36 * sin(t * 0.75) + tilt * 0.58,
+      tilt * -0.16,
+    );
+    hero.scale.setScalar(
+      5.28 * heroSize * (0.86 + 0.14 * compact) * (1 + pulse * 0.1),
+    );
+    flare.material.opacity = 0.65 + 0.32 * sin(3.1 * t);
+    mist.position.set(
+      mode === 3 ? focusX : 0,
+      mode === 3 ? focusY : originY,
+      -6,
+    );
+    flash.material.opacity = pulse * 0.8;
+    cursor.visible = mode === 3;
+    cursor.position.set(focusX, focusY, 0);
+    dust.rotation.z = t * 0.014;
+    dust.position.y = cos(t * 0.3) * 0.7;
+    const radius =
+      (mode === 3 ? 0.72 : mode === 1 ? 4.4 : mode === 2 ? 3.4 : 2.54) *
+      (0.68 + 0.32 * compact);
+    sparks.rotation.set(0.27 * sin(t * 0.33), 0.24 * cos(t * 0.32), t * 0.14);
+    sparks.material.opacity = 0.78 + 0.21 * sin(t * 2);
+    stars.visible = mode !== 3;
+    stars.position.set(tilt * 0.2, originY, -1.6);
+    stars.scale.setScalar(radius / 2.54);
+    stars.rotation.z = t * 0.082;
+    halo.forEach((ring, i) => {
+      const scale = 1.22 * radius * (1 + pulse * 0.6 + 0.012 * sin(2 * t + i));
+      ring.scale.setScalar(scale);
+      ring.position.set(
+        (mode === 3 ? focusX : tilt * 0.2) * 1.22,
+        (mode === 3 ? focusY : originY) * 1.22,
+        -3.3,
+      );
+      ring.rotation.set(
+        -pitch * 0.42 + 0.08 * sin(t * 0.4),
+        tilt * 0.38,
+        i === 0 ? t * 0.082 : i === 1 ? -t * 0.13 : t * 0.047,
+      );
+      ring.material.opacity =
+        (mode === 1 || mode === 2 ? 0.79 : 0.52) * (i === 2 ? 0.57 : 1);
+    });
+    trail.material.uniforms.gain.value =
+      mode === 1 ? 0.26 : mode === 0 ? 0.48 : 0.6;
+    for (let i = 0; i < N; i++) {
+      const q = particles[i],
+        { r, s, u, f, a, point } = q,
+        side = i % 2 ? 1 : -1;
+      let size = 0.26 + r * r * 0.62,
+        phase = 0,
+        wrap = false;
+      if (mode === 0) {
+        // Paired, banked logarithmic streams. Larger blades sweep across the foreground.
+        phase = (u + t * (0.088 + 0.02 * f)) % 1;
+        wrap = true;
+        const k = 1 - phase;
+        const A = phase * 3.85 - 1.16 + 0.16 * sin(t * 0.3) + 0.36 * (s - 0.5);
+        const radius = 2.4 + 6.4 * k * k;
+        const scatter = (f - 0.5) * (0.65 + k * 2.7);
+        const R = radius + scatter;
+        const X = side * R * cos(A),
+          Y = side * (2.65 + 1.5 * k + scatter) * sin(A);
+        const dx = side * (-12.8 * k * cos(A) - R * 3.85 * sin(A));
+        const dy =
+          side * ((2.65 + 1.5 * k + scatter) * 3.85 * cos(A) - 1.5 * sin(A));
+        const w = max(0.39, aspect * 0.8);
+        const z = -5 + 9.5 * k + (s - 0.5) * 2.8;
+        pos.set(
+          (X * ca - Y * sa) * w,
+          X * sa * 0.74 + Y * ca + originY + pitch * k * 1.8,
+          z,
+        );
+        dir.set((dx * ca - dy * sa) * w, dx * sa * 0.74 + dy * ca, -9);
+        size *=
+          (0.43 + 1.22 * k) *
+          min(1, phase * 11, k * 6) *
+          (0.72 + 0.28 * compact);
+        if (i < 84) {
+          const theta = (TAU * (i % 42)) / 42 + t * (i < 42 ? 0.12 : -0.1);
+          const R = (i < 42 ? 3.65 : 4.65) * (0.75 + 0.25 * compact);
+          pos.set(R * cos(theta), R * sin(theta) + originY, -4);
+          dir.set(cos(theta), sin(theta), -0.14);
+          size = i < 42 ? 0.47 : 0.72;
         }
       } else if (mode === 1) {
-        const angle = i * 2.4 + time * (0.43 + band * 0.021),
-          R = 4.45 + band * 1.02;
+        const ring = i % 10,
+          j = (i - ring) / 10;
+        const angle =
+          (TAU * (j + (ring % 2) * 0.5)) / 120 +
+          t * (ring % 2 ? 1 : -1) * (0.05 + ring * 0.014);
+        const R =
+          1.35 +
+          ring * (0.52 + aspect * 0.13) +
+          0.16 * sin(angle * 8 + t * 1.2);
+        const z =
+          sin(angle * 4 + ring * 0.67 + t) * 0.48 +
+          pitch * R * sin(angle) +
+          tilt * R * cos(angle);
+        pos.set(cos(angle) * R, sin(angle) * R + originY, z);
+        dir.set(
+          cos(angle + 0.16 * sin(t + ring)),
+          sin(angle + 0.16 * sin(t + ring)),
+          0.22 * sin(t + ring),
+        );
+        size = (0.35 + ring * 0.071) * (j % 3 === 0 ? 1.1 : 0.7);
+      } else if (mode === 3) {
+        phase = (u + t * (0.36 + 0.07 * f)) % 1;
+        wrap = true;
+        const k = 1 - phase,
+          angle = a + phase * 5.6 - t * 0.68;
+        const hx = side * half * (1.12 + 0.55 * sin(phase * PI)),
+          hy = (s - 0.5) * 10 + side * 3.6 * sin(phase * PI + t * 0.7);
+        const radius = k * (1.22 + 0.96 * r);
         pos.set(
-          R * cos(angle),
-          1.25 + R * sin(angle) * 0.69,
-          -7 - band * 1.9 + cos(3 * angle + time) * 0.74,
+          hx * k + focusX * phase + radius * cos(angle),
+          hy * k + focusY * phase + radius * sin(angle),
+          k * (5 * sin(a) + 2),
         );
-        aim.set(cos(angle), sin(angle), -0.48);
-        size = 0.57 + 0.05 * band;
-      } else if (mode === GUIDED) {
-        // Two helical streams contract into the projected fingertip.
-        const f = (u + time * 0.43) % 1,
-          q = 1 - f,
-          angle = a + f * 6 - time * 2;
-        const ox = side * (3.2 + 2.2 * sin(f * PI)),
-          oy = 1.4 + sin(f * PI) * 1.8;
-        const spread = (q * 1.95 + 0.08) * r;
-        pos.set(
-          q * ox + target.x * f + spread * sin(angle),
-          q * oy + target.y * f + spread * cos(angle),
-          target.z * f,
+        dir.set(
+          focusX - hx - radius * 5.6 * sin(angle),
+          focusY -
+            hy +
+            radius * 5.6 * cos(angle) +
+            side * 3.6 * PI * k * cos(phase * PI + t * 0.7),
+          -pos.z,
         );
-        aim.set(
-          target.x -
-            ox +
-            side * q * 2.2 * PI * cos(f * PI) +
-            6 * spread * cos(angle) -
-            1.95 * r * sin(angle),
-          target.y -
-            oy +
-            q * 1.8 * PI * cos(f * PI) -
-            6 * spread * sin(angle) -
-            1.95 * r * cos(angle),
-          target.z,
-        );
-        size *= min(1, f * 11, q * 22) * (0.56 + q * 0.76);
-        if (p.lastPhase !== undefined && f < p.lastPhase) point.copy(pos);
-        p.lastPhase = f;
-      } else if (mode === UNITY) {
-        const f = (time * 0.21 + u) % 1,
-          angle = a + time * 2 + f * 7,
-          R = 0.32 + (1 - f) * 4.5;
-        pos.set(cos(angle) * R, 1 + sin(angle) * R, -2 - f * 31);
-        aim.set(-sin(angle) * R, cos(angle) * R, -5);
-        size *= 1 - f * 0.65;
+        size *= (0.4 + 1.36 * k) * min(1, phase * 11, k * 14);
+      } else if (mode === 4) {
+        phase = (u + t * (0.18 + 0.07 * s)) % 1;
+        wrap = true;
+        const k = 1 - phase,
+          A = a + phase * 3 + t * 0.15;
+        const R = k * k * (half + 4) * (0.45 + s) + 0.18;
+        pos.set(cos(A) * R, phase * 11 - 6.8 + f, sin(A) * R * 0.62 - 1);
+        dir.set(-cos(A) * R * 2 - sin(A) * R * k * 3, 11 * k, -sin(A) * R);
+        size *= min(1, k * 7, phase * 9) * (0.44 + 1.15 * k);
       } else {
-        const f = (u + time * 0.18) % 1,
-          angle = a + time * 0.15;
-        pos.set(
-          19 * cos(angle),
-          17 - 22 * f + sin(angle) * 4,
-          -22 + sin(angle) * 15 + (s - 0.5) * 3,
-        );
-        aim.set(-0.09, -1, -0.12);
-        size *= 1.55 * Math.abs(sin(f * PI)) ** 0.33;
+        phase = (u + t * (0.18 + 0.05 * r)) % 1;
+        wrap = true;
+        const A = a + t * 0.17 + phase * 0.6;
+        const R = (2.3 + f * 6.4) * (1 + tilt * 0.25);
+        pos.set(cos(A) * R, sin(A) * R + originY + pitch, -22 + phase * 32);
+        dir.set(-R * sin(A) * 0.6, R * cos(A) * 0.6, 14);
+        size *= 2.2 * min(1, phase * 7, (1 - phase) * 9);
       }
-      if (mode !== GUIDED) pos.x += turn * min(9, Math.abs(pos.z) * 0.28);
-      const burst = mode === GUIDED ? 0 : pulse * (1 + t);
-      pos.x += side * burst * 6;
-      pos.y += burst * (s - 0.4) * 10;
-      pos.z += burst * 3;
-      if (first || (point.distanceToSquared(pos) > 400 && age > 0.85))
-        point.copy(pos);
+      if (first || (wrap && phase < q.phase && age > 0.55)) point.copy(pos);
       else point.lerp(pos, lag);
-      direction
-        .lerp(aim.normalize(), first ? 1 : min(1, lag * 2.2))
-        .normalize();
-      rot.position.copy(point);
-      rot.quaternion.setFromUnitVectors(axis, direction);
-      rot.rotateY(a + time * 0.6);
-      size *= max(0.04, gather);
-      rot.scale.set(size * 1.65, size, size);
-      rot.updateMatrix();
-      cloud.setMatrixAt(i, rot.matrix);
-      tmp.copy(point).addScaledVector(direction, -0.4 * size);
-      lines.setXYZ(2 * i, tmp.x, tmp.y, tmp.z);
-      tmp.addScaledVector(direction, -(0.96 + t * 1.2) * size);
-      lines.setXYZ(2 * i + 1, tmp.x, tmp.y, tmp.z);
+      q.phase = phase;
+      q.dir.lerp(dir.normalize(), min(1, lag * 1.6)).normalize();
+      q.scale += (size - q.scale) * lag;
+      obj.position.copy(point).multiplyScalar(1 + pulse * 0.19);
+      obj.quaternion.setFromUnitVectors(axis, q.dir);
+      obj.rotateY(sin(t * 1.5 + a) * 0.85);
+      const length = max(0.0001, q.scale);
+      obj.scale.set(length * 1.18, length, length);
+      obj.updateMatrix();
+      cloud.setMatrixAt(i, obj.matrix);
     }
-    lines.needsUpdate = true;
     cloud.instanceMatrix.needsUpdate = true;
     first = false;
   }
-  // Celestial gates in the distance, built as line meshes.
-  const gates = [];
-  for (let layer = 0; layer < 2; layer++) {
-    const path = [];
-    function segment(a, b, r, q = r) {
-      path.push(r * cos(a), r * sin(a), 0, q * cos(b), q * sin(b), 0);
-    }
-    for (let i = 0; i < 240; i++) {
-      const a = (i * TAU) / 240;
-      for (const d of [1, 0.98, 0.85, 0.84, 0.64]) segment(a, a + TAU / 240, d);
-      segment(a, a, 0.99, i % 5 ? 0.96 : 0.9);
-      if (i % 20 === 0) {
-        segment(a, a + TAU / 3, 0.84);
-        segment(a - 0.13, a, 0.84, 0.96);
-        segment(a + 0.13, a, 0.84, 0.96);
-        segment(a - 0.058, a, 0.9, 0.86);
-        segment(a + 0.058, a, 0.9, 0.86);
-      }
-    }
-    const geo = new T.BufferGeometry();
-    geo.setAttribute("position", new T.Float32BufferAttribute(path, 3));
-    const gate = new T.LineSegments(
-      geo,
-      new T.LineBasicMaterial({
-        color: layer ? 0xffdf95 : 0xb4ffff,
-        transparent: true,
-        opacity: 0.65,
-        blending: T.AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-    gates.push(gate);
-    group.add(gate);
-  }
-  const giant = new T.Mesh(swordGeometry(), mat);
-  giant.position.set(0, 6, -20);
-  giant.rotation.z = -0.22;
-  group.add(giant);
-  const dots = new T.BufferGeometry(),
-    coords = [];
-  for (let j = 0; j < 700; j++)
-    coords.push(
-      (Math.random() - 0.5) * 40,
-      (Math.random() - 0.5) * 21,
-      -Math.random() * 45,
-    );
-  dots.setAttribute("position", new T.Float32BufferAttribute(coords, 3));
-  const flecks = new T.Points(
-    dots,
-    new T.PointsMaterial({
-      color: 0xffed9c,
-      size: 0.046,
-      blending: T.AdditiveBlending,
-    }),
-  );
-  group.add(flecks);
-  return {
-    cast,
-    step(t, dt, target, b, cam) {
-      for (let i = 0; i < 2; i++) {
-        const gate = gates[i];
-        gate.visible = mode !== 0 || age < 1.35;
-        gate.rotation.z = t * (i ? -0.16 : 0.23);
-        gate.rotation.x = 0;
-        gate.position.set(
-          mode === GUIDED ? target.x : 0,
-          mode === GUIDED
-            ? target.y
-            : mode === PORTAL
-              ? 13
-              : mode === UNITY
-                ? 6
-                : 1.2,
-          mode === GUIDED ? target.z : mode === 1 ? -14 : -22,
-        );
-        gate.scale.setScalar(
-          (i ? 0.68 : 1) *
-            (mode === PORTAL
-              ? 19
-              : mode === GUIDED
-                ? target.distanceTo(cam.position) * 0.078
-                : 10) *
-            (1 - Math.exp(-age * 4)),
-        );
-        gate.material.opacity = mode === 0 ? max(0, 1 - age / 1.35) : 0.75;
-      }
-      giant.visible = mode === UNITY;
-      giant.scale.setScalar(13 * (1 - Math.exp(-age * 3)));
-      giant.rotation.y = 0.45 * sin(t);
-      flecks.position.z = (t * 2) % 36;
-      fly(t, dt, target, b);
-    },
-  };
+  return { cast, step };
 }
