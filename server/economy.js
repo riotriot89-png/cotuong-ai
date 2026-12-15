@@ -66,7 +66,7 @@ export function act(w, p, b, t) {
   p.energy = stamina(p, t);
   p.rest = t;
   function pay(amount) {
-    check(p.money >= amount, "Không đủ tiền");
+    check(p.money >= amount, "Không đủ Xu");
     p.money -= amount;
   }
   function work(n) {
@@ -186,7 +186,7 @@ export function act(w, p, b, t) {
     case "list":
       check(
         Number.isInteger(b.price) && b.price >= 12000 && b.price <= 60000,
-        "Giá từ 12.000 đến 60.000 đồng",
+        "Giá từ 12.000 đến 60.000 Xu",
       );
       check(!w.offers.some((o) => o.owner === p.id), "Đã có lô rao bán");
       need("paddy", 6);

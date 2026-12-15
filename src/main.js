@@ -100,7 +100,7 @@ let p = null,
   offline = false;
 const dialog = $("dialog"),
   now = () => Date.now() + offset,
-  money = (n) => n.toLocaleString("vi-VN") + " đ",
+  money = (n) => n.toLocaleString("vi-VN") + " Xu",
   labels = {
     seed: "Túi giống",
     rice: "Gạo (kg)",
@@ -288,7 +288,7 @@ function go(k, redraw = false) {
         (reg ? "new" : "current") +
         '-password" minlength="10" maxlength="100" placeholder="Mật khẩu từ 10 ký tự">' +
         (reg
-          ? '<label>Màu áo<select name="coat"><option value="0">Xanh ngọc</option><option value="1">Đỏ gạch</option><option value="2">Tím</option><option value="3">Xanh lá</option></select></label><p>Khởi đầu với nhà, một thửa ruộng, cuốc, bình tưới, giống lúa và 35.000 đ.</p>'
+          ? '<label>Màu áo<select name="coat"><option value="0">Xanh ngọc</option><option value="1">Đỏ gạch</option><option value="2">Tím</option><option value="3">Xanh lá</option></select></label><p>Khởi đầu với nhà, một thửa ruộng, cuốc, bình tưới, giống lúa và 35.000 Xu.</p><small>Xu chỉ dùng trong game, không quy đổi ra tiền thật.</small>'
           : "") +
         "<button>" +
         (reg ? "Vào làng" : "Đăng nhập") +
@@ -317,7 +317,7 @@ function go(k, redraw = false) {
       html =
         "<p>Chọn nhãn địa điểm để đi đến đó. Dùng cần ảo hoặc WASD và phím mũi tên để đi bộ. Chụm hai ngón hoặc lăn chuột để thu phóng.</p>" +
         btn(goal()[0], goal()[1], "Navigation", "visit") +
-        "<p>Cuốc đất, gieo rồi tưới. Trong lúc đợi lúa chín, hãy đến bến đò nhận hàng và giao cho chợ. Bán lúa để dành 165.000 đ mở xưởng tại nhà.</p><p>Giá lúa và gạo giảm khi nhiều người bán. Bạn có thể giữ hàng hoặc ký gửi cho người chơi khác.</p>";
+        "<p>Cuốc đất, gieo rồi tưới. Trong lúc đợi lúa chín, hãy đến bến đò nhận hàng và giao cho chợ. Bán lúa để dành 165.000 Xu mở xưởng tại nhà.</p><p>Giá lúa và gạo giảm khi nhiều người bán. Bạn có thể giữ hàng hoặc ký gửi cho người chơi khác.</p>";
       break;
     case "bag":
       html =
@@ -329,7 +329,7 @@ function go(k, redraw = false) {
       break;
     case "phone":
       html =
-        row("Tiền mặt", money(p.money)) +
+        row("Ví Xu", money(p.money)) +
         visit("home") +
         visit("market") +
         "<b>Sổ thu chi gần đây</b>" +
@@ -337,20 +337,20 @@ function go(k, redraw = false) {
       break;
     case "home":
       html =
-        row("Tiền mặt", money(p.money)) +
+        row("Ví Xu", money(p.money)) +
         act("sleep", "Nghỉ để hồi thể lực", "Zap") +
         (!p.mill
-          ? act("open", "Mở xưởng xay · 165.000 đ", "Hammer")
+          ? act("open", "Mở xưởng xay · 165.000 Xu", "Hammer")
           : row("Xưởng xay", p.staff ? "Có thợ" : "Tự vận hành") +
             (p.batch
               ? timer(p.batch, "collect", "Nhận 4 kg gạo")
               : act(
                   "mill",
                   "Xay 6 kg lúa · " +
-                    (p.staff ? "9.000 đ / 12 giây" : "5.000 đ / 42 giây"),
+                    (p.staff ? "9.000 Xu / 12 giây" : "5.000 Xu / 42 giây"),
                 ) +
                 (!p.staff
-                  ? act("hire", "Thuê thợ · 25.000 đ + 4.000 đ/mẻ")
+                  ? act("hire", "Thuê thợ · 25.000 Xu + 4.000 Xu/mẻ")
                   : "")));
       break;
     case "field":
@@ -370,7 +370,7 @@ function go(k, redraw = false) {
         ? p.shift.type === "fish"
           ? timer(p.shift.end, "catch", "Kéo lưới")
           : visit("market")
-        : act("shift", "Chở hàng tới chợ · 12.500 đ", "Anchor") +
+        : act("shift", "Chở hàng tới chợ · 12.500 Xu", "Anchor") +
           act("fish", "Thả lưới · 18 giây", "Fish");
       break;
     case "market":
@@ -378,7 +378,7 @@ function go(k, redraw = false) {
         (p.shift?.type === "shift"
           ? timer(p.shift.end, "deliver", "Giao kiện hàng")
           : "") +
-        act("seed", "Mua túi giống · 9.000 đ", "Sprout") +
+        act("seed", "Mua túi giống · 9.000 Xu", "Sprout") +
         ["paddy", "rice", "fish"]
           .map(
             (k) =>
@@ -395,7 +395,7 @@ function go(k, redraw = false) {
         "<b>Chợ người chơi · Lô 6 kg lúa</b>" +
         btn("reload", "Cập nhật giá và lô hàng") +
         (p.items.paddy >= 6
-          ? '<input id="price" type="number" min="12000" max="60000" value="26000" aria-label="Giá lô lúa">' +
+          ? '<label>Giá lô (Xu)<input id="price" type="number" min="12000" max="60000" value="26000" aria-label="Giá lô lúa"></label>' +
             act("list", "Ký gửi theo giá trên")
           : "") +
         (offers.length
