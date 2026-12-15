@@ -1,0 +1,254 @@
+#panel .land:before {
+  background:
+    linear-gradient(transparent 25%, #031025f5),
+    url(atlas.webp) var(--u) var(--v) / 502% 602%;
+}
+#sector .land {
+  aspect-ratio: 4/1;
+  padding: 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.fieldBar,
+.route {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+  padding: 7px 10px;
+  background: #031628;
+  border-radius: 12px;
+  color: #80eed7;
+  font-weight: bold;
+}
+#blood {
+  color: #ffa6a6;
+}
+.route progress {
+  accent-color: #ebb960;
+  flex: 1;
+  min-width: 60px;
+}
+.fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+#panel .fieldGrid > button,
+.fieldGrid section {
+  padding: 10px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  white-space: normal;
+  line-height: 1.45;
+  gap: 6px;
+  border-radius: 14px;
+  color: #fae1ab;
+  background: radial-gradient(ellipse at 50% 25%, #245264, #08172b 80%);
+  border: 1px solid #618587;
+  position: relative;
+  height: auto;
+  text-align: center;
+  font-size: 13px;
+}
+#panel .fieldGrid > button:disabled {
+  opacity: 0.75;
+}
+.fieldGrid small {
+  color: #cadfef;
+  font-size: 11px;
+}
+.fieldGrid em {
+  color: #83f1da;
+  font-style: normal;
+}
+#panel button[data-wait]:not([data-wait=""])::after {
+  content: attr(data-wait);
+  color: #ffdf87;
+  margin-left: 3px;
+}
+.honor {
+  display: inline-flex;
+  vertical-align: middle;
+  align-items: center;
+  gap: 0.34em;
+  padding: 0.15em 0.5em;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(#162239, #050d1e) padding-box,
+    linear-gradient(
+        110deg,
+        var(--tint),
+        #fff,
+        var(--flare),
+        var(--tint),
+        #fff,
+        var(--tint)
+      )
+      border-box;
+  background-size:
+    100% 100%,
+    240% 100%;
+  color: var(--flare);
+  text-shadow: 0 0 7px var(--tint);
+  max-width: 100%;
+  box-sizing: border-box;
+  line-height: 1.45;
+  border-radius: 2em;
+}
+.honor strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.honor:before,
+.honor:after {
+  content: attr(data-seal);
+  color: var(--tint);
+  display: inline-block;
+}
+.honor:after {
+  color: var(--flare);
+  animation-delay: -1s;
+}
+.cut1 {
+  border-radius: 12px 2px;
+}
+.cut2 {
+  border-radius: 2px;
+  border-block: 3px double var(--tint);
+}
+.cut3 {
+  border-radius: 2px 14px;
+  border-inline-width: 4px;
+}
+.cut4 {
+  border-radius: 20% 20% 50% 50%;
+  border-bottom-width: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .honor {
+    animation: gleamBand var(--tempo) infinite linear;
+  }
+  .honor:before,
+  .honor:after {
+    animation: var(--motion) var(--tempo) infinite ease-in-out;
+  }
+  .honor:after {
+    animation-direction: reverse;
+  }
+}
+@keyframes gleamBand {
+  to {
+    background-position:
+      0 0,
+      100% 0;
+  }
+}
+@keyframes h0 {
+  50% {
+    transform: rotate(180deg) scale(1.3);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes h1 {
+  50% {
+    transform: translateY(-3px);
+    color: white;
+  }
+}
+@keyframes h2 {
+  50% {
+    filter: brightness(2);
+    transform: scale(1.45);
+  }
+}
+@keyframes h3 {
+  50% {
+    transform: rotateY(180deg);
+  }
+  to {
+    transform: rotateY(360deg);
+  }
+}
+@keyframes h4 {
+  25% {
+    transform: rotate(30deg);
+  }
+  75% {
+    transform: rotate(-30deg);
+    color: white;
+  }
+}
+@keyframes h5 {
+  50% {
+    transform: translateX(2px) scale(0.8);
+    opacity: 0.45;
+  }
+}
+.honor {
+  position: relative;
+}
+.honor > i {
+  position: absolute;
+  pointer-events: none;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: white;
+  box-shadow:
+    0 0 5px 1px var(--tint),
+    4px 0 6px var(--flare);
+  left: 50%;
+  top: -2px;
+}
+.labHonors {
+  line-height: 2.7;
+}
+.fieldGrid .monster {
+  background-size: 309% 324%;
+  clip-path: inset(2% 1% 3%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .honor > i {
+    animation: rimOrbit var(--tempo) linear infinite;
+  }
+  .honor.cut1 > i,
+  .honor.cut3 > i {
+    animation-direction: reverse;
+  }
+}
+@keyframes rimOrbit {
+  0%,
+  100% {
+    top: -2px;
+    left: 18%;
+  }
+  32% {
+    top: -2px;
+    left: 82%;
+  }
+  40% {
+    top: 45%;
+    left: 98%;
+  }
+  50% {
+    top: calc(100% - 2px);
+    left: 82%;
+  }
+  82% {
+    top: calc(100% - 2px);
+    left: 18%;
+  }
+  90% {
+    top: 45%;
+    left: 0;
+  }
+}

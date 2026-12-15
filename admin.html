@@ -147,6 +147,10 @@
       </form>
       <p role="status" id="status"></p>
       <div id="dashboard" hidden>
+        <details>
+          <summary>Thử nghiệm săn quái và chế tạo</summary>
+          <div id="lab"></div>
+        </details>
         <div class="grid" id="totals"></div>
         <details>
           <summary>Tiến độ 12 cảnh giới · chu kỳ 30 giây</summary>
@@ -199,6 +203,9 @@
       </dialog>
     </div>
     <script src="/rules.js"></script>
+    <link rel="stylesheet" href="/visuals/frontier.css" />
+    <script src="/visuals/frontier.js"></script>
+    <script src="/visuals/lab.js"></script>
     <script>
       const el = (id) => document.getElementById(id),
         fmt = (v) => v.toLocaleString("vi-VN"),
@@ -263,7 +270,9 @@
             ["Linh thạch lưu hành", d.players.reduce((s, p) => s + p.g, 0)],
             [
               "Mặt hàng đang bán",
-              Dao.goods.filter((x, i) => (d.offers[i] ?? x[2]) > 0).length,
+              Dao.goods.filter(
+                (x, i) => Dao.basic.includes(i) && (d.offers[i] ?? x[2]) > 0,
+              ).length,
             ],
           ]
             .map(
@@ -285,7 +294,13 @@
                   : fmt(stat.need) +
                     " tu vi · " +
                     stat.chance +
-                    "% cơ bản · "+stat.storm.waves+" đợt sét · Mất "+stat.lossPercent+"%"+(stat.requiresAid?" · Cần ấn hoặc đan":"")+" · Ổn định " +
+                    "% cơ bản · " +
+                    stat.storm.waves +
+                    " đợt sét · Mất " +
+                    stat.lossPercent +
+                    "%" +
+                    (stat.requiresAid ? " · Cần ấn hoặc đan" : "") +
+                    " · Ổn định " +
                     stat.settle / 3600 +
                     " giờ") +
                 "</p>"
@@ -352,6 +367,7 @@
             : n === 1
               ? Dao.goods.map(
                   ([title, desc, cost, icon, kind, code, lv], i) => {
+                    if (!Dao.basic.includes(i)) return "";
                     const group =
                       {
                         mount: "Thú cưỡi",

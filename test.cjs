@@ -253,7 +253,14 @@ async function call(body, cookie = "", adminKey = "") {
       { a: "order", val: id, quote: D.goods[id][2] },
       two.cookie,
     );
-    assert.equal(bought.value.p[D.goods[id][4]], D.goods[id][5]);
+    assert.equal(bought.code, 400);
+    const db = JSON.parse(data),
+      old = db.users.find((x) => x.p.name === "Tiểu Vân").p;
+    old.bag ??= [];
+    old.bag[id] = 1;
+    data = JSON.stringify(db);
+    const equipped = await call({ a: "consume", val: id }, two.cookie);
+    assert.equal(equipped.value.p[D.goods[id][4]], D.goods[id][5]);
   }
   const line = (
     await call({ a: "chat", val: "Truyền âm" }, two.cookie)
@@ -302,7 +309,15 @@ collector.g = 30000000;
 collector.lv = 10;
 for (const [i, item] of D.goods.entries()) {
   const [, , price, , kind, code] = item;
-  D.act(collector, "order", i, t, [], Math.random, {}, price);
+  if (kind === "tonic") continue;
+  const buy = () => D.act(collector, "order", i, t, [], Math.random, {}, price);
+  if (D.basic.includes(i)) buy();
+  else {
+    assert.throws(buy);
+    collector.bag[i] = 1;
+    if (["aura", "frame", "mount", "pet", "skin", "title"].includes(kind))
+      D.act(collector, "consume", i, t, []);
+  }
   assert.equal(collector.bag[i], 1);
   if (["aura", "frame", "mount", "pet", "skin", "title"].includes(kind)) {
     assert.equal(collector[kind], code);
@@ -346,15 +361,17 @@ const order = (i, seconds) =>
     {},
     D.goods[i][2],
   );
-assert.throws(() => order(34, 60), /Trúc Cơ/);
-order(36, 89);
+assert.throws(() => order(34, 60), /cơ bản/);
+idle.bag[36] = 1;
+D.act(idle, "consume", 36, t + 89000, []);
 assert.equal(idle.xp, 3);
 assert.equal(D.bank(idle, t + 90000).xp, 1);
 order(39, 90);
 D.act(idle, "consume", 39, t + 90000, []);
 assert.equal(idle.xp, 4);
 assert.equal(D.bank(idle, t + 90000 + 630000).xp, 50);
-order(33, 90);
+idle.bag[33] = 1;
+D.act(idle, "consume", 33, t + 90000, []);
 const oldGold = idle.g;
 for (let j = 1; j <= 30; j++)
   D.act(idle, "claim", null, t + (90 + j) * 1000, []);
@@ -454,9 +471,9 @@ assert.equal(D.goods.filter((x) => x[4] === "mount").length, 18);
 assert.equal(D.info({ ...streak, mount: 18 }).bonus, 22);
 
 assert.equal(collector.skin, 15);
-assert.equal(collector.title, 25);
+assert.equal(collector.title, 55);
 assert.equal(collector.pet, 20);
-assert.equal(D.goods.length, 172);
+assert.equal(D.goods.length, 206);
 const starters = Array.from({ length: 10 }, (_, i) =>
   D.fresh("Đạo nhân " + i, i % 6, t),
 );
@@ -470,6 +487,7 @@ assert.throws(() => doIt(chief, "explore", 1));
 assert.throws(() => doIt(chief, "explore", -1));
 for (let i = 0; i < 7; i++) {
   const now = t + i * 8000;
+  chief.survival = { hp: 100, energy: 100, at: now };
   const before = { g: chief.g, xp: chief.xp };
   const result = D.act(chief, "explore", 0, now, starters, () => 0.45);
   assert(result.replay.win);
@@ -524,6 +542,8 @@ console.log(
 );
 const smith = D.fresh("Thợ", 0, t);
 smith.mats = [500, 500, 500];
+smith.lv = 11;
+smith.ores = [100, 100, 100, 100];
 smith.g = 100000;
 const forge = (a, i) => D.act(smith, a, i, t, [smith]);
 assert.throws(() => forge("enhance", 0));
@@ -546,3 +566,71 @@ const stock = smith.mats[1];
 assert.throws(() => forge("enhance", 1));
 assert.equal(smith.mats[1], stock);
 console.log("Enhancement, caps, cost checks and stat gains passed");
+{
+  let clock = t;
+  const x = { ...D.fresh("Lữ khách", 0, t), gear: Array(4).fill(40), g: 10000 };
+  const act = (a, v) => D.act(x, a, v, clock, [x], () => 0.45);
+  assert.equal(D.lands.length, 30);
+  assert.equal(new Set(D.keys).size, 30);
+  assert.throws(() => act("move", 3));
+  assert.throws(() => act("explore", 120));
+  assert.throws(() => act("brew", 1));
+  x.lv = 11;
+  for (let i = 0; i < 30; i++) {
+    if (i) {
+      act("move", i);
+      const duration = D.position(x, clock).left;
+      assert(duration >= 30 && duration <= 60);
+      clock += duration * 1000 - 1;
+      assert.throws(() => act("explore", i));
+      assert.throws(() => act("move", 0));
+      clock++;
+    }
+    assert.equal(D.position(JSON.parse(JSON.stringify(x)), clock).zone, i);
+    for (let k = 0; k < 4; k++) {
+      x.survival = { hp: 100, energy: 100, at: clock };
+      const z = act("explore", i + 30 * k).replay;
+      assert(z.win, "lost " + i + "/" + k);
+      assert.equal(z.huntId, i + 30 * k);
+      assert.equal(x.survival.energy, 100 - D.foe(i, k).cost);
+      assert.equal(x.tracks[i], (2 << k) - 1);
+      clock += 8000;
+    }
+    assert.equal(x.bag[176 + i], 1);
+    act("consume", 176 + i);
+    assert.equal(x.title, 26 + i);
+    act("commission", i);
+    assert.throws(() => act("commission", i));
+  }
+  assert.deepEqual(x.herbs, [270, 240]);
+  assert(x.ores.every((n) => n > 0));
+  for (let j = 0; j < 2; j++) {
+    x.survival = { hp: 10, energy: 10, at: clock };
+    D.act(x, "order", 172 + j, clock, [x], Math.random, {}, 5);
+    act("consume", 172 + j);
+    const key = j ? "energy" : "hp";
+    assert.equal(x.survival[key], 30);
+    act("brew", j);
+    act("consume", 174 + j);
+    assert.equal(x.survival[key], 85);
+  }
+  x.mats = [999, 999, 999];
+  x.ores = [0, 0, 0, 0];
+  for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) act("forge", i);
+  assert.throws(() => act("forge", 0));
+  assert.throws(() => act("smith", 0));
+  x.ores.fill(200);
+  for (let i = 0; i < 24; i++) {
+    act("forge", i % 6);
+    act("smith", i);
+    assert.throws(() => act("smith", i));
+    assert.throws(() => act("salvage", i % 6));
+    act("wearSet", i);
+    assert.equal(x.sets[i % 6], 0);
+    act("wearSet", i);
+  }
+  assert.deepEqual(x.sets, [4, 4, 4, 4, 4, 4]);
+  console.log(
+    "30 zones, 120 encounters, personal titles, potions and 24 set items passed",
+  );
+}

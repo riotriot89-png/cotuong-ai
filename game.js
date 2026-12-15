@@ -178,7 +178,10 @@ async function send(a, val, extra = {}) {
     }
     render();
     if (D.journeys.includes(a) && !result.replay) {
-      if (["enhance", "socket", "salvage", "forge", "ward"].includes(a))
+      if (a === "move") visit(val);
+      else if (a === "brew") alchemy();
+      else if (["wearSet", "smith"].includes(a)) setWorkshop(val % 6);
+      else if (["enhance", "socket", "salvage", "forge", "ward"].includes(a))
         equipment(selectedSlot, a === "enhance" || a === "forge");
       else adventure(travelPage);
       $("error").textContent = result.msg;
@@ -202,7 +205,8 @@ async function send(a, val, extra = {}) {
       return;
     }
     if (a === "order" || a === "consume") {
-      restoreShelf();
+      if (a === "consume" && $("brewBox")) alchemy();
+      else restoreShelf();
       $("error").textContent = result.msg;
       return;
     }
@@ -1407,6 +1411,8 @@ const enamel = [
   "ff4c95 fff599",
 ].map((pair) => pair.split(" ").map((v) => "#" + v));
 function titleArt(name, id) {
+  if (Number.isInteger(id) && id >= 26 && id <= 55)
+    return honorArt(name, id - 26);
   if (!Number.isInteger(id) || id < 1 || id > 25) return esc(name);
   const [a, b] = enamel[id - 1],
     type = Math.floor((id - 1) / 5);
@@ -2603,7 +2609,7 @@ function duel(m, w, h) {
     n = Math.min(r.turns.length - 1, Math.floor(k)),
     v = k - n,
     hit = r.turns[n],
-    life = v < 0.48 ? (n ? r.turns[n - 1].life : r.max) : hit.life;
+    life = v < 0.48 ? (n ? r.turns[n - 1].life : r.initial || r.max) : hit.life;
   if (Number.isInteger(r.land)) backdrop(r.land, w, h);
   let size = Math.min(h * 0.45, w * 0.55);
   for (let i = 0; i < 2; i++) {

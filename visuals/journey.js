@@ -1,5 +1,5 @@
 let travelPage = 0;
-const scenery = imageFor("visuals/lands");
+const scenery = imageFor("visuals/atlas");
 function adventure(page = 0) {
   travelPage = page;
   if (page === 2) return equipment();
@@ -30,21 +30,7 @@ function adventure(page = 0) {
   const refresh = online ? btn("Làm mới", "refreshJourney()") : "";
   let html = "";
   if (!page) {
-    html =
-      inventory +
-      row(
-        "Đồ họa",
-        btn(localStorage.daoLite === "1" ? "Nhẹ" : "Tự động", "toggleLite()"),
-      ) +
-      row("Lượt thưởng +50%", Math.max(0, remaining) + " / 6") +
-      '<div class="landGrid">' +
-      D.lands
-        .map((name, i) => {
-          const open = p.lv >= D.gates[i];
-          return `<button class="land" style="--u:${(i % 3) * 50}%;--v:${Math.floor(i / 3) * 50}%" ${open ? 'onclick="visit(' + i + ')"' : "disabled"}><b>${name}</b><small>${open ? D.minerals[i % 3] + " · +" + D.hunt(p, i, now()).amount : D.realms[D.gates[i]]}</small></button>`;
-        })
-        .join("") +
-      "</div>";
+    html = atlasView(remaining);
   } else if (page === 1) {
     const run = p.raid?.key === boss.key ? p.raid : { hits: 0, dmg: 0 };
     html =
@@ -191,36 +177,6 @@ async function refreshJourney() {
   await send("state");
   if (online) adventure(travelPage);
 }
-function visit(i) {
-  if (p.lv < D.gates[i])
-    return panelView(
-      D.lands[i],
-      "<p>Mở khóa ở " +
-        D.realms[D.gates[i]] +
-        ".</p>" +
-        btn("Xem bản đồ", "adventure()", true),
-    );
-  const loot = D.hunt(p, i, now());
-  panelView(
-    D.lands[i],
-    `<div class="land panorama" style="--u:${(i % 3) * 50}%;--v:${Math.floor(i / 3) * 50}%"><i class="monster" style="background-position:${(i % 3) * 50}% ${Math.floor(i / 3) * 50}%"></i></div>` +
-      row("Trấn thủ", D.spirits[i]) +
-      row(
-        "Thắng 3 trận",
-        p.completed?.[i]
-          ? "Đã nhận"
-          : p.cleared?.[i] >= 3
-            ? btn("Nhận quà", "send('commission'," + i + ")")
-            : (p.cleared?.[i] || 0) + " / 3",
-      ) +
-      row("Hạ quái", "+" + loot.amount + " " + D.minerals[i % 3]) +
-      row("Phần thưởng", num(loot.xp) + " tu vi · " + loot.gold + " ♦") +
-      "<p>Mỗi trận cách nhau 8 giây. Hạ quái cùng cấp hoặc thấp hơn một cảnh giới giảm 10 phút ổn định. Sáu trận thắng đầu ngày thêm 50% tu vi, linh thạch và có danh vọng.</p>" +
-      btn("Đánh quái", "send('explore'," + i + ")", true) +
-      " " +
-      btn("Quay lại", "adventure()"),
-  );
-}
 function salvage(i) {
   panelView(
     "Phân giải",
@@ -275,13 +231,13 @@ const elements = [
 ];
 function backdrop(i, w, h) {
   if (!scenery.naturalWidth) return;
-  const scale = Math.max(w / 508, h / 336),
+  const scale = Math.max(w / 302, h / 165),
     sw = w / scale,
     sh = h / scale;
   ctx.drawImage(
     scenery,
-    (i % 3) * 512 + 256 - sw / 2,
-    Math.floor(i / 3) * 341 + 170 - sh / 2,
+    (i % 5) * 307.2 + 153.6 - sw / 2,
+    Math.floor(i / 5) * (1024 / 6) + 1024 / 12 - sh / 2,
     sw,
     sh,
     0,
@@ -489,7 +445,12 @@ function battleReport(r) {
       esc(reward) +
       "</p>" +
       (Number.isInteger(r.monster)
-        ? btn("Săn tiếp", "send('explore'," + r.monster + ")", true) +
+        ? fieldBar() +
+          btn(
+            "Săn tiếp",
+            "send('explore'," + (r.huntId ?? r.land) + ")",
+            true,
+          ) +
           " " +
           btn("Trang bị", "equipment()") +
           " "

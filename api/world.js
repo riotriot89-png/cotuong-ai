@@ -165,7 +165,7 @@ module.exports = async (req, res) => {
         } else if (val === "offer") {
           if (
             !Number.isInteger(id) ||
-            !D.goods[id] ||
+            !D.basic.includes(id) ||
             (offers[id] ?? D.goods[id][2]) !== previous
           )
             return fail("Tải lại bảng giá");
@@ -302,6 +302,7 @@ module.exports = async (req, res) => {
           gear,
           relic,
           enhance,
+          sets,
           talent,
           sect,
           merit,
@@ -327,6 +328,7 @@ module.exports = async (req, res) => {
           gear,
           relic,
           enhance,
+          sets,
           talent,
           sect,
           merit,

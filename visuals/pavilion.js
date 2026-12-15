@@ -1,13 +1,17 @@
 function updateHuntButton() {
-  const button = Array.from($("bodyView").querySelectorAll("button")).find(
-    (b) => b.getAttribute("onclick")?.startsWith("send('explore"),
-  );
-  if (!button) return;
+  if (typeof fieldTick === "function") fieldTick();
   const seconds = Math.ceil(((p.lastHunt || 0) + 8000 - now()) / 1000);
-  button.dataset.original ??= button.textContent;
-  button.disabled = seconds > 0;
-  button.textContent =
-    seconds > 0 ? "Săn tiếp · " + seconds + "s" : button.dataset.original;
+  const state = D.vital(p, now());
+  for (const el of $("bodyView").querySelectorAll(
+    `button[onclick^="send('explore"]`,
+  )) {
+    const id = Number(el.getAttribute("onclick").split(",")[1].split(")")[0]);
+    el.disabled =
+      seconds > 0 ||
+      state.hp < 15 ||
+      state.energy < D.foe(id % 30, Math.floor(id / 30)).cost;
+    el.dataset.wait = seconds > 0 ? seconds + "s" : "";
+  }
 }
 const wild = imageFor("visuals/wild");
 function drawWild(i, x, y, d) {
@@ -65,8 +69,13 @@ function equipment(i = selectedSlot, flash = false) {
       arr = [...(p[key] || [])];
     arr[i] = (arr[i] || 0) + 1;
     const next = D.info({ ...p, [key]: arr }),
-      enough = qty >= cost && p.g >= price;
-    return `<button class="build ${enough ? "gold" : ""}" onclick="send('${a}',${i})" ${enough ? "" : "disabled"}><b>${label}</b><span>${format(stats[stat])} → ${format(next[stat])}</span><small>${cost} ${D.minerals[mat]}${price ? " · " + num(price) + " ♦" : ""}</small></button>`;
+      tier = a === "forge" ? D.rareNeed(grade) : -1,
+      enough =
+        (tier < 0 ||
+          (p.lv >= D.stages[tier] && (p.ores?.[tier] || 0) >= tier + 1)) &&
+        qty >= cost &&
+        p.g >= price;
+    return `<button class="build ${enough ? "gold" : ""}" onclick="send('${a}',${i})" ${enough ? "" : "disabled"}><b>${label}</b><span>${format(stats[stat])} → ${format(next[stat])}</span><small>${cost} ${D.minerals[mat]}${tier < 0 ? "" : " · " + (tier + 1) + " " + D.ores[tier]}${price ? " · " + num(price) + " ♦" : ""}</small></button>`;
   }
   panelView(
     "Trang bị",
@@ -74,8 +83,8 @@ function equipment(i = selectedSlot, flash = false) {
  <div class="mannequin ${flash ? "shine" : ""}"><div>${slots.slice(0, 3).join("")}</div><canvas id="model" width="360" height="510"></canvas><div>${slots.slice(3).join("")}</div></div>
  ${supplies()}<div class="workbench"><div class="ledger"><b>${D.slots[i]} ${grade ? "+" + current : ""}</b><span>${D.grades[grade]}${grade ? " phẩm" : ""}</span></div>
  <p>${["Công", "Máu", "Công", "Máu", "Thủ", "Bạo kích"][i]} · ${format(stats[stat])} ${grade ? " · Giới hạn +" + limit : " · Tự trang bị khi tạo"}</p>
- <div class="builds">${grade < 8 ? upgrade("forge", grade ? "Nâng phẩm" : "Chế tạo", 4 * (grade + 1)) : ""}${grade && current < limit ? upgrade("enhance", "Cường hóa", ore, gold) : grade ? "<small>" + (current === 12 ? "Đã tối đa" : "Nâng phẩm để mở thêm cấp") + "</small>" : ""}</div>
- <div class="subtools">${btn("Tìm " + D.minerals[mat], "visit(" + mat + ")")}${grade >= 2 ? btn(p.socket?.[i] ? "Đổi ngọc" : "Khảm ngọc", "socketView(" + i + ")") : ""}${grade && current <= 2 * (grade - 1) ? btn("Rã", "salvage(" + i + ")") : ""}</div></div>
+ ${btn((p.sets?.[i] ? D.sets[p.sets[i] - 1] + " · " : "") + "Đồ bộ cực phẩm", "setWorkshop(" + i + ")")}<div class="builds">${grade < 8 ? upgrade("forge", grade ? "Nâng phẩm" : "Chế tạo", 4 * (grade + 1)) : ""}${grade && current < limit ? upgrade("enhance", "Cường hóa", ore, gold) : grade ? "<small>" + (current === 12 ? "Đã tối đa" : "Nâng phẩm để mở thêm cấp") + "</small>" : ""}</div>
+ <div class="subtools">${btn("Tìm " + D.minerals[mat], "visit(" + mat + ")")}${grade >= 2 ? btn(p.socket?.[i] ? "Đổi ngọc" : "Khảm ngọc", "socketView(" + i + ")") : ""}${!p.sets?.[i] && grade && current <= 2 * (grade - 1) ? btn("Rã", "salvage(" + i + ")") : ""}</div></div>
  <div class="subtools">${btn("Túi đồ", "market(3)")}${btn("Đấu trường", "arena()")}${p.ward ? "Đã lập hộ trận" : p.lv < 11 ? btn("Hộ trận · 8 Tinh thiết", "send('ward',0)") : ""}</div></div>`,
   );
   const canvas = $("model"),
@@ -87,6 +96,7 @@ function equipment(i = selectedSlot, flash = false) {
 let keyword = "",
   listing = "";
 function market(tab = 0, filter = 0, restore = false) {
+  if (tab !== 3) tab = 0;
   const bag = tab === 3;
   if (!restore) {
     keyword = "";
@@ -103,7 +113,7 @@ function market(tab = 0, filter = 0, restore = false) {
     "Nhân vật",
     "Viền tên",
   ];
-  const names = bag ? ["Tất cả", ...categories] : categories;
+  const names = bag ? ["Tất cả", ...categories] : [];
   const groupMap = [0, 1, 2, 4, 5, 6, 7];
   const tabs = names
     .map((n, j) =>
@@ -118,7 +128,7 @@ function market(tab = 0, filter = 0, restore = false) {
   panelView(
     bag ? "Túi đồ" : "Cửa hàng",
     `<div class="bazaar ${bag ? "locker" : "store"}">
- <div class="banner">${treasure(bag ? 10 : 9)}<div><small>${bag ? "VẬT PHẨM ĐÃ CÓ" : "LINH THẠCH"}</small><b>${bag ? count + " loại" : num(p.g) + " ♦"}</b></div>${bag ? btn("Trang bị", "equipment()") : btn("Săn quái", "adventure()")}</div>
+ <div class="subtools">${btn("Luyện bình", "alchemy()")}${btn("Viền tên cá nhân", "honorGallery()")}</div><div class="banner">${treasure(bag ? 10 : 9)}<div><small>${bag ? "VẬT PHẨM ĐÃ CÓ" : "LINH THẠCH"}</small><b>${bag ? count + " loại" : num(p.g) + " ♦"}</b></div>${bag ? btn("Trang bị", "equipment()") : btn("Săn quái", "adventure()")}</div>
  ${bag ? supplies() : ""}
  <div class="categories">${tabs}</div>
  <div class="catalogue"><input type="search" aria-label="Tìm vật phẩm" id="findWare" placeholder="Tìm theo tên…" oninput="keyword=this.value;stock()"><select id="sortWare" aria-label="Lọc và sắp xếp" onchange="listing=this.value;stock()"><option value="">Mặc định</option>${bag ? '<option value="active">Đang dùng</option><option value="qty">Số lượng</option>' : '<option value="low">Giá tăng</option><option value="high">Giá giảm</option><option value="afford">Đủ tiền</option><option value="new">Chưa có</option>'}</select></div>
@@ -141,6 +151,7 @@ function stock() {
     query = fold(keyword.trim());
   const goods = [];
   D.goods.forEach(([name, desc, base, icon, kind, code, lv], i) => {
+    if (!bag && !D.basic.includes(i)) return;
     const g =
       { frame: 2, aura: 1, mount: 4, pet: 5, skin: 6, title: 7 }[kind] || 0;
     const price = (online ? offers[i] : null) ?? base,

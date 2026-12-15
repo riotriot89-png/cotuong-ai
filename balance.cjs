@@ -19,7 +19,7 @@ for (const [lv, level] of [
     level,
     s.hourly / 20,
     "stones/h",
-    Math.ceil(s.need / D.hunt(players[0], lv === 10 ? 7 : lv, 0).xp),
+    Math.ceil(s.need / D.hunt(players[0], D.gates.indexOf(lv), 0).xp),
     "wins at daily bonus rate",
     s.chance,
     "% base",

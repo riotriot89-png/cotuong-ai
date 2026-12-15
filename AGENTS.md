@@ -46,3 +46,8 @@ Bản Hồ Trăng đã tích hợp vào main. Khi cập nhật gameplay giữ l�
 - Bản này thay cơ chế treo máy. D.hunt dùng chung cho xem trước và thanh toán qua explore. Không giới hạn số trận, nghỉ 8 giây giữa hai lượt. Sáu trận thắng đầu ngày Việt Nam thêm 50% tu vi và linh thạch, thêm nguyên liệu và danh vọng. Thua không trừ lượt thưởng. Treo máy và offline nhận 5% tốc độ cũ, tối đa 4 giờ. Không dùng lại mốc 24 giờ hay giới hạn 6 trận cũ.
 - market, equipment và bộ lọc ở visuals/pavilion.js. Nạp sau journey.js. pavilion.css nạp sau lake.css. Giữ 172 ID và dữ liệu túi cũ. wild.webp gồm 9 quái theo chỉ số bản đồ, treasures.webp gồm 16 biểu tượng.
 - relic giữ phẩm, enhance lưu cường hóa theo ô, socket giữ ngọc. D.upgrade trả chi phí và giới hạn. Kiểm tra trên máy chủ, không cho phân giải xuống dưới mức cường hóa. Khi đổi màn hình giữ selectedSlot và bộ lọc. world.js trả enhance trong hồ sơ công khai.
+
+## Bản đồ, săn quái và viền cá nhân
+- visuals/frontier.js cần nạp trước game.js để hiển thị viền khi tải nhân vật cũ. atlas.webp có 5 cột 6 hàng. Giữ wild.webp làm 9 mẫu cho 4 loại quái mỗi vùng. Mã explore là vùng + 30 × loại, khác chỉ số hình. D.keys bảo toàn thứ tự thành tích cũ.
+- D.position và D.vital đọc thời gian máy chủ. trip lưu giờ đến, survival chỉ ảnh hưởng PvE. tracks dùng 4 bit cho mỗi vùng, đủ 15 tặng viền tên nhân vật. Túi 172–175 chứa thuốc, 176–205 là viền 26–55. Chỉ D.basic cho phép bán và chỉnh giá. Không xóa đồ người chơi từng mua.
+- Mã smith và wearSet là bộ × 6 + ô. patterns giữ món đã tạo, sets giữ bộ đang mặc theo ô. Đồng bộ sets trong API hồ sơ. D.recipe, D.rareNeed và D.foe dùng chung cho giao diện và máy chủ. Admin thử bằng visuals/lab.js cục bộ, không ghi tài khoản. Chạy node test.cjs và bash build.sh.

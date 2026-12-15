@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="art.css" />
     <link rel="stylesheet" href="visuals/lake.css" />
     <link rel="stylesheet" href="visuals/pavilion.css" />
+    <link rel="stylesheet" href="visuals/frontier.css" />
   </head>
   <body>
     <main id="scene">
@@ -95,7 +96,7 @@
       </nav>
       <aside class="hud shortcuts">
         <button onclick="board()"><i class="treasure t13"></i>Xếp hạng</button>
-        <button onclick="market(1)">
+        <button onclick="market(3, 2)">
           <svg viewBox="0 0 40 40">
             <circle cx="20" cy="20" r="13" />
             <ellipse
@@ -108,7 +109,7 @@
             <path d="M20 9L22 18L30 20L22 22L20 31L18 22L10 20L18 18Z" /></svg
           >Vòng sáng
         </button>
-        <button onclick="market(2)">
+        <button onclick="market(3, 3)">
           <svg viewBox="0 0 40 40">
             <circle cx="20" cy="20" r="13" />
             <path d="M3 15L3 3H15M25 3H37V15M37 25V37H25M15 37H3V25" />
@@ -116,7 +117,7 @@
             <path d="M11 29Q20 18 29 29" /></svg
           >Khung ảnh
         </button>
-        <button onclick="market(4)">
+        <button onclick="market(3, 4)">
           <svg viewBox="0 0 40 40">
             <path
               d="M12 5Q20 1 28 5L24 12C42 28 30 36 20 36C10 36 -2 28 16 12ZM12 12H28M20 18L25 24L20 30L15 24Z"
@@ -151,6 +152,7 @@
       <p id="error" role="status"></p>
     </dialog>
     <script src="rules.js"></script>
+    <script src="visuals/frontier.js"></script>
     <script src="game.js"></script>
     <script src="visuals/journey.js"></script>
     <script src="visuals/pavilion.js"></script>

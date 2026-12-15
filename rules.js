@@ -65,9 +65,20 @@ const Dao = (() => {
     hp += Math.round(((plus[1] || 0) + (plus[3] || 0)) * 6 * scale);
     def += Math.round((plus[4] || 0) * scale);
     crit += (plus[5] || 0) * 0.003;
+    const equipped = p.sets || [];
+    const bonus = (i) => [0, 0.018, 0.024, 0.03, 0.036][equipped[i] || 0];
+    const harmony = [1, 2, 3, 4].reduce(
+      (n, j) =>
+        n + Math.floor(equipped.filter((x) => x === j).length / 3) * 0.012,
+      0,
+    );
+    atk = Math.round(atk * (1 + bonus(0) + bonus(2) + harmony));
+    hp = Math.round(hp * (1 + bonus(1) + bonus(3) + harmony));
+    def = Math.round(def * (1 + 2 * bonus(4)));
+    crit += bonus(5) / 2;
     if (p.wild) {
-      hp = Math.round(hp * 0.78);
-      atk = Math.round(atk * 0.85);
+      hp = Math.round(hp * (0.66 + 0.11 * p.rank));
+      atk = Math.round(atk * (0.7 + 0.1 * p.rank));
     }
     const need = [
       2400, 14400, 54000, 162000, 400000, 900000, 1800000, 3400000, 6000000,
@@ -85,7 +96,8 @@ const Dao = (() => {
         d * 8 +
         4 * (p.relic?.[5] || 0) +
         4 * (p.talent?.[2] || 0) +
-        (plus[5] || 0) * 3,
+        (plus[5] || 0) * 3 +
+        bonus(5) * 500,
     );
     return {
       atk,
@@ -160,11 +172,13 @@ const Dao = (() => {
     "Thần Nông Hồi Thiên",
     "Vạn Thú Triều Tông",
   ];
-  function fight(p, q, rng = Math.random) {
+  function fight(p, q, rng = Math.random, health = 100) {
     const heroes = [p, q],
       stats = heroes.map(info),
       life = stats.map((x) => x.hp),
       turns = [];
+    life[0] = Math.max(1, Math.round((life[0] * health) / 100));
+    const initial = [...life];
     const first = rng() < 0.5 ? 0 : 1;
     for (let n = 0; n < 60; n++) {
       const i = (first + n) % 2,
@@ -224,6 +238,7 @@ const Dao = (() => {
     const diff = life[0] / stats[0].hp - life[1] / stats[1].hp;
     return {
       name: q.name,
+      initial,
       at: 0,
       pets: heroes.map((x) => x.pet || 0),
       skins: heroes.map((x) => x.skin || 0),
@@ -452,29 +467,123 @@ const Dao = (() => {
       taken: old?.taken || [],
     };
   }
-  const lands = [
-    "Thanh Vân Sơn",
-    "Linh Thú Cốc",
-    "Vạn Kiếm Sơn",
-    "Huyết Ma Động",
-    "Cổ Tiên Di Tích",
-    "Thiên Ngoại Thiên",
-    "Hư Không Chi Hải",
-    "Cửu Trùng Thiên",
-    "Thần Giới",
+  const lands =
+    "Thanh Vân Sơn|Trúc Nguyệt Lâm|Kim Điền|Linh Thú Cốc|Lam Tuyền Động|Vạn Kiếm Sơn|Tuyết Môn|Đào Hoa Nhai|Huyết Ma Động|Hắc Nham Sơn|Cổ Tiên Di Tích|Trầm Hải Thành|Hoàng Sa Quan|Thiên Ngoại Thiên|Tinh Hà Thác|Hư Không Chi Hải|Long Cung|Lôi Tháp|Cửu Trùng Thiên|Liên Đài|Nhật Thực Cốc|Bắc Quang Hồ|Xích Phong Điện|Long Cốt Khư|Lưu Ly Thành|Thái Dương Đàn|Vân Thê|Hắc Tinh Môn|Ngân Đảo|Thần Giới".split(
+      "|",
+    );
+  const gates = [
+    0, 0, 0, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4, 5, 5, 6, 6, 6, 7, 7, 8, 8, 8, 9, 9,
+    10, 10, 10, 11, 11,
   ];
-  const gates = [0, 1, 2, 3, 4, 5, 6, 7, 11];
+  // Original nine areas retain their saved victory and commission indices.
+  const keys = [
+    0, 9, 10, 1, 11, 2, 12, 13, 3, 14, 4, 15, 16, 5, 17, 6, 18, 19, 7, 20, 21,
+    22, 23, 24, 25, 26, 27, 28, 29, 8,
+  ];
   const spirits = [
-    "Sơn Quân",
-    "Bạch Lộc",
-    "Hàn Linh",
-    "Hỏa Ma",
-    "Kim Thần",
+    "Sơn Hổ",
+    "Linh Lộc",
+    "Băng Lang",
+    "Nham Ma",
+    "Kim Sư",
     "Nguyệt Hồ",
-    "Hư Ảnh",
+    "Huyền Xà",
     "Chu Tước",
     "Thiên Long",
   ];
+  const herbs = ["Hồng thảo", "Thanh diệp"];
+  const ores = ["Huyền tinh", "Thiên ngọc", "Long tủy", "Thần sa"];
+  const sets = ["Xích Diệm", "Thiên Thanh", "Long Hồn", "Thái Hư"];
+  const stages = [3, 5, 8, 10];
+  const remedies = [
+    ["Bình máu nhỏ", 0, 20],
+    ["Bình thể lực nhỏ", 1, 20],
+    ["Huyết liên đan", 0, 55],
+    ["Tụ lực đan", 1, 55],
+  ];
+  remedies.forEach(([name, k, n], i) =>
+    goods.push([
+      name,
+      "Hồi " + n + (k ? " thể lực" : "% máu săn quái"),
+      i < 2 ? 5 : 0,
+      k ? "bolt" : "orb",
+      "tonic",
+      i,
+    ]),
+  );
+  const honors =
+    "Lưu Vân|Nguyệt Ảnh|Kim Ô|Hổ Phách|Bích Hải|Kiếm Tâm|Tuyết Vũ|Hồng Liên|Huyết Nguyệt|Nham Tâm|Tiên Ấn|Hải Thần|Sa Hoàng|Thiên Mệnh|Tinh Quang|Vô Cực|Long Uy|Lôi Đình|Cửu Tiêu|Liên Tâm|Dạ Hành|Hàn Quang|Phượng Hoàng|Long Đế|Ngọc Lưu Ly|Nhật Miện|Thăng Tiên|Hắc Đế|Ngân Hà|Chí Tôn".split(
+      "|",
+    );
+  lands.forEach((name, i) =>
+    goods.push([
+      honors[i],
+      "Viền tên · Hạ đủ 4 loại quái tại " + name,
+      0,
+      "",
+      "title",
+      26 + i,
+    ]),
+  );
+  const basic = [0, 1, 2, 39, 172, 173];
+  function position(p, t) {
+    const trip = p.trip;
+    return trip && t < trip.end
+      ? {
+          zone: trip.from,
+          to: trip.to,
+          left: Math.ceil((trip.end - t) / 1000),
+          duration: trip.duration,
+        }
+      : { zone: trip?.to ?? 0, left: 0 };
+  }
+  function seconds(from, to) {
+    return 30 + Math.round((30 * Math.max(0, Math.abs(from - to) - 1)) / 28);
+  }
+  function vital(p, t) {
+    const s = p.survival || { hp: 100, energy: 100, at: t };
+    const ticks = Math.max(0, Math.floor((t - s.at) / 30000));
+    return {
+      hp: Math.min(100, s.hp + ticks * 3),
+      energy: Math.min(100, s.energy + ticks * 2),
+      at: s.at + ticks * 30000,
+    };
+  }
+  function foe(zone, k) {
+    const art = (zone * 5 + k * 2) % 9;
+    const tier = stages.filter((x) => gates[zone] >= x).length - 1;
+    return {
+      art,
+      name:
+        spirits[art] +
+        " · " +
+        ["Du đãng", "Canh giữ", "Tinh anh", "Thủ lĩnh"][k],
+      cost: [4, 5, 7, 9][k],
+      tier,
+      herbs: [
+        [2, 1],
+        [1, 2],
+        [3, 2],
+        [3, 3],
+      ][k],
+    };
+  }
+  function recipe(code) {
+    const slot = code % 6,
+      tier = Math.floor(code / 6);
+    return {
+      slot,
+      tier,
+      name: sets[tier] + " · " + slots[slot],
+      lv: stages[tier],
+      grade: 5 + tier,
+      ore: 3 + 2 * tier,
+      base: 12 + tier * 6,
+    };
+  }
+  function rareNeed(n) {
+    return n >= 4 && n < 8 ? n - 4 : -1;
+  }
   const slots = [
     "Pháp bảo",
     "Đạo bào",
@@ -519,16 +628,16 @@ const Dao = (() => {
       ore: 1 + Math.floor(current / 2),
     };
   }
-  function hunt(p, v, now) {
+  function hunt(p, v, now, kind = 0) {
     const s = info(p),
       day = daily(p, now).day;
     const bonus = Math.max(0, 6 - (p.travel?.day === day ? p.travel.runs : 0));
-    const lv = v === 7 ? Math.min(p.lv, 10) : gates[v];
+    const lv = gates[v];
     const rate = [
       160, 580, 1400, 3100, 5400, 9000, 13800, 20000, 30000, 41500, 56000,
       66000,
     ][lv];
-    const factor = bonus ? 1.5 : 1;
+    const factor = (bonus ? 1.5 : 1) * [1, 1.25, 1.5, 2][kind];
     const coinUnits =
       (4 + lv + Math.floor(p.gear[2] / 3)) * factor * 2 * (100 + s.bonus) +
       (p.huntCarry || 0);
@@ -544,7 +653,7 @@ const Dao = (() => {
           (1 + (petBonus[p.pet] || 0) / 100) *
           (bank(p, now).boosted < (p.boost || 0) ? 1.5 : 1),
       ),
-      amount: 1 + Math.floor(v / 3) + (bonus ? 1 : 0),
+      amount: 1 + Math.floor(lv / 3) + (bonus ? 1 : 0),
     };
   }
   function journey(p, a, v, now, players, rng, check, spend) {
@@ -559,58 +668,130 @@ const Dao = (() => {
       check(mats[i] >= c, "Thiếu " + minerals[i]);
       mats[i] -= c;
     }
-    if (a === "explore") {
+    const loc = position(p, now);
+    if (a === "move") {
       index(lands.length);
+      check(gates[v] <= p.lv, "Chưa đủ cảnh giới");
+      check(!loc.left && loc.zone !== v, "Đã ở đây hoặc đang di chuyển");
+      const duration = seconds(loc.zone, v);
+      p.trip = { from: loc.zone, to: v, duration, end: now + duration * 1000 };
+      return { msg: "Đang đến " + lands[v] };
+    }
+    if (a === "brew") {
+      index(2);
+      const costs = v ? [1, 4] : [4, 1];
+      check(
+        costs.every((n, i) => (p.herbs?.[i] || 0) >= n),
+        "Thiếu dược liệu",
+      );
+      costs.forEach((n, i) => (p.herbs[i] -= n));
+      p.bag ??= [];
+      p.bag[174 + v] = (p.bag[174 + v] || 0) + 1;
+      return { msg: "Đã luyện " + remedies[2 + v][0] };
+    }
+    if (a === "smith" || a === "wearSet") {
+      index(24);
+      const r = recipe(v);
+      p.patterns ??= [];
+      p.sets ??= Array(6).fill(0);
+      if (a === "smith") {
+        check(!p.patterns[v], "Đã chế tạo");
+        check(
+          p.lv >= r.lv && relic[r.slot] >= r.grade,
+          "Chưa đủ cảnh giới hoặc phẩm",
+        );
+        check((p.ores?.[r.tier] || 0) >= r.ore, "Thiếu " + ores[r.tier]);
+        pay(r.slot % 3, r.base);
+        p.ores[r.tier] -= r.ore;
+        p.patterns[v] = true;
+      }
+      check(
+        p.patterns[v] && relic[r.slot] >= r.grade,
+        "Thiếu trang bị hoặc phẩm",
+      );
+      p.sets[r.slot] = p.sets[r.slot] === r.tier + 1 ? 0 : r.tier + 1;
+      return { msg: p.sets[r.slot] ? "Đã mặc " + r.name : "Đã tháo " + r.name };
+    }
+    if (a === "explore") {
+      index(lands.length * 4);
+      const kind = Math.floor(v / lands.length);
+      v = v % lands.length;
       check(p.lv >= gates[v], "Chưa đủ cảnh giới");
+      check(!loc.left && loc.zone === v, "Hãy đến đúng bản đồ trước khi săn");
       check(
         !p.lastHunt || now - p.lastHunt >= 8000,
-        "Chờ " +
-          Math.ceil((8000 - now + p.lastHunt) / 1000) +
-          " giây để săn tiếp",
+        "Chờ 8 giây giữa hai trận",
       );
-      const loot = hunt(p, v, now);
+      const mob = foe(v, kind),
+        state = vital(p, now);
+      check(
+        state.energy >= mob.cost && state.hp >= 15,
+        "Hãy dùng bình hoặc nghỉ hồi phục",
+      );
+      const loot = hunt(p, v, now, kind);
       const enemy = {
-        ...fresh(spirits[v], v % 6, now),
+        ...fresh(mob.name, mob.art % 6, now),
         lv: loot.lv,
-        skin: [11, 8, 2, 1, 3, 12, 5, 15, 13][v],
         gear: Array(4).fill(Math.max(0, loot.lv * 2 - 1)),
         wild: true,
+        rank: kind,
       };
-      const replay = fight(p, enemy, rng);
+      const replay = fight(p, enemy, rng, state.hp);
       replay.land = v;
-      replay.monster = v;
+      replay.monster = mob.art;
+      replay.huntId = v + 30 * kind;
+      const life = replay.turns.at(-1).life[0],
+        lost = Math.max(0, replay.initial[0] - life);
+      state.hp = Math.max(
+        0,
+        state.hp - Math.max(1, Math.ceil((lost * 30) / replay.max[0])),
+      );
+      state.energy -= mob.cost;
+      p.survival = state;
       p.lastHunt = now;
-      if (replay.win) {
-        p.cleared ??= [];
-        p.cleared[v] = (p.cleared[v] || 0) + 1;
+      if (!replay.win) {
+        replay.reward = "Chưa hạ được quái. Bạn giữ lượt thưởng.";
+        return { replay };
       }
-      const amount = replay.win ? loot.amount : 0;
-      const gold = replay.win ? loot.gold : 0,
-        xp = replay.win ? loot.xp : 0;
-      if (replay.win) p.huntCarry = loot.carry;
-      p.g += gold;
-      p.xp += xp;
+      const key = keys[v];
+      p.cleared ??= [];
+      p.cleared[key] = (p.cleared[key] || 0) + 1;
+      p.tracks ??= [];
+      p.tracks[v] = (p.tracks[v] || 0) | (1 << kind);
+      p.herbs ??= [0, 0];
+      mob.herbs.forEach((n, i) => (p.herbs[i] += n));
+      const drops = mob.herbs.map((n, i) => "+" + n + " " + herbs[i]);
+      if (mob.tier >= 0 && (kind === 3 || rng() < [0.15, 0.25, 0.5][kind])) {
+        p.ores ??= [0, 0, 0, 0];
+        const tier = mob.tier;
+        p.ores[tier]++;
+        drops.push("+1 " + ores[tier]);
+      }
+      p.bag ??= [];
+      if (p.tracks[v] === 15 && !p.bag[176 + v]) {
+        p.bag[176 + v] = 1;
+        drops.push("Viền tên " + honors[v]);
+      }
+      p.huntCarry = loot.carry;
+      p.g += loot.gold;
+      p.xp += loot.xp;
       p.tasks = daily(p, now);
-      p.tasks.counts[1] += gold;
-      p.tasks.counts[4] += xp;
-      if (replay.win && p.restUntil > now && loot.lv >= p.lv - 1)
+      p.tasks.counts[1] += loot.gold;
+      p.tasks.counts[4] += loot.xp;
+      if (p.restUntil > now && loot.lv >= p.lv - 1)
         p.restUntil = Math.max(now, p.restUntil - 600000);
-      mats[v % 3] += amount;
-      if (replay.win) today.runs++;
+      mats[v % 3] += loot.amount;
+      today.runs++;
       p.travel = today;
-      const fame = replay.win && loot.bonus ? 2 + v : 0;
+      const fame = loot.bonus ? 2 + loot.lv : 0;
       p.fame = (p.fame || 0) + fame;
-      replay.reward = replay.win
-        ? "+" +
-          gold +
-          " ♦ · +" +
-          xp.toLocaleString("vi-VN") +
-          " tu vi · +" +
-          amount +
-          " " +
-          minerals[v % 3] +
-          (fame ? " · +" + fame + " danh vọng" : "")
-        : "Chưa hạ được quái. Bạn giữ lượt thưởng.";
+      replay.reward = [
+        "+" + loot.gold + " ♦",
+        "+" + loot.xp.toLocaleString("vi-VN") + " tu vi",
+        "+" + loot.amount + " " + minerals[v % 3],
+        ...drops,
+        ...(fame ? ["+" + fame + " danh vọng"] : []),
+      ].join(" · ");
       return { replay };
     }
     if (a === "enhance") {
@@ -629,7 +810,19 @@ const Dao = (() => {
       index(6);
       const n = relic[v];
       check(n < 8, "Đã đạt Hỗn Độn");
+      const tier = rareNeed(n);
+      if (tier >= 0)
+        check(
+          p.lv >= stages[tier] && (p.ores?.[tier] || 0) >= tier + 1,
+          "Cần " +
+            (tier + 1) +
+            " " +
+            ores[tier] +
+            " từ " +
+            realms[stages[tier]],
+        );
       pay(v % 3, 4 * (n + 1));
+      if (tier >= 0) p.ores[tier] -= tier + 1;
       relic[v]++;
       return { msg: slots[v] + " · " + grades[n + 1] + " phẩm" };
     }
@@ -640,6 +833,7 @@ const Dao = (() => {
         (p.enhance?.[v] || 0) <= 2 * (relic[v] - 1),
         "Cấp cường hóa cao hơn giới hạn phẩm dưới",
       );
+      check(!p.sets?.[v], "Tháo đồ bộ trước khi phân giải");
       mats[v % 3] += 2 * relic[v]--;
       if (relic[v] < 2 && p.socket) p.socket[v] = 0;
       return { msg: "Hạ một phẩm, thu hồi nửa nguyên liệu" };
@@ -680,13 +874,14 @@ const Dao = (() => {
       return { msg: "Đã lĩnh ngộ" };
     }
     if (a === "commission") {
-      index(9);
+      index(lands.length);
+      const key = keys[v];
       check(
-        p.lv >= gates[v] && p.cleared?.[v] >= 3 && !p.completed?.[v],
+        p.lv >= gates[v] && p.cleared?.[key] >= 3 && !p.completed?.[key],
         "Cần thắng 3 lần và chưa nhận thưởng",
       );
       p.completed ??= [];
-      p.completed[v] = true;
+      p.completed[key] = true;
       p.fame = (p.fame || 0) + 15;
       mats[v % 3] += 6;
       return { msg: "+15 danh vọng · +6 " + minerals[v % 3] };
@@ -710,7 +905,7 @@ const Dao = (() => {
         skin: wrath ? 15 : 1,
       };
       const replay = fight(p, monster, rng);
-      replay.land = 3;
+      replay.land = 8;
       replay.boss = true;
       const dmg = Math.min(
         boss.hp,
@@ -815,6 +1010,10 @@ const Dao = (() => {
     throw Error("Thao tác không hợp lệ");
   }
   const journeys = [
+    "move",
+    "smith",
+    "wearSet",
+    "brew",
     "enhance",
     "commission",
     "socket",
@@ -892,6 +1091,7 @@ const Dao = (() => {
         if (kind === "aura") p.goldAura = v === 1;
       }
       if (a === "order") {
+        check(basic.includes(val), "Chỉ bán vật phẩm cơ bản");
         const price = offers[val] ?? item[2];
         check(price > 0, "Mặt hàng đang tạm ẩn");
         check(price === quote, "Giá đã thay đổi, mở lại cửa hàng");
@@ -909,7 +1109,13 @@ const Dao = (() => {
           msg: p[kind] ? "Đã trang bị " + item[0] : "Đã tháo " + item[0],
         };
       }
-      if (kind === "path") {
+      if (kind === "tonic") {
+        const state = vital(p, now),
+          key = code % 2 ? "energy" : "hp";
+        check(state[key] < 100, "Đã hồi đầy");
+        state[key] = Math.min(100, state[key] + remedies[code][2]);
+        p.survival = state;
+      } else if (kind === "path") {
         check(p.path !== code, "Đang tu luyện hệ này");
         p.path = code;
       } else if (kind === "boost") {
@@ -1037,6 +1243,19 @@ const Dao = (() => {
     prey,
     ultimates,
     lands,
+    keys,
+    vital,
+    position,
+    seconds,
+    foe,
+    ores,
+    herbs,
+    stages,
+    sets,
+    recipe,
+    rareNeed,
+    basic,
+    remedies,
     gates,
     spirits,
     slots,
