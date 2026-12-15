@@ -1414,36 +1414,7 @@ function titleArt(name, id) {
   if (Number.isInteger(id) && id >= 26 && id <= 55)
     return honorArt(name, id - 26);
   if (!Number.isInteger(id) || id < 1 || id > 25) return esc(name);
-  const [a, b] = enamel[id - 1],
-    type = Math.floor((id - 1) / 5);
-  const crest = [
-    "✦",
-    "❄",
-    "☾",
-    "❧",
-    "❀",
-    "♛",
-    "✧",
-    "✵",
-    "♢",
-    "✿",
-    "☀",
-    "❆",
-    "✶",
-    "✥",
-    "❁",
-    "♜",
-    "✴",
-    "☽",
-    "❖",
-    "✾",
-    "♕",
-    "✷",
-    "✹",
-    "✺",
-    "✤",
-  ][id - 1];
-  return `<span class="edict e${type}" style="--ink:${a};--foil:${b};--pace:${2.2 + (id % 5) * 0.41}s" data-mark="${crest}"><strong>${esc(name)}</strong></span>`;
+  return honorArt(name, id + 29);
 }
 function imperial(c, id, t) {
   const i = id - 29,

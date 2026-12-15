@@ -1,9 +1,52 @@
+// Left finials in a 40 x 48 viewbox. Mirror the same carving on the right.
+const carvings = [
+  "M30 29Q9 27 1 3Q15 13 27 11L35 22L15 14L29 23L6 18Q12 31 30 33L12 28Q19 39 32 35Z",
+  "M33 6A18 18 0 1 0 34 42Q5 26 33 6ZM12 9L7 17L2 13L6 14Z",
+  "M26 36Q2 35 12 13Q12 24 19 20Q13 12 29 1Q23 12 33 19Q37 31 26 36ZM14 37Q2 32 4 21Q-1 39 22 42Z",
+  "M26 36Q1 34 2 17Q17 17 26 32Q11 22 19 5Q31 14 26 32Q27 17 39 12Q40 29 26 36ZM26 38Q11 45 5 33Z",
+  "M25 1L31 17L26 34L19 16ZM16 13L21 32L5 24L2 9ZM5 31L21 34L13 42ZM27 37L24 47L20 37Z",
+  "M25 37L7 23L1 4L15 15L14 8L26 20L31 2L36 23ZM8 30L29 38L26 43Z",
+  "M31 4Q8 10 20 21Q11 13 4 21Q-2 33 15 33Q20 31 13 26Q17 34 8 28Q5 17 23 24Q7 10 31 4ZM32 31Q8 32 16 45Q17 36 34 38Z",
+  "M30 24Q17 4 1 6Q3 23 18 25Q-1 28 10 40Q20 43 30 24ZM23 18Q20 6 32 1Q24 10 27 19Z",
+  "M34 8L21 24L35 40L25 39L6 24L25 9ZM14 10L2 24L14 38L9 24ZM25 1L29 5L25 9L21 5Z",
+  "M35 8Q9 0 6 19L1 15L5 28L17 36L13 45L32 33L18 29L13 20L23 11L15 23L27 17ZM12 14L3 1L21 10Z",
+];
 function honorArt(name, i, escapeName = esc) {
   const hue = [
     188, 265, 44, 24, 161, 208, 192, 343, 354, 14, 49, 219, 33, 281, 235, 266,
     153, 224, 199, 331, 300, 170, 4, 34, 181, 46, 202, 258, 217, 40,
   ][i];
-  return `<span class="honor cut${i % 5}" style="--tint:hsl(${hue} 98% 70%);--flare:hsl(${hue + 48 + (i % 7) * 9} 95% 82%);--motion:h${i % 6};--tempo:${2.1 + (i % 8) * 0.19}s" data-seal="${Array.from("✦☽☀◆◈✧❄✿☾✴✥✵♛✯✶∞♢ϟ✹❀✷❆✺♜❖☼✫✧❈♕")[i]}"><strong>${escapeName(name)}</strong><i aria-hidden="true"></i></span>`;
+  const k = i < 30 ? i : i - 30;
+  const motif = (
+    i < 30
+      ? [
+          6, 1, 0, 4, 6, 8, 4, 3, 1, 2, 5, 6, 8, 0, 7, 8, 9, 4, 0, 3, 1, 7, 2,
+          9, 4, 2, 0, 8, 7, 5,
+        ]
+      : [
+          2, 4, 1, 6, 3, 0, 4, 8, 7, 3, 2, 6, 1, 7, 3, 9, 0, 1, 8, 7, 5, 4, 6,
+          9, 3,
+        ]
+  )[k];
+  const h =
+    hue ??
+    [
+      8, 190, 266, 157, 339, 40, 201, 236, 153, 352, 32, 180, 270, 26, 321, 4,
+      192, 255, 162, 334, 43, 173, 226, 141, 300,
+    ][k];
+  const gem = [
+    "M25 14L32 24L25 34L18 24Z",
+    "M25 16A8 8 0 1 0 25.1 16Z",
+    "M25 14L32 20L30 30L25 34L19 30L18 20Z",
+  ][k % 3];
+  const wing = `<svg class="finial" aria-hidden="true" viewBox="0 0 40 48" stroke-linejoin="round">
+<path d="${carvings[motif]}" stroke="var(--foil)" stroke-width="1.5" fill="var(--deep)"/>
+<path d="${carvings[motif]}" transform="translate(4 4) scale(.83)" fill="var(--tint)"/>
+<path d="M38 10Q17 10 14 24Q20 38 38 38M35 7L25 13L18 11" stroke="var(--foil)" stroke-width="1.7" fill="none"/>
+<path d="${gem}" stroke="#764421" stroke-width="5" fill="none"/><path d="${gem}" stroke="var(--foil)" stroke-width="2.7" fill="var(--deep)"/>
+<path d="M25 17L30 24L25 31L20 24Z" fill="var(--tint)"/><path d="M25 17V25L20 24Z" fill="white"/>
+<path class="gleam" d="M25 11L26 20L33 21L26 22L25 31L24 22L17 21L24 20Z" fill="white"/></svg>`;
+  return `<span class="honor cut${(i + Math.floor(i / 6)) % 6}" style="--foil:${[1, 4, 8].includes(motif) ? "#dcfaff" : "#ffde93"};--tint:hsl(${h} 97% 65%);--deep:hsl(${h} 76% 24%);--pace:${3 + (k % 7) * 0.28}s">${wing}<strong>${escapeName(name)}</strong><i class="clasp" aria-hidden="true"></i>${wing}</span>`;
 }
 function honorGallery() {
   panelView(

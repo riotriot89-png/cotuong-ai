@@ -72,183 +72,189 @@
   color: #ffdf87;
   margin-left: 3px;
 }
-.honor {
-  display: inline-flex;
-  vertical-align: middle;
-  align-items: center;
-  gap: 0.34em;
-  padding: 0.15em 0.5em;
-  border: 1px solid transparent;
-  background:
-    linear-gradient(#162239, #050d1e) padding-box,
-    linear-gradient(
-        110deg,
-        var(--tint),
-        #fff,
-        var(--flare),
-        var(--tint),
-        #fff,
-        var(--tint)
-      )
-      border-box;
-  background-size:
-    100% 100%,
-    240% 100%;
-  color: var(--flare);
-  text-shadow: 0 0 7px var(--tint);
-  max-width: 100%;
-  box-sizing: border-box;
-  line-height: 1.45;
-  border-radius: 2em;
-}
-.honor strong {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.honor:before,
-.honor:after {
-  content: attr(data-seal);
-  color: var(--tint);
-  display: inline-block;
-}
-.honor:after {
-  color: var(--flare);
-  animation-delay: -1s;
-}
-.cut1 {
-  border-radius: 12px 2px;
-}
-.cut2 {
-  border-radius: 2px;
-  border-block: 3px double var(--tint);
-}
-.cut3 {
-  border-radius: 2px 14px;
-  border-inline-width: 4px;
-}
-.cut4 {
-  border-radius: 20% 20% 50% 50%;
-  border-bottom-width: 3px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .honor {
-    animation: gleamBand var(--tempo) infinite linear;
-  }
-  .honor:before,
-  .honor:after {
-    animation: var(--motion) var(--tempo) infinite ease-in-out;
-  }
-  .honor:after {
-    animation-direction: reverse;
-  }
-}
-@keyframes gleamBand {
-  to {
-    background-position:
-      0 0,
-      100% 0;
-  }
-}
-@keyframes h0 {
-  50% {
-    transform: rotate(180deg) scale(1.3);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes h1 {
-  50% {
-    transform: translateY(-3px);
-    color: white;
-  }
-}
-@keyframes h2 {
-  50% {
-    filter: brightness(2);
-    transform: scale(1.45);
-  }
-}
-@keyframes h3 {
-  50% {
-    transform: rotateY(180deg);
-  }
-  to {
-    transform: rotateY(360deg);
-  }
-}
-@keyframes h4 {
-  25% {
-    transform: rotate(30deg);
-  }
-  75% {
-    transform: rotate(-30deg);
-    color: white;
-  }
-}
-@keyframes h5 {
-  50% {
-    transform: translateX(2px) scale(0.8);
-    opacity: 0.45;
-  }
-}
-.honor {
-  position: relative;
-}
-.honor > i {
-  position: absolute;
-  pointer-events: none;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: white;
-  box-shadow:
-    0 0 5px 1px var(--tint),
-    4px 0 6px var(--flare);
-  left: 50%;
-  top: -2px;
-}
 .labHonors {
-  line-height: 2.7;
+  line-height: 3.1;
 }
 .fieldGrid .monster {
   background-size: 309% 324%;
   clip-path: inset(2% 1% 3%);
 }
+.honor {
+  position: relative;
+  display: inline-flex;
+  isolation: isolate;
+  align-items: center;
+  vertical-align: middle;
+  justify-content: center;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0 1.68em;
+  height: 2.75em;
+  min-width: min(7.5em, 100%);
+  line-height: 1.4;
+  --edge: polygon(0 50%, 10% 0, 90% 0, 100% 50%, 90% 100%, 10% 100%);
+}
+.honor:before,
+.honor:after {
+  content: "";
+  position: absolute;
+  inset: 15% 0.9em;
+  clip-path: var(--edge);
+  z-index: -2;
+  background:
+    linear-gradient(115deg, transparent 40%, white 50%, transparent 60%) 150%
+      0/300% 100%,
+    linear-gradient(
+      var(--foil),
+      #885028 21%,
+      var(--tint) 54%,
+      #945325 74%,
+      var(--foil)
+    );
+}
+.honor:after {
+  inset: calc(15% + 1.5px) 1em;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, var(--deep), transparent 45% 55%, var(--deep)),
+    linear-gradient(#263451, #060e1d 55%, #162644);
+  box-shadow: inset 0 0 4px #000;
+}
+.honor strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  color: #fff9e6;
+  text-shadow:
+    0 1px 2px black,
+    0 0 6px var(--tint);
+}
+.honor .finial {
+  position: absolute;
+  left: -0.14em;
+  width: 2em;
+  height: 2.7em;
+  top: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px #010613);
+}
+.honor .finial:last-child {
+  left: auto;
+  right: -0.14em;
+  transform: scaleX(-1);
+}
+.honor .clasp {
+  position: absolute;
+  width: 54%;
+  height: 0.35em;
+  bottom: 6%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--foil),
+    white,
+    var(--foil),
+    transparent
+  );
+  clip-path: polygon(
+    0 15%,
+    40% 0,
+    46% 35%,
+    50% 0,
+    54% 35%,
+    60% 0,
+    100% 15%,
+    55% 55%,
+    50% 100%,
+    45% 55%
+  );
+}
+.honor.cut1:before,
+.honor.cut1:after {
+  border-radius: 50% / 37%;
+  clip-path: none;
+}
+.honor.cut2 {
+  --edge: polygon(
+    0 50%,
+    13% 0,
+    32% 0,
+    38% 9%,
+    62% 9%,
+    68% 0,
+    87% 0,
+    100% 50%,
+    87% 100%,
+    68% 100%,
+    62% 91%,
+    38% 91%,
+    32% 100%,
+    13% 100%
+  );
+}
+.honor.cut3:before,
+.honor.cut3:after {
+  border-radius: 1em;
+  clip-path: none;
+}
+.honor.cut4 {
+  --edge: polygon(
+    0 50%,
+    8% 8%,
+    35% 8%,
+    50% 0,
+    65% 8%,
+    92% 8%,
+    100% 50%,
+    92% 92%,
+    65% 92%,
+    50% 100%,
+    35% 92%,
+    8% 92%
+  );
+}
+.honor.cut5 .clasp {
+  bottom: auto;
+  top: 5%;
+  transform: rotate(180deg);
+}
 @media (prefers-reduced-motion: no-preference) {
-  .honor > i {
-    animation: rimOrbit var(--tempo) linear infinite;
+  .honor:before {
+    animation: silkRay var(--pace) linear infinite;
   }
-  .honor.cut1 > i,
-  .honor.cut3 > i {
-    animation-direction: reverse;
+  .honor .gleam {
+    transform-origin: 25px 21px;
+    animation: opalLight var(--pace) infinite;
+  }
+  .honor .finial:last-child .gleam {
+    animation-delay: -1.2s;
   }
 }
-@keyframes rimOrbit {
-  0%,
+@keyframes silkRay {
+  0% {
+    background-position:
+      130% 0,
+      0 0;
+  }
+  70%,
   100% {
-    top: -2px;
-    left: 18%;
+    background-position:
+      -30% 0,
+      0 0;
   }
-  32% {
-    top: -2px;
-    left: 82%;
+}
+@keyframes opalLight {
+  0%,
+  65%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.52);
   }
-  40% {
-    top: 45%;
-    left: 98%;
-  }
-  50% {
-    top: calc(100% - 2px);
-    left: 82%;
-  }
-  82% {
-    top: calc(100% - 2px);
-    left: 18%;
-  }
-  90% {
-    top: 45%;
-    left: 0;
+  35% {
+    opacity: 1;
+    transform: scale(1.35) rotate(90deg);
+    filter: drop-shadow(0 0 3px white);
   }
 }
