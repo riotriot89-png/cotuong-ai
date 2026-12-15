@@ -163,13 +163,15 @@ function surface(w, h) {
   cv.height = h;
   return cv.getContext("2d");
 }
-function terrain(cx, cy) {
+export function terrain(cx, cy, privateFarm = false) {
   const c = surface(256, 256),
     r = rng(cx + cy * 13 + 82);
   const X = cx * 256,
     Y = cy * 256;
   c.translate(-X, -Y);
   function ground(x, y) {
+    if (privateFarm)
+      return Math.sin(x / 47) + Math.sin(y / 74) > 0.6 ? "#a3c749" : "#8fbb49";
     const lane = Math.min(
       Math.abs(y - 440 - 10 * Math.sin(x / 122)) - 46,
       Math.abs(x - 1112 + 10 * Math.sin(y / 112)) - 48,
@@ -203,7 +205,7 @@ function terrain(cx, cy) {
     const x = X + r() * 256,
       y = Y + r() * 256,
       kind = ground(x, y);
-    if (y > river(x)) {
+    if (!privateFarm && y > river(x)) {
       if (i % 9 === 0) ellipse(c, x, y, 3 + r() * 16, 1, "#bcffde40");
       continue;
     }
@@ -243,6 +245,7 @@ function terrain(cx, cy) {
       }
     }
   }
+  if (privateFarm) return c.canvas;
   for (let yy = Math.floor(Y / 24) * 24; yy < Y + 256; yy += 24)
     for (let xx = X; xx < X + 256; xx += 32) {
       const x = xx + 15,
@@ -270,7 +273,7 @@ function terrain(cx, cy) {
 }
 const chunks = new Map(),
   assets = new Map();
-function asset(name) {
+export function asset(name) {
   if (!assets.has(name)) {
     const img = new Image();
     img.src = "/" + name + ".webp";
@@ -466,8 +469,17 @@ function tuft(level) {
     }
   return c.canvas;
 }
-export function drawBed(c, index, cell, clock, t, selected, fx) {
-  const [x, y] = beds[index],
+export function drawBed(
+  c,
+  index,
+  cell,
+  clock,
+  t,
+  selected,
+  fx,
+  location = beds[index],
+) {
+  const [x, y] = location,
     f = growth(cell, clock),
     age = fx && fx.index === index ? (t - fx.at) / 1000 : 99;
   const cutting = age < 1 && fx.action === "harvest";
@@ -642,9 +654,9 @@ export function herd(c, t, detail) {
   rails(c, true);
 }
 // Clip the motion to the same short interval as the matching soil effect.
-export function drawTool(c, fx, t, x, y) {
+export function drawTool(c, fx, t, x, y, location) {
   if (!fx || t - fx.at > 900) return;
-  const [a, b] = project(...beds[fx.index]);
+  const [a, b] = project(...(location || beds[fx.index]));
   if (Math.hypot(x - a, y - b) > 135) return;
   const f = (t - fx.at) / 900;
   const angle = Math.sin(f * Math.PI * 3);

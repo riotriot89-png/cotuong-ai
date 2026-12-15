@@ -1,3 +1,4 @@
+import { createEstate } from "./estate";
 import { plots, tasks, priority, status, crops } from "../shared/rice";
 import "./style.css";
 import { illustrate } from "./themes";
@@ -112,10 +113,14 @@ const dialog = $("dialog"),
     fish: "Cá",
     corn: "Bắp (kg)",
     tomato: "Cà chua (kg)",
+    mango: "Xoài",
+    coconut: "Dừa",
+    compost: "Phân hữu cơ",
     milk: "Sữa (lít)",
     eggs: "Trứng (quả)",
   };
-const game = scene({ go, getPlayer: () => p, refresh, now });
+const estate = createEstate({ player: () => p, now, go, send: call, toast });
+const game = scene({ estate, go, getPlayer: () => p, refresh, now });
 function toast(s) {
   (dialog.open ? dialog : document.body).append($("#toast"));
   clearTimeout(notice);
@@ -134,7 +139,13 @@ function goal() {
     return p.mill || p.money >= 165000
       ? ["home", p.mill ? "Xay lúa thành gạo" : "Mở xưởng tại nhà"]
       : ["market", "Mang lúa đến chợ"];
-  if (p.items.milk || p.items.eggs || p.items.tomato)
+  if (
+    p.items.milk ||
+    p.items.eggs ||
+    p.items.tomato ||
+    p.items.mango ||
+    p.items.coconut
+  )
     return ["market", "Mang nông sản đến chợ"];
   if (p.items.fish) return ["market", "Mang cá đến chợ"];
   const cell = plots(p)[priority(p, now())];
@@ -164,7 +175,11 @@ function updateFarm() {
     "Cuốc đất",
     "Gieo hạt",
     "Tưới nước",
-    waiting ? "Đang lớn" : "Thu hoạch",
+    waiting
+      ? estate.active && p.items.compost && !cell.fertilized
+        ? "Bón phân"
+        : "Đang lớn"
+      : "Thu hoạch",
   ][cell.stage];
   el.textContent =
     "Ô " +
@@ -197,8 +212,14 @@ function refresh(near = game.near()) {
     "</span>" +
     icon("ChevronRight");
   $("#use").innerHTML =
-    icon(near ? sites[near][3] : "Navigation") +
-    (near ? sites[near][2] : p ? "Đi tới" : "Vào làng") +
+    icon(near === "produce" ? "Sprout" : near ? sites[near][3] : "Navigation") +
+    (near === "produce"
+      ? estate.label
+      : near
+        ? sites[near][2]
+        : p
+          ? "Đi tới"
+          : "Vào làng") +
     " <kbd>" +
     (settings.use || "E").toUpperCase() +
     "</kbd>";
@@ -227,10 +248,14 @@ async function call(action, extra = {}) {
     }
     const previousCrop =
       extra.cell != null && p ? plots(p)[extra.cell]?.crop : null;
+    const entered = p?.id !== data.p?.id;
     p = data.p;
     offers = data.offers || [];
     prices = data.prices;
     offset = (data.t || Date.now()) - Date.now();
+    estate.sync(p, action);
+    if (p && entered && !returnTo) estate.switchMap(true);
+    if (action === "expand") dialog.close();
     refresh();
     if (data.msg) {
       toast(data.msg);
@@ -336,247 +361,272 @@ function go(k, redraw = false) {
     }
     const state = plots(p)[cell];
     if (state.stage !== 1) {
-      if (state.stage === 3 && state.ready > now())
+      if (state.stage === 3 && state.ready > now()) {
+        if (p.items.compost && !state.fertilized && estate.active) {
+          call("fertilize", { id: estate.bed(cell).id });
+          return;
+        }
         toast(status(state, now()) + " · Chọn ô khác để trồng tiếp");
-      else call(tasks[state.stage], { cell });
+      } else call(tasks[state.stage], { cell });
       return;
     }
   }
   screen = k;
   let title = sites[k]?.[2] || tabs[k]?.[1],
     html = "";
-  switch (k) {
-    case "register":
-    case "login": {
-      const reg = k === "register";
-      title = reg ? "Tạo nhân vật" : "Đăng nhập";
-      html =
-        '<p>Cơ Nghiệp Việt Online</p><form><input required name="name" minlength="3" maxlength="20" placeholder="Tên nhân vật" autocomplete="username"><input required type="password" name="password" autocomplete="' +
-        (reg ? "new" : "current") +
-        '-password" minlength="10" maxlength="100" placeholder="Mật khẩu từ 10 ký tự">' +
-        (reg
-          ? '<label>Màu áo<select name="coat"><option value="0">Xanh ngọc</option><option value="1">Đỏ gạch</option><option value="2">Tím</option><option value="3">Xanh lá</option></select></label><p>Khởi đầu với nhà, một thửa ruộng, cuốc, bình tưới, giống lúa và 35.000 Xu.</p>' +
-            noticeXu
-          : "") +
-        "<button>" +
-        (reg ? "Vào làng" : "Đăng nhập") +
-        "</button></form>" +
-        btn(
-          reg ? "login" : "register",
-          reg ? "Đã có nhân vật" : "Tạo nhân vật mới",
-          "UserRound",
-        );
-      break;
+  const custom = estate.menu(k);
+  if (custom) [title, html] = custom;
+  else
+    switch (k) {
+      case "register":
+      case "login": {
+        const reg = k === "register";
+        title = reg ? "Tạo nhân vật" : "Đăng nhập";
+        html =
+          '<p>Cơ Nghiệp Việt Online</p><form><input required name="name" minlength="3" maxlength="20" placeholder="Tên nhân vật" autocomplete="username"><input required type="password" name="password" autocomplete="' +
+          (reg ? "new" : "current") +
+          '-password" minlength="10" maxlength="100" placeholder="Mật khẩu từ 10 ký tự">' +
+          (reg
+            ? '<label>Màu áo<select name="coat"><option value="0">Xanh ngọc</option><option value="1">Đỏ gạch</option><option value="2">Tím</option><option value="3">Xanh lá</option></select></label><p>Khởi đầu với nhà, một thửa ruộng, cuốc, bình tưới, giống lúa và 35.000 Xu.</p>' +
+              noticeXu
+            : "") +
+          "<button>" +
+          (reg ? "Vào làng" : "Đăng nhập") +
+          "</button></form>" +
+          btn(
+            reg ? "login" : "register",
+            reg ? "Đã có nhân vật" : "Tạo nhân vật mới",
+            "UserRound",
+          );
+        break;
+      }
+      case "account":
+        title = p.name;
+        html =
+          row("Vốn hiện có", money(p.money)) +
+          row("Vụ lúa", p.harvests) +
+          row("Tài sản", "Nhà, ruộng" + (p.mill ? ", xưởng" : "")) +
+          act("logout", "Đăng xuất");
+        break;
+      case "map":
+        html =
+          (p
+            ? '<button data-plan="' +
+              (estate.active ? "village" : "enter") +
+              '">' +
+              (estate.active ? "Về làng" : "Nông trại của tôi") +
+              "</button>"
+            : "") +
+          "<p>Chọn nơi muốn đến để nhân vật tự tìm đường.</p>" +
+          Object.keys(sites).map(visit).join("");
+        break;
+      case "guide":
+        html =
+          "<p>Chọn nhãn địa điểm để đi đến đó. Dùng cần ảo hoặc WASD và phím mũi tên để đi bộ. Chụm hai ngón hoặc lăn chuột để thu phóng.</p>" +
+          btn(goal()[0], goal()[1], "Navigation", "visit") +
+          "<p>Trong nông trại, chọn Xây để đặt vật thể. Kéo bản đồ để tìm đất trống. Chạm công trình rồi chọn Dời, Xoay hoặc Cất. Chọn Làm ruộng để quét nhiều luống cùng lúc, sau đó nhấn Làm.</p>" +
+          "<p>Chạm một luống đất để tới gần. Chạm lại hoặc nhấn nút tương tác để cuốc, gieo, tưới và thu hoạch. Dùng 2 kg bắp cho đàn vật nuôi ăn để thu sữa và trứng. Trong lúc đợi lúa chín, hãy đến bến đò nhận hàng và giao cho chợ. Bán lúa để dành 165.000 Xu mở xưởng tại nhà.</p><p>Giá lúa và gạo giảm khi nhiều người bán. Bạn có thể giữ hàng hoặc ký gửi cho người chơi khác.</p>";
+        break;
+      case "bag":
+        html =
+          Object.entries(labels)
+            .map(([k, l]) => row(l, p.items[k] || 0))
+            .join("") +
+          row("Dụng cụ", "Cuốc, bình tưới, lưới") +
+          visit("market");
+        break;
+      case "phone":
+        html =
+          row("Ví Xu", money(p.money)) +
+          noticeXu +
+          visit("home") +
+          visit("market") +
+          "<b>Sổ thu chi gần đây</b>" +
+          p.history.map((h) => row(h.msg, money(h.delta))).join("");
+        break;
+      case "home":
+        html =
+          row("Ví Xu", money(p.money)) +
+          act("sleep", "Nghỉ để hồi thể lực", "Zap") +
+          (!p.mill
+            ? act("open", "Mở xưởng xay · 165.000 Xu", "Hammer")
+            : row("Xưởng xay", p.staff ? "Có thợ" : "Tự vận hành") +
+              (p.batch
+                ? timer(p.batch, "collect", "Nhận 4 kg gạo")
+                : act(
+                    "mill",
+                    "Xay 6 kg lúa · " +
+                      (p.staff ? "9.000 Xu / 12 giây" : "5.000 Xu / 42 giây"),
+                  ) +
+                  (!p.staff
+                    ? act("hire", "Thuê thợ · 25.000 Xu + 4.000 Xu/mẻ")
+                    : "")));
+        break;
+      case "field":
+        title = "Chọn giống · Ô " + (game.cell() + 1);
+        html =
+          row("Túi giống lúa", p.items.seed) +
+          row("Ví Xu", money(p.money)) +
+          (p.items.seed
+            ? act("sow:paddy", "Lúa · 1 túi · 45 giây", "Wheat")
+            : visit("market")) +
+          act("sow:corn", "Bắp · 7.000 Xu · 35 giây", "Sprout") +
+          act("sow:tomato", "Cà chua · 11.000 Xu · 55 giây", "Sprout");
+        break;
+      case "pen":
+        html =
+          row("Bắp trong kho", (p.items.corn || 0) + " kg") +
+          "<p>Dùng 2 kg bắp cho đàn vật nuôi ăn. Sau 60 giây, thu 2 lít sữa bò và 4 quả trứng gà.</p>" +
+          (p.fed
+            ? timer(p.fed, "gather", "Thu sữa và trứng")
+            : p.items.corn >= 2
+              ? act("feed", "Cho ăn · 2 kg bắp")
+              : visit("field"));
+        break;
+      case "dock":
+        html = p.shift
+          ? p.shift.type === "fish"
+            ? timer(p.shift.end, "catch", "Kéo lưới")
+            : visit("market")
+          : act("shift", "Chở hàng tới chợ · 12.500 Xu", "Anchor") +
+            act("fish", "Thả lưới · 18 giây", "Fish");
+        break;
+      case "market":
+        html =
+          (p.shift?.type === "shift"
+            ? timer(p.shift.end, "deliver", "Giao kiện hàng")
+            : "") +
+          act("seed", "Mua túi giống · 9.000 Xu", "Sprout") +
+          [
+            "paddy",
+            "rice",
+            "fish",
+            "corn",
+            "tomato",
+            "milk",
+            "eggs",
+            "mango",
+            "coconut",
+            "compost",
+          ]
+            .map(
+              (k) =>
+                row(labels[k], money(prices[k])) +
+                (p.items[k]
+                  ? act(
+                      "sell:" + k,
+                      "Bán hết · " + money(p.items[k] * prices[k]),
+                      "Coins",
+                    )
+                  : ""),
+            )
+            .join("") +
+          "<b>Chợ người chơi · Lô 6 kg lúa</b>" +
+          noticeXu +
+          btn("reload", "Cập nhật giá và lô hàng") +
+          (p.items.paddy >= 6
+            ? '<label>Giá lô (Xu)<input id="price" type="number" min="12000" max="60000" value="26000" aria-label="Giá lô lúa"></label>' +
+              act("list", "Ký gửi theo giá trên")
+            : "") +
+          (offers.length
+            ? offers
+                .map((o) =>
+                  act(
+                    (o.owner === p.id ? "cancel" : "take") + ":" + o.id,
+                    (o.owner === p.id ? "Rút lô" : "Mua của " + o.name) +
+                      " · " +
+                      money(o.price),
+                  ),
+                )
+                .join("")
+            : "<p>Chưa có lô ký gửi.</p>");
+        break;
+      case "reload":
+        screen = "market";
+        call("state");
+        return;
+      case "settings": {
+        title = "Cài đặt";
+        const select = (id, n, values) =>
+          "<label>" +
+          n +
+          '<select data-set="' +
+          id +
+          '"><option value="">Tự động</option>' +
+          values
+            .map(
+              ([v, s]) =>
+                '<option value="' +
+                v +
+                '" ' +
+                (settings[id] === v ? "selected" : "") +
+                ">" +
+                s +
+                "</option>",
+            )
+            .join("") +
+          "</select></label>";
+        html =
+          (document.fullscreenEnabled
+            ? btn("full", "Toàn màn hình", "Maximize")
+            : "") +
+          select(
+            "quality",
+            "Đồ họa",
+            ["Siêu thấp", "Thấp", "Trung bình", "Cao", "Siêu cao"].map(
+              (n, i) => [i, n],
+            ),
+          ) +
+          select("res", "Độ phân giải", [
+            [0.7, "70%"],
+            [1, "100%"],
+            [1.2, "120%"],
+          ]) +
+          select("fps", "Giới hạn FPS", [
+            [30, 30],
+            [60, 60],
+          ]) +
+          select(
+            "npc",
+            "Dân làng",
+            [0, 2, 4, 6].map((i) => [i, i]),
+          ) +
+          select("anim", "Hoạt ảnh", [
+            [140, "Thấp"],
+            [85, "Cao"],
+          ]) +
+          Object.entries({
+            shadow: "Bóng đổ",
+            light: "Ánh sáng",
+            weather: "Mưa",
+            water: "Mặt nước",
+            dust: "Hạt sáng",
+          })
+            .map(([id, n]) =>
+              select(id, n, [
+                [0, "Tắt"],
+                [1, "Bật"],
+              ]),
+            )
+            .join("") +
+          "<b>Phím tắt</b>" +
+          Object.entries({ use: "e", bag: "b", map: "m", phone: "p" })
+            .map(
+              ([id, key]) =>
+                "<label>" +
+                (tabs[id]?.[1] || "Tương tác") +
+                '<input data-key="' +
+                id +
+                '" maxlength="1" value="' +
+                (settings[id] || key) +
+                '"></label>',
+            )
+            .join("");
+        break;
+      }
+      default:
+        return;
     }
-    case "account":
-      title = p.name;
-      html =
-        row("Vốn hiện có", money(p.money)) +
-        row("Vụ lúa", p.harvests) +
-        row("Tài sản", "Nhà, ruộng" + (p.mill ? ", xưởng" : "")) +
-        act("logout", "Đăng xuất");
-      break;
-    case "map":
-      html =
-        "<p>Chọn nơi muốn đến để nhân vật tự tìm đường.</p>" +
-        Object.keys(sites).map(visit).join("");
-      break;
-    case "guide":
-      html =
-        "<p>Chọn nhãn địa điểm để đi đến đó. Dùng cần ảo hoặc WASD và phím mũi tên để đi bộ. Chụm hai ngón hoặc lăn chuột để thu phóng.</p>" +
-        btn(goal()[0], goal()[1], "Navigation", "visit") +
-        "<p>Chạm một trong sáu ô đất để tới gần. Chạm lại hoặc nhấn nút tương tác để cuốc, gieo, tưới và thu hoạch. Dùng 2 kg bắp cho đàn vật nuôi ăn để thu sữa và trứng. Trong lúc đợi lúa chín, hãy đến bến đò nhận hàng và giao cho chợ. Bán lúa để dành 165.000 Xu mở xưởng tại nhà.</p><p>Giá lúa và gạo giảm khi nhiều người bán. Bạn có thể giữ hàng hoặc ký gửi cho người chơi khác.</p>";
-      break;
-    case "bag":
-      html =
-        Object.entries(labels)
-          .map(([k, l]) => row(l, p.items[k] || 0))
-          .join("") +
-        row("Dụng cụ", "Cuốc, bình tưới, lưới") +
-        visit("market");
-      break;
-    case "phone":
-      html =
-        row("Ví Xu", money(p.money)) +
-        noticeXu +
-        visit("home") +
-        visit("market") +
-        "<b>Sổ thu chi gần đây</b>" +
-        p.history.map((h) => row(h.msg, money(h.delta))).join("");
-      break;
-    case "home":
-      html =
-        row("Ví Xu", money(p.money)) +
-        act("sleep", "Nghỉ để hồi thể lực", "Zap") +
-        (!p.mill
-          ? act("open", "Mở xưởng xay · 165.000 Xu", "Hammer")
-          : row("Xưởng xay", p.staff ? "Có thợ" : "Tự vận hành") +
-            (p.batch
-              ? timer(p.batch, "collect", "Nhận 4 kg gạo")
-              : act(
-                  "mill",
-                  "Xay 6 kg lúa · " +
-                    (p.staff ? "9.000 Xu / 12 giây" : "5.000 Xu / 42 giây"),
-                ) +
-                (!p.staff
-                  ? act("hire", "Thuê thợ · 25.000 Xu + 4.000 Xu/mẻ")
-                  : "")));
-      break;
-    case "field":
-      title = "Chọn giống · Ô " + (game.cell() + 1);
-      html =
-        row("Túi giống lúa", p.items.seed) +
-        row("Ví Xu", money(p.money)) +
-        (p.items.seed
-          ? act("sow:paddy", "Lúa · 1 túi · 45 giây", "Wheat")
-          : visit("market")) +
-        act("sow:corn", "Bắp · 7.000 Xu · 35 giây", "Sprout") +
-        act("sow:tomato", "Cà chua · 11.000 Xu · 55 giây", "Sprout");
-      break;
-    case "pen":
-      html =
-        row("Bắp trong kho", (p.items.corn || 0) + " kg") +
-        "<p>Dùng 2 kg bắp cho đàn vật nuôi ăn. Sau 60 giây, thu 2 lít sữa bò và 4 quả trứng gà.</p>" +
-        (p.fed
-          ? timer(p.fed, "gather", "Thu sữa và trứng")
-          : p.items.corn >= 2
-            ? act("feed", "Cho ăn · 2 kg bắp")
-            : visit("field"));
-      break;
-    case "dock":
-      html = p.shift
-        ? p.shift.type === "fish"
-          ? timer(p.shift.end, "catch", "Kéo lưới")
-          : visit("market")
-        : act("shift", "Chở hàng tới chợ · 12.500 Xu", "Anchor") +
-          act("fish", "Thả lưới · 18 giây", "Fish");
-      break;
-    case "market":
-      html =
-        (p.shift?.type === "shift"
-          ? timer(p.shift.end, "deliver", "Giao kiện hàng")
-          : "") +
-        act("seed", "Mua túi giống · 9.000 Xu", "Sprout") +
-        ["paddy", "rice", "fish", "corn", "tomato", "milk", "eggs"]
-          .map(
-            (k) =>
-              row(labels[k], money(prices[k])) +
-              (p.items[k]
-                ? act(
-                    "sell:" + k,
-                    "Bán hết · " + money(p.items[k] * prices[k]),
-                    "Coins",
-                  )
-                : ""),
-          )
-          .join("") +
-        "<b>Chợ người chơi · Lô 6 kg lúa</b>" +
-        noticeXu +
-        btn("reload", "Cập nhật giá và lô hàng") +
-        (p.items.paddy >= 6
-          ? '<label>Giá lô (Xu)<input id="price" type="number" min="12000" max="60000" value="26000" aria-label="Giá lô lúa"></label>' +
-            act("list", "Ký gửi theo giá trên")
-          : "") +
-        (offers.length
-          ? offers
-              .map((o) =>
-                act(
-                  (o.owner === p.id ? "cancel" : "take") + ":" + o.id,
-                  (o.owner === p.id ? "Rút lô" : "Mua của " + o.name) +
-                    " · " +
-                    money(o.price),
-                ),
-              )
-              .join("")
-          : "<p>Chưa có lô ký gửi.</p>");
-      break;
-    case "reload":
-      screen = "market";
-      call("state");
-      return;
-    case "settings": {
-      title = "Cài đặt";
-      const select = (id, n, values) =>
-        "<label>" +
-        n +
-        '<select data-set="' +
-        id +
-        '"><option value="">Tự động</option>' +
-        values
-          .map(
-            ([v, s]) =>
-              '<option value="' +
-              v +
-              '" ' +
-              (settings[id] === v ? "selected" : "") +
-              ">" +
-              s +
-              "</option>",
-          )
-          .join("") +
-        "</select></label>";
-      html =
-        (document.fullscreenEnabled
-          ? btn("full", "Toàn màn hình", "Maximize")
-          : "") +
-        select(
-          "quality",
-          "Đồ họa",
-          ["Siêu thấp", "Thấp", "Trung bình", "Cao", "Siêu cao"].map((n, i) => [
-            i,
-            n,
-          ]),
-        ) +
-        select("res", "Độ phân giải", [
-          [0.7, "70%"],
-          [1, "100%"],
-          [1.2, "120%"],
-        ]) +
-        select("fps", "Giới hạn FPS", [
-          [30, 30],
-          [60, 60],
-        ]) +
-        select(
-          "npc",
-          "Dân làng",
-          [0, 2, 4, 6].map((i) => [i, i]),
-        ) +
-        select("anim", "Hoạt ảnh", [
-          [140, "Thấp"],
-          [85, "Cao"],
-        ]) +
-        Object.entries({
-          shadow: "Bóng đổ",
-          light: "Ánh sáng",
-          weather: "Mưa",
-          water: "Mặt nước",
-          dust: "Hạt sáng",
-        })
-          .map(([id, n]) =>
-            select(id, n, [
-              [0, "Tắt"],
-              [1, "Bật"],
-            ]),
-          )
-          .join("") +
-        "<b>Phím tắt</b>" +
-        Object.entries({ use: "e", bag: "b", map: "m", phone: "p" })
-          .map(
-            ([id, key]) =>
-              "<label>" +
-              (tabs[id]?.[1] || "Tương tác") +
-              '<input data-key="' +
-              id +
-              '" maxlength="1" value="' +
-              (settings[id] || key) +
-              '"></label>',
-          )
-          .join("");
-      break;
-    }
-    default:
-      return;
-  }
   $("h2").textContent = title;
   $("section").innerHTML = html;
   tick();
@@ -595,6 +645,11 @@ document.onclick = (e) => {
   const el = e.target.closest("button");
   if (!el) return;
   const { go: k, visit: v, act: a } = el.dataset;
+  if (el.dataset.plan) {
+    if (["village", "enter"].includes(el.dataset.plan)) dialog.close();
+    estate.dispatch(el.dataset.plan);
+    return;
+  }
   if (el.id === "close") {
     returnTo = null;
     dialog.close();
@@ -605,13 +660,15 @@ document.onclick = (e) => {
     const [action, value] = a.split(":");
     call(
       action,
-      action === "sow"
-        ? { crop: value, cell: game.cell() }
-        : action === "sell"
-          ? { item: value }
-          : action === "list"
-            ? { price: Number($("#price").value) }
-            : { id: value },
+      action === "pickup"
+        ? { id: Number(value) }
+        : action === "sow"
+          ? { crop: value, cell: game.cell() }
+          : action === "sell"
+            ? { item: value }
+            : action === "list"
+              ? { price: Number($("#price").value) }
+              : { id: value },
     );
   }
 };

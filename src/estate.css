@@ -1,0 +1,164 @@
+#plans,
+#workbench {
+  position: fixed;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: #fff3ce;
+}
+#plans[hidden],
+#workbench[hidden],
+.estate #pins,
+.planning #plans,
+.planning #quest,
+.planning #farmInfo,
+.planning footer,
+.planning #stick {
+  display: none;
+}
+#plans {
+  top: calc(var(--y) + 87px);
+  left: var(--x);
+  flex-direction: column;
+  align-items: stretch;
+}
+#plans button,
+#workbench button {
+  font:
+    600 14px "Be Vietnam Pro",
+    sans-serif;
+  background: #ffe7aa;
+  color: #402637;
+  border: 2px solid #39233b;
+  border-radius: 1px;
+  box-shadow:
+    inset 0 -4px #c48853,
+    0 2px #39233b;
+  padding: 8px 12px;
+}
+#plans button:first-child,
+#workbench [data-plan="done"] {
+  background: #563854;
+  color: #ffecbf;
+  box-shadow:
+    inset 0 -4px #41263c,
+    0 2px #39233b;
+}
+#plans button[data-plan="build"],
+#workbench button.current,
+#workbench [data-plan="apply"],
+#workbench [data-plan="run"] {
+  background: #b03a38;
+  color: #fff3ce;
+  box-shadow:
+    inset 0 -4px #792831,
+    0 2px #39233b;
+}
+#workbench {
+  bottom: var(--b);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--x));
+  flex-direction: column;
+  background: #422a42;
+  padding: 9px;
+  box-shadow:
+    0 0 0 2px #edc16c,
+    0 0 0 5px #372335;
+  text-align: center;
+}
+#workbench div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+#workbench span {
+  font-size: 14px;
+}
+.blueprints {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.blueprints button {
+  display: grid;
+  gap: 2px;
+  padding: 7px 4px;
+  font-weight: bold;
+}
+.blueprints small {
+  font-weight: 500;
+  font-size: 12px;
+}
+body.estate #quest {
+  bottom: var(--b);
+  top: auto;
+}
+body.estate #toast {
+  top: 28%;
+  max-width: 60vw;
+}
+@media (max-width: 920px), (pointer: coarse) {
+  body.estate #quest {
+    display: none;
+  }
+  #plans {
+    top: calc(var(--y) + 72px);
+  }
+  #plans button,
+  #workbench button {
+    padding: 5px 8px;
+    font-size: 12px;
+    min-height: 40px;
+  }
+  #workbench {
+    padding: 5px;
+  }
+}
+@media (max-height: 430px) {
+  #plans {
+    top: calc(var(--y) + 65px);
+  }
+  #plans button {
+    min-height: 36px;
+  }
+  #plans {
+    gap: 3px;
+  }
+  #workbench span {
+    font-size: 12px;
+  }
+}
+@media (max-height: 345px) {
+  #plans {
+    flex-direction: row;
+  }
+  #plans button {
+    min-height: 34px;
+    font-size: 11px;
+  }
+}
+.blueprints button {
+  position: relative;
+}
+.blueprints button:has(img) {
+  padding-left: 44px;
+}
+.blueprints button img {
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  transform: translateY(-50%);
+  width: 39px;
+  height: 41px;
+  object-fit: contain;
+}
+@media (min-width: 921px) and (pointer: fine) {
+  body.estate #use {
+    min-width: 140px;
+    white-space: nowrap;
+  }
+}

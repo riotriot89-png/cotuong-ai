@@ -1,3 +1,4 @@
+import { centerOf } from "../shared/land";
 import {
   drawTool,
   beds,
@@ -113,7 +114,7 @@ export function portrait(coat) {
   c.clearRect(0, 0, 96, 96);
   sprite(c, 48, 144, 1.65, coat, 0, 1, false, false);
 }
-export function scene({ go, getPlayer, refresh, now }) {
+export function scene({ go, getPlayer, refresh, now, estate }) {
   const cv = $("#world"),
     c = cv.getContext("2d", { alpha: false }),
     stick = $("#stick");
@@ -143,11 +144,15 @@ export function scene({ go, getPlayer, refresh, now }) {
   );
   const clamp = (a, b, d) => Math.max(b, Math.min(d, a));
   function walk(tx, ty, key, index = -1) {
-    const path = route(x, y, tx, ty);
+    const path = estate.active
+      ? estate.path(x, y, tx, ty)
+      : route(x, y, tx, ty);
     target = { path, key, index, tx, ty };
     pan = [0, 0];
   }
   function choose(index) {
+    if (index >= beds.length && !estate.active) estate.switchMap(true);
+    if (estate.active) return estate.approach(estate.bed(index));
     if (selected === index && near === "field") {
       go("field");
       return;
@@ -159,6 +164,10 @@ export function scene({ go, getPlayer, refresh, now }) {
     if (k === "field") {
       choose(priority(getPlayer() || {}, now()));
       return;
+    }
+    if (estate.active) {
+      if (k === "home") return estate.approach(estate.home());
+      estate.switchMap(false);
     }
     if (near === k) go(k);
     else walk(...sites[k].slice(0, 2), k);
@@ -184,6 +193,10 @@ export function scene({ go, getPlayer, refresh, now }) {
     )
       return;
     const k = e.key.toLowerCase();
+    if (estate.planning) {
+      if (k === "escape") estate.dispatch("done");
+      return;
+    }
     keys[k] = 1;
     for (const [id, key] of Object.entries({
       use: "e",
@@ -224,6 +237,7 @@ export function scene({ go, getPlayer, refresh, now }) {
   };
   cv.onpointerdown = (e) => {
     cv.setPointerCapture(e.pointerId);
+
     touch.set(e.pointerId, { x: e.clientX, y: e.clientY, d: 0 });
     if (touch.size > 1) touch.forEach((p) => (p.d = 50));
   };
@@ -237,7 +251,16 @@ export function scene({ go, getPlayer, refresh, now }) {
     p.y += b;
     p.d += Math.hypot(a, b);
     if (d) zoom = clamp((zoom * dist()) / d, 0.55, 2.3);
-    else if (p.d > 8) {
+    else if (estate.brushing) {
+      const steps = Math.ceil(Math.hypot(a, b) / 10);
+      for (let j = 0; j <= steps; j++)
+        estate.paint(
+          ...unproject(
+            cx + (p.x - (a * j) / (steps || 1) - innerWidth / 2) / scale,
+            cy + (p.y - (b * j) / (steps || 1) - innerHeight / 2) / scale,
+          ),
+        );
+    } else if (p.d > 8) {
       pan[0] -= a / scale;
       pan[1] -= b / scale;
     }
@@ -248,6 +271,11 @@ export function scene({ go, getPlayer, refresh, now }) {
       const u = cx + (p.x - innerWidth / 2) / scale,
         v = cy + (p.y - innerHeight / 2) / scale;
       const [a, b] = unproject(u, v);
+      if (estate.active) {
+        touch.delete(e.pointerId);
+        estate.tap(a, b, u, v);
+        return;
+      }
       const cell = bedAt(a, b);
       const building = props.find((o) => {
         const [px, py] = project(o.x, o.y);
@@ -333,8 +361,9 @@ export function scene({ go, getPlayer, refresh, now }) {
       target = null;
       const [a, b] = unproject(dx, dy);
       const speed = (dt * 244) / Math.max(1, Math.hypot(a, b));
-      if (allowed(x + a * speed, y)) x += a * speed;
-      if (allowed(x, y + b * speed)) y += b * speed;
+      const canWalk = estate.active ? estate.walkable : allowed;
+      if (canWalk(x + a * speed, y)) x += a * speed;
+      if (canWalk(x, y + b * speed)) y += b * speed;
       if (dx) dir = Math.sign(dx);
       pan = [0, 0];
     }
@@ -365,13 +394,19 @@ export function scene({ go, getPlayer, refresh, now }) {
             near = "field";
             refresh(near);
             if (!p) go("account");
-          } else go(key);
+          } else if (key === "arrive") estate.arrive();
+          else go(key);
         }
       }
     }
     const [px, py] = project(x, y);
-    cx += (px + clamp(pan[0], -360, 360) - cx) * Math.min(1, dt * 10);
-    cy += (py + clamp(pan[1], -260, 260) - cy) * Math.min(1, dt * 10);
+    const range = estate.active ? 2900 : 360;
+    cx += (px + clamp(pan[0], -range, range) - cx) * Math.min(1, dt * 10);
+    cy += (py + clamp(pan[1], -range, range) - cy) * Math.min(1, dt * 10);
+    if (estate.active) {
+      const [a, b] = unproject(cx, cy);
+      [cx, cy] = project(clamp(a, 0, 2880), clamp(b, 0, 2880));
+    }
     const left = Math.floor(cx - w / scale / 2),
       top = Math.floor(cy - h / scale / 2);
     c.setTransform(
@@ -386,69 +421,90 @@ export function scene({ go, getPlayer, refresh, now }) {
     const [mx, my] = unproject(cx, cy);
     const clock = now(),
       cells = plots(p || {});
-    c.save();
-    c.transform(0.86, 0.5, -0.86, 0.5, 0, 0);
-    groundLayer(
-      c,
-      mx - reach,
-      my - reach,
-      mx + reach,
-      my + reach,
-      t,
-      settings.water ?? q > 0,
-    );
-    herd(c, t, q > 0);
-    const dist = (i) => Math.hypot(x - beds[i][0], y - beds[i][1]);
-    const closest = beds.findIndex((_, i) => dist(i) < 101);
-    const newCell = selected >= 0 && dist(selected) < 121 ? selected : closest;
-    let next = newCell >= 0 ? "field" : "";
-    for (const [k, [a, b]] of Object.entries(sites)) {
-      const el = pins[k],
-        [u, v] = project(a, b);
-      const ax = (u - left) * scale,
-        ay = (v - top) * scale;
-      el.style.display =
-        k === "field" || ax < 45 || ax > w - 45 || ay < 105 || ay > h - 95
-          ? "none"
-          : "";
-      el.style.left = clamp(ax, 74, w - 74) + "px";
-      el.style.top = ay + 10 + "px";
-      if (k !== "field" && Math.hypot(x - a, y - b) < 84) next = k;
-      el.classList.toggle("near", next === k);
-    }
-    if (next !== near || selected !== newCell) {
-      selected = newCell;
-      near = next;
-      refresh(near);
-    }
-    for (let i = 0; i < 6; i++)
-      drawBed(c, i, cells[i], clock, t, selected === i, fx);
-    c.restore();
     const sprites = [];
-    for (const o of props) {
-      const [a, b] = project(o.x, o.y);
+    if (estate.active) {
+      const current = estate.draw(c, t, clock, x, y, fx, sprites, {
+        left,
+        top,
+        width: w / scale,
+        height: h / scale,
+      });
       if (
-        a + o.w / 2 < left ||
-        a - o.w / 2 > left + w / scale ||
-        b < top ||
-        b - o.h > top + h / scale
-      )
-        continue;
-      sprites.push([a, b, 0, 0, 0, 0, o]);
-    }
-    for (let n = 0; n < (settings.npc ?? q + 1); n++) {
-      const [a, b] = project(
-        765 + Math.sin(t / 6300 + n * 11) * 402,
-        434 + (n % 3) * 10,
+        near !== current.key ||
+        selected !== current.index ||
+        (near === "produce" && estate.label !== cv.dataset.name)
+      ) {
+        near = current.key;
+        selected = current.index;
+        cv.dataset.name = estate.label;
+        refresh(near);
+      }
+    } else {
+      c.save();
+      c.transform(0.86, 0.5, -0.86, 0.5, 0, 0);
+      groundLayer(
+        c,
+        mx - reach,
+        my - reach,
+        mx + reach,
+        my + reach,
+        t,
+        settings.water ?? q > 0,
       );
-      sprites.push([
-        a,
-        b,
-        0.65,
-        n % 4,
-        1 + (Math.floor(t / 145 + n) % 8),
-        Math.sign(Math.cos(t / 6300 + n * 11)) || 1,
-      ]);
+      herd(c, t, q > 0);
+      const dist = (i) => Math.hypot(x - beds[i][0], y - beds[i][1]);
+      const closest = beds.findIndex((_, i) => dist(i) < 101);
+      const newCell =
+        selected >= 0 && dist(selected) < 121 ? selected : closest;
+      let next = newCell >= 0 ? "field" : "";
+      for (const [k, [a, b]] of Object.entries(sites)) {
+        const el = pins[k],
+          [u, v] = project(a, b);
+        const ax = (u - left) * scale,
+          ay = (v - top) * scale;
+        el.style.display =
+          k === "field" || ax < 45 || ax > w - 45 || ay < 105 || ay > h - 95
+            ? "none"
+            : "";
+        el.style.left = clamp(ax, 74, w - 74) + "px";
+        el.style.top = ay + 10 + "px";
+        if (k !== "field" && Math.hypot(x - a, y - b) < 84) next = k;
+        el.classList.toggle("near", next === k);
+      }
+      if (next !== near || selected !== newCell) {
+        selected = newCell;
+        near = next;
+        refresh(near);
+      }
+      for (let i = 0; i < 6; i++)
+        drawBed(c, i, cells[i], clock, t, selected === i, fx);
+      c.restore();
+
+      for (const o of props) {
+        const [a, b] = project(o.x, o.y);
+        if (
+          a + o.w / 2 < left ||
+          a - o.w / 2 > left + w / scale ||
+          b < top ||
+          b - o.h > top + h / scale
+        )
+          continue;
+        sprites.push([a, b, 0, 0, 0, 0, o]);
+      }
+      for (let n = 0; n < (settings.npc ?? q + 1); n++) {
+        const [a, b] = project(
+          765 + Math.sin(t / 6300 + n * 11) * 402,
+          434 + (n % 3) * 10,
+        );
+        sprites.push([
+          a,
+          b,
+          0.65,
+          n % 4,
+          1 + (Math.floor(t / 145 + n) % 8),
+          Math.sign(Math.cos(t / 6300 + n * 11)) || 1,
+        ]);
+      }
     }
     sprites.push([
       px,
@@ -461,6 +517,13 @@ export function scene({ go, getPlayer, refresh, now }) {
     for (const [a, b, size, k, f, d, prop] of sprites.sort(
       (a, b) => a[1] - b[1],
     )) {
+      if (prop?.piece) {
+        c.globalAlpha =
+          b > py && b - py < 145 && Math.abs(a - px) < 87 ? 0.55 : 1;
+        estate.illustration(c, prop.piece, a, b, t, clock);
+        c.globalAlpha = 1;
+        continue;
+      }
       if (prop) {
         if (prop.id === "fence") {
           c.save();
@@ -494,7 +557,25 @@ export function scene({ go, getPlayer, refresh, now }) {
     c.strokeStyle = "#65401e";
     c.lineWidth = 2;
     c.beginPath();
-    drawTool(c, fx, t, px, py);
+    if (estate.draft && estate.active && estate.draft.kind !== "bed") {
+      c.globalAlpha = 0.65;
+      estate.illustration(
+        c,
+        estate.draft,
+        ...project(...centerOf(estate.draft)),
+        t,
+        clock,
+      );
+      c.globalAlpha = 1;
+    }
+    drawTool(
+      c,
+      fx,
+      t,
+      px,
+      py,
+      estate.active && fx ? centerOf(estate.bed(fx.index)) : null,
+    );
     const tip = py - 101 + Math.sin(t / 280) * 3;
     c.moveTo(px, tip);
     c.lineTo(px - 9, tip - 11);
@@ -547,6 +628,31 @@ export function scene({ go, getPlayer, refresh, now }) {
   rotate.oncancel = (e) => e.preventDefault();
   portraitPhone.addEventListener("change", syncDisplay);
   document.addEventListener("visibilitychange", syncDisplay);
+  estate.attach({
+    walk,
+    stop,
+    position: () => [x, y],
+    select: (i) => {
+      near = "field";
+      selected = i;
+      refresh(near);
+    },
+    center: () => {
+      pan = [0, 0];
+    },
+    reset: (a, b) => {
+      stop();
+      pan = [0, 0];
+      x = a;
+      y = b;
+      [cx, cy] = project(x, y);
+      fx = null;
+      near = "";
+      selected = -1;
+      z = zoom = 1;
+      refresh("");
+    },
+  });
   syncDisplay();
   return {
     visit,
@@ -556,9 +662,15 @@ export function scene({ go, getPlayer, refresh, now }) {
     work: (action, index, crop) => {
       const at = performance.now();
       pose = at + 900;
-      if (index != null)
-        dir = project(...beds[index])[0] > project(x, y)[0] ? 1 : -1;
-      if (index != null) fx = { action, index, at, crop };
+      if (index != null && (estate.active || beds[index]))
+        dir =
+          project(
+            ...(estate.active ? centerOf(estate.bed(index)) : beds[index]),
+          )[0] > project(x, y)[0]
+            ? 1
+            : -1;
+      if (index != null && (estate.active || beds[index]))
+        fx = { action, index, at, crop };
     },
   };
 }

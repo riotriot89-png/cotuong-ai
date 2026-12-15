@@ -11,3 +11,13 @@ Chọn tên ở góc trái để tạo tài khoản. Nhấp địa điểm hoặ
 ## Giao diện C
 
 Trên điện thoại, xoay ngang để chơi. Nếu vẫn thấy thông báo, hãy mở khóa xoay màn hình. Khi màn hình cảm ứng dọc rộng tối đa 700 px CSS, game chặn điều khiển và dừng vẽ. Xoay ngang để trở lại menu đang mở. Đồng hồ sản xuất trên máy chủ vẫn chạy. Máy tính dùng chuột và máy tính bảng có màn hình rộng vẫn hỗ trợ chiều dọc.
+
+## Nông trại riêng
+
+Đăng nhập để tới nông trại. Dùng **Về làng** để đến chợ và bến đò. Nút **Nông trại** đưa bạn trở lại. Nếu vào từ một địa điểm trong làng, trò chơi giữ ngữ cảnh đó. Sáu luống cũ là cùng sáu vụ trong cả hai bản đồ. Luống mua thêm chỉ xuất hiện ở nông trại riêng.
+
+- Chọn **Xây**, chọn công trình rồi chạm đất trống. Kéo bản đồ để xem khu vực khác. Kiểm tra giá và hướng trước khi chọn **Đặt**. Vùng đỏ là vị trí không thể xây.
+- Trong **Xây**, chọn **Dời, xoay hoặc cất đồ**, chạm nền của vật thể và chọn thao tác. Có thể đặt lại miễn phí từ danh sách mua. Không cất nhà, luống hay công trình còn sản phẩm. Có thể dời luống khi cây đang lớn.
+- Chọn **Mở đất** để tăng chiều dài và chiều rộng thêm bốn ô. Từ 16 × 16 lên tối đa 40 × 40. Giữ đường tới nhà và các công trình sản xuất.
+- **Làm ruộng** cho phép quét tối đa 12 luống cùng trạng thái. Chọn dụng cụ hoặc hạt giống, quét hoặc chạm từng luống rồi chọn **Làm**. Nếu thiếu thể lực, giống hoặc Xu, cả lượt được giữ nguyên.
+- Chạm cây lâu năm để chăm, ao hoặc chuồng để cho ăn. Chạm lại sau khi hết giờ để thu. Bán sản phẩm tại chợ. Giếng giảm thể lực tưới từ 6 xuống 3. Phân hữu cơ từ chuồng heo rút ngắn vụ đang lớn 12 giây, mỗi vụ một lần.

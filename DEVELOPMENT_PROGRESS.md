@@ -17,3 +17,12 @@ Kiểm thử trên Chromium ở 844 × 390, chạm ô 2, cuốc đất, gieo, t�
 | Sau khi tải lại | Lúa chín | Sau thu hoạch |
 |---|---|---|
 | ![Đẻ nhánh](docs/farm/restart.jpg) | ![Chín](docs/farm/gold.jpg) | ![Đất sau khi gặt](docs/farm/harvest.jpg) |
+
+## Nông trại cá nhân
+
+Đã có lưới 40 × 40 mở dần, xây dựng và dời công trình, kho cất vật thể, thêm luống, làm nhiều luống cùng lượt, ao cá, cây lâu năm, sản xuất theo từng chuồng và nâng cấp. Trên Chromium mô phỏng 844 × 390 đã thử đặt bồn hoa, mở đất, tải lại và chuyển khu. Trên 1280 × 800 đã cuốc, gieo bắp và tưới ba luống bằng kéo chuột, dời một luống đang lớn, tải lại, vào nhà và tới chợ. Kiểm thử máy chủ bao gồm nâng cấp, sản xuất, chặn thu hai lần, kiểm tra vùng đất và giữ nguyên dữ liệu khi thiếu tài nguyên.
+
+![Vị trí trước khi đặt](docs/estate/placement.jpg)
+![Ba luống sau khi di chuyển và tải lại](docs/estate/fields.jpg)
+
+Chưa mô phỏng sức khỏe và sinh sản của từng con. Đất riêng chưa mở cho người khác ghé thăm. Cần tiếp tục kiểm thử tải, cân bằng, thiết bị thật, quản lý từng con vật, phương tiện, doanh nghiệp và đồng bộ trực tiếp.

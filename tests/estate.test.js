@@ -1,0 +1,118 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { player, act, newWorld } from "../server/economy.js";
+import {
+  initialLand,
+  placementError,
+  grid,
+  gate,
+  expansion,
+} from "../shared/land.js";
+function fixture() {
+  const p = player("Hoa", 0, 0),
+    world = newWorld();
+  let t = 5000;
+  function run(action, body = {}, delay = 2000) {
+    const draft = structuredClone(p);
+    const result = act(
+      world,
+      draft,
+      { action, version: p.version, ...body },
+      (t += delay),
+    );
+    Object.assign(p, draft);
+    return result;
+  }
+  return { p, world, run };
+}
+test("initial layout fits, every piece reachable and account state isolated", () => {
+  const a = fixture(),
+    b = fixture();
+  for (const piece of a.p.land.pieces)
+    assert.equal(placementError(a.p.land, piece), "");
+  assert.equal(grid(a.p.land)[gate].kind, "path");
+  a.run("build", { kind: "pond", x: 23, y: 23, turn: 1 });
+  assert.equal(a.p.money, 21000);
+  assert.deepEqual(b.p.land, initialLand());
+  const id = a.p.land.pieces.at(-1).id;
+  a.run("relocate", { id, x: 24, y: 24, turn: 0 });
+  a.run("store", { id });
+  assert.equal(grid(a.p.land)[24 * 40 + 24], null);
+  a.run("relocate", { id, x: 24, y: 24, turn: 1 });
+  assert.equal(a.p.money, 21000);
+});
+test("reject overlap, blocked gate, out of bounds, forged kind/rotation and replay", () => {
+  const { p, run } = fixture();
+  for (const args of [
+    { x: 19, y: 20 },
+    { x: 14, y: 21 },
+    { x: 11, y: 13 },
+    { x: 24, y: 24, turn: 3 },
+    { x: 24, y: 24, kind: "house" },
+    { x: 24, y: 24, kind: "__proto__" },
+    { x: 24.2, y: 23 },
+    { x: 24, y: 23, version: 1 },
+  ])
+    assert.throws(() => run("build", { kind: "barn", ...args }));
+  assert.throws(() => run("store", { id: 1 }));
+  const path = p.land.pieces.find((o) => o.x === 20 && o.y === 20);
+  run("store", { id: path.id });
+  assert.throws(() => run("build", { kind: "well", x: 20, y: 19 }));
+  assert.equal(p.money, 35000);
+});
+test("each expansion charges server price, final boundary is exactly 40", () => {
+  const { p, run } = fixture();
+  run("expand");
+  assert.equal(p.money, 20000);
+  assert.throws(() => run("expand"));
+  p.money = 2000000;
+  while (p.land.size < 40) {
+    const before = p.money,
+      price = expansion(p.land.size);
+    run("expand");
+    assert.equal(before - p.money, price);
+  }
+  assert.throws(() => run("expand"));
+  run("build", { kind: "palm", x: 39, y: 39 });
+  assert.throws(() => run("build", { kind: "palm", x: 39, y: 40 }));
+});
+test("legacy fields survive layout changes, added plot and sweep settle together", () => {
+  const { p, run } = fixture();
+  delete p.land;
+  run("hoe", { cell: 0 });
+  run("sow", { cell: 0 });
+  run("water", { cell: 0 });
+  const ready = p.plots[0].ready;
+  run("build", { kind: "bed", x: 24, y: 23 });
+  run("relocate", { id: 1, x: 24, y: 25, turn: 1 });
+  assert.equal(p.plots[0].ready, ready);
+  run("sweep", { cells: [1, 6], task: "hoe" });
+  assert.throws(() =>
+    run("sweep", { cells: [1, 1], task: "sow", crop: "corn" }),
+  );
+  assert.throws(() =>
+    run("sweep", { cells: [1, 6], task: "sow", crop: "paddy" }),
+  );
+  run("sweep", { cells: [1, 6], task: "sow", crop: "corn" });
+  assert.equal(p.money, 9000);
+  run("sweep", { cells: [1, 6], task: "water" });
+  assert.throws(() => run("sweep", { cells: [1, 6], task: "harvest" }));
+  run("sweep", { cells: [1, 6], task: "harvest" }, 36000);
+  assert.equal(p.items.corn, 10);
+});
+test("production requires ownership, food and time; upgrade and pickup exactly once", () => {
+  const { p, run } = fixture(),
+    id = p.land.pieces.find((o) => o.kind === "coop").id;
+  assert.throws(() => run("tend", { id }));
+  p.items.corn = 1;
+  run("upgrade", { id });
+  run("tend", { id });
+  assert.equal(p.items.corn, 0);
+  assert.throws(() => run("store", { id }));
+  assert.throws(() => run("pickup", { id }));
+  run("pickup", { id }, 60000);
+  assert.equal(p.items.eggs, 8);
+  assert.throws(() => run("pickup", { id }));
+  run("sell", { item: "eggs" });
+  assert.equal(p.money, 45700);
+});
