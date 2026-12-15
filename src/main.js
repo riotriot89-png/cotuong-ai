@@ -1,10 +1,11 @@
-import { items as produce } from "../shared/trade";
+import { items as produce, goods, dishes } from "../shared/trade";
 import { previewOutfit } from "./characters";
 import { trading, itemImage } from "./trade";
 import { createEstate } from "./estate";
 import { plots, tasks, priority, status, crops } from "../shared/rice";
 import "./style.css";
 import { illustrate } from "./themes";
+import { img, seedTray, recipe } from "./pictures";
 import {
   createElement,
   Wheat,
@@ -33,6 +34,7 @@ import {
 } from "lucide";
 import { scene, sites, portrait, settings, save } from "./world";
 import "./trade.css";
+import "./orchard.css";
 const icons = {
   Wheat,
   House,
@@ -110,20 +112,7 @@ let p = null,
   offline = false;
 const dialog = $("dialog"),
   now = () => Date.now() + offset,
-  money = (n) => n.toLocaleString("vi-VN") + " Xu",
-  labels = {
-    seed: "Túi giống",
-    rice: "Gạo (kg)",
-    paddy: "Lúa (kg)",
-    fish: "Cá",
-    corn: "Bắp (kg)",
-    tomato: "Cà chua (kg)",
-    mango: "Xoài",
-    coconut: "Dừa",
-    compost: "Phân hữu cơ",
-    milk: "Sữa (lít)",
-    eggs: "Trứng (quả)",
-  };
+  money = (n) => n.toLocaleString("vi-VN") + " Xu";
 const trade = trading({ send: call, go, now, toast });
 const estate = createEstate({ player: () => p, now, go, send: call, toast });
 const game = scene({ estate, go, getPlayer: () => p, refresh, now });
@@ -137,6 +126,7 @@ function goal() {
   if (!p) return ["account", "Bắt đầu lập nghiệp"];
   if (plots(p).some((c) => c.stage === 3 && c.ready <= now()))
     return ["field", "Thu hoạch nông sản"];
+  if (p.cooking && p.cooking.until <= now()) return ["kitchen", "Nhận món"];
   if (p.shift)
     return p.shift.type === "fish"
       ? ["fishing", "Kéo lưới ở nông trại"]
@@ -160,8 +150,7 @@ function goal() {
 
   if (p.fed && p.fed <= now()) return ["pen", "Lấy sữa và trứng"];
   if (p.items.corn >= 2 && !p.fed) return ["pen", "Cho vật nuôi ăn"];
-  if (p.items.corn || p.items.compost || p.items.paddy)
-    return ["market", "Hỏi giá thương lái"];
+  if (produce.some((k) => p.items[k])) return ["market", "Hỏi giá thương lái"];
   return [
     "field",
     [
@@ -190,19 +179,27 @@ function updateFarm() {
         : "Đang lớn"
       : "Thu hoạch",
   ][cell.stage];
-  el.textContent =
-    "Ô " +
+  const task = waiting
+    ? label === "Bón phân"
+      ? "compost"
+      : "wait"
+    : tasks[cell.stage];
+  const text =
+    "#" +
     (i + 1) +
-    " · " +
-    status(cell, now()) +
-    "  /  " +
-    Math.min(100, p.energy + Math.floor((now() - p.rest) / 5000)) +
-    " TL";
+    (cell.crop ? " · " + crops[cell.crop].name : "") +
+    (waiting ? " · " + Math.ceil((cell.ready - now()) / 1000) + "s" : "");
+  if (el.textContent !== text) el.textContent = text;
   if (use.dataset.task !== label) {
     use.dataset.task = label;
-    use.innerHTML =
-      icon(["Hammer", "Sprout", "CloudRain", "Wheat"][cell.stage]) + label;
+    showAction(task, label);
   }
+}
+function showAction(id, label) {
+  const use = $("#use");
+  use.title = label + " (" + (settings.use || "E").toUpperCase() + ")";
+  use.setAttribute("aria-label", label);
+  use.innerHTML = img(id);
 }
 function refresh(near = game.near()) {
   portrait(p?.coat || 0, p?.model);
@@ -214,24 +211,15 @@ function refresh(near = game.near()) {
       Math.min(100, p.energy + Math.floor((now() - p.rest) / 5000)) +
       '"></meter>'
     : "";
-  $("#quest").innerHTML =
-    icon("BookOpen") +
-    "<span><small>VIỆC CẦN LÀM</small>" +
-    goal()[1] +
-    "</span>" +
-    icon("ChevronRight");
-  $("#use").innerHTML =
-    icon(near === "produce" ? "Sprout" : near ? sites[near][3] : "Navigation") +
-    (near === "produce"
-      ? estate.label
-      : near
-        ? sites[near][2]
-        : p
-          ? "Đi tới"
-          : "Vào làng") +
-    " <kbd>" +
-    (settings.use || "E").toUpperCase() +
-    "</kbd>";
+  const [destination, label] = goal(),
+    quest = $("#quest");
+  quest.innerHTML = img(p ? destination : "guide") + icon("ChevronRight");
+  quest.title = label;
+  quest.setAttribute("aria-label", label);
+  showAction(
+    near === "produce" ? "feed" : near || (p ? destination : "home"),
+    near === "produce" ? estate.label : near ? sites[near][2] : label,
+  );
   $("#use").dataset.task = "";
   updateFarm();
 }
@@ -266,6 +254,7 @@ async function call(action, extra = {}) {
         action === "gather" ||
         action === "collect" ||
         action === "catch" ||
+        action === "serve" ||
         (action === "sweep" && extra.task === "harvest"))
     ) {
       for (const k of produce) {
@@ -354,7 +343,7 @@ function tick() {
     e.disabled = n > 0;
     e.textContent = e.dataset.label + (n > 0 ? " · " + n + " giây" : "");
   }
-  if (p && goal()[1] !== $("#quest span").lastChild.textContent) refresh();
+  if (p && goal()[1] !== $("#quest").title) refresh();
   if (p && $("meter"))
     $("meter").value = Math.min(
       100,
@@ -460,7 +449,7 @@ function go(k, redraw = false) {
           '-password" minlength="10" maxlength="100" placeholder="Mật khẩu từ 10 ký tự">' +
           (reg
             ? wardrobe() +
-              "<p>Nhận 35.000 Xu và sáu luống đất. Thu bắp ở ô 2, hái cà chua ở ô 5 rồi ghé chợ hỏi giá.</p>" +
+              "<p>35.000 Xu · 6 luống · Thu bắp ở ô 2</p>" +
               noticeXu
             : "") +
           "<button>" +
@@ -490,42 +479,68 @@ function go(k, redraw = false) {
             ? '<button data-plan="' +
               (estate.active ? "village" : "enter") +
               '">' +
-              (estate.active ? "Về làng" : "Nông trại của tôi") +
+              img(estate.active ? "village" : "enter") +
+              (estate.active ? "Về làng" : "Nông trại") +
               "</button>"
             : "") +
-          "<p>Chọn nơi muốn đến để nhân vật tự tìm đường.</p>" +
-          [
-            "<b>Làng An Bình · Giao dịch</b>",
-            ...Object.keys(sites)
-              .filter((k) => sites[k][0] !== null)
-              .map(visit),
-            "<b>Nông trại riêng</b>",
-            ...Object.keys(sites)
-              .filter((k) => sites[k][0] === null)
-              .map(visit),
-          ].join("");
+          '<div class="destinations">' +
+          Object.entries(sites)
+            .map(
+              ([k, [, , name]]) =>
+                '<button data-visit="' +
+                k +
+                '">' +
+                img(k) +
+                "<b>" +
+                name +
+                "</b></button>",
+            )
+            .join("") +
+          "</div>" +
+          estate.animalMap();
         break;
       case "guide":
         html =
-          "<p>Chọn nhãn địa điểm để đi đến đó. Dùng cần ảo hoặc WASD và phím mũi tên để đi bộ. Chụm hai ngón hoặc lăn chuột để thu phóng.</p>" +
+          "<p>Chọn nhãn địa điểm để đi đến đó. Dùng cần ảo hoặc WASD và phím mũi tên để đi bộ. Chụm hai ngón hoặc dùng − và + để thu phóng. La bàn đưa bạn về nhân vật.</p><p>Vào Bếp làng để nấu. Chọn món trong Túi đồ để ăn hoặc mang ra chợ bán. Thỏ ăn cà rốt, dê ăn bắp cải, vịt ăn bắp. Chạm thùng ong để lấy mật. Giá vốn không tính công sức và phí xây dựng.</p>" +
           btn(goal()[0], goal()[1], "Navigation", "visit") +
           "<p>Trong nông trại, chọn Xây để đặt vật thể. Kéo bản đồ để tìm đất trống. Chạm công trình rồi chọn Dời, Xoay hoặc Cất. Chọn Làm ruộng để quét nhiều luống cùng lúc, sau đó nhấn Làm.</p>" +
           "<p>Chạm một luống đất để tới gần. Chạm lại hoặc nhấn nút tương tác để cuốc, gieo, tưới và thu hoạch. Dùng 2 kg bắp cho đàn vật nuôi ăn để thu sữa và trứng. Trong lúc đợi lúa chín, hãy đến bến đò nhận hàng và giao cho chợ. Bán lúa để dành 165.000 Xu mở xưởng tại nhà.</p><p>Mở bảng Giá chợ để xem giá của ba thương lái. Mỗi 90 giây chợ đổi giá và hạn mức. Nút Canh giá báo khi giá tốt nhất tăng trong lúc chơi. Chạm Ra chợ bán để gặp thương lái. Chọn người mua và số lượng, kiểm tra lãi lỗ rồi xác nhận. Giá lúa và gạo giảm khi nhiều người bán. Bạn có thể giữ hàng hoặc ký gửi cho người chơi khác.</p>";
         break;
-      case "bag":
+      case "bag": {
+        const owned = ["seed", ...produce].filter((k) => p.items[k]);
         html =
-          Object.entries(labels)
-            .map(([k, l]) =>
-              row(
-                '<span class="inventory">' + itemImage(k) + l + "</span>",
-                p.items[k] || 0,
-              ),
-            )
+          '<div class="baggrid">' +
+          owned
+            .map((k) => {
+              const [label, unit] = goods[k] || ["Giống lúa", "túi"];
+              const eat = dishes[k];
+              return `<div>${itemImage(k)}<b>${label}</b><small>${p.items[k]} ${unit}</small>${eat ? '<button data-act="eat:' + k + '">Ăn +' + eat.energy + " ⚡</button>" : ""}</div>`;
+            })
             .join("") +
-          row("Dụng cụ", "Cuốc, bình tưới, lưới") +
-          btn("quotes", "So giá thương lái", "Coins") +
+          "</div>" +
+          (owned.length ? "" : "<p>Túi trống</p>") +
+          btn("quotes", "So giá", "Coins") +
           visit("market");
         break;
+      }
+      case "kitchen": {
+        const meal = p.cooking;
+        html = meal
+          ? `<div class="production">${img(meal.item)}<b>${goods[meal.item][0]} × ${dishes[meal.item].qty}</b></div>` +
+            timer(meal.until, "serve", "Nhận món")
+          : '<div class="dishes">' +
+            Object.entries(dishes)
+              .map(([id, r]) => {
+                const missing = Object.entries(r.inputs).some(
+                  ([k, v]) => !(p.items[k] >= v),
+                );
+                return `<article><strong>${goods[id][0]} · +${r.energy} ⚡</strong>${recipe(r.inputs, id, r.qty, r.seconds, p)}<button data-act="cook:${id}" ${missing ? "disabled" : ""}>Nấu</button></article>`;
+              })
+              .join("") +
+            "</div>";
+        html += btn("bag", "Túi đồ", "Backpack");
+        break;
+      }
       case "phone":
         html =
           row("Ví Xu", money(p.money)) +
@@ -554,20 +569,27 @@ function go(k, redraw = false) {
                     : "")));
         break;
       case "field":
-        title = "Chọn giống · Ô " + (game.cell() + 1);
+        title = "Hạt giống · #" + (game.cell() + 1);
         html =
-          row("Túi giống lúa", p.items.seed) +
-          row("Ví Xu", money(p.money)) +
-          (p.items.seed
-            ? act("sow:paddy", "Lúa · 1 túi · 45 giây", "Wheat")
-            : visit("market")) +
-          act("sow:corn", "Bắp · 7.000 Xu · 35 giây", "Sprout") +
-          act("sow:tomato", "Cà chua · 11.000 Xu · 55 giây", "Sprout");
+          '<div class="supplies">' +
+          img("seed") +
+          p.items.seed +
+          img("coins") +
+          money(p.money) +
+          "</div>" +
+          seedTray(p) +
+          (!p.items.seed ? visit("market") : "");
         break;
       case "pen":
         html =
-          row("Bắp trong kho", (p.items.corn || 0) + " kg") +
-          "<p>Dùng 2 kg bắp cho đàn vật nuôi ăn. Sau 60 giây, thu 2 lít sữa bò và 4 quả trứng gà.</p>" +
+          '<div class="recipe">' +
+          img("corn") +
+          (p.items.corn || 0) +
+          "/2 ➜ " +
+          img("milk") +
+          "×2 + " +
+          img("eggs") +
+          "×4 ◷ 60s</div>" +
           (p.fed
             ? timer(p.fed, "gather", "Thu sữa và trứng")
             : p.items.corn >= 2
@@ -717,17 +739,17 @@ function go(k, redraw = false) {
   tick();
   if (!dialog.open) dialog.showModal();
   if (!redraw) dialog.scrollTop = 0;
-  const goods = $(".goods");
-  if (goods) {
-    if (previous) goods.scrollTo(...previous);
+  const productList = $(".goods");
+  if (productList) {
+    if (previous) productList.scrollTo(...previous);
     else {
-      const active = goods.querySelector('[aria-pressed="true"]');
-      const top = active.offsetTop - goods.firstElementChild.offsetTop;
-      const left = active.offsetLeft - goods.firstElementChild.offsetLeft;
-      if (top + active.offsetHeight > goods.clientHeight)
-        goods.scrollTop = top - 60;
-      if (left + active.offsetWidth > goods.clientWidth)
-        goods.scrollLeft = left - 60;
+      const active = productList.querySelector('[aria-pressed="true"]');
+      const top = active.offsetTop - productList.firstElementChild.offsetTop;
+      const left = active.offsetLeft - productList.firstElementChild.offsetLeft;
+      if (top + active.offsetHeight > productList.clientHeight)
+        productList.scrollTop = top - 60;
+      if (left + active.offsetWidth > productList.clientWidth)
+        productList.scrollLeft = left - 60;
     }
   }
   if ($("#outfit")) previewOutfit();
@@ -765,13 +787,15 @@ document.onclick = (e) => {
     const [action, value] = a.split(":");
     call(
       action,
-      action === "pickup"
-        ? { id: Number(value) }
-        : action === "sow"
-          ? { crop: value, cell: game.cell() }
-          : action === "list"
-            ? { price: Number($("#price").value) }
-            : { id: value },
+      action === "cook" || action === "eat"
+        ? { item: value }
+        : action === "pickup"
+          ? { id: Number(value) }
+          : action === "sow"
+            ? { crop: value, cell: game.cell() }
+            : action === "list"
+              ? { price: Number($("#price").value) }
+              : { id: value },
     );
   }
 };

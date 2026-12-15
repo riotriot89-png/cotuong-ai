@@ -18,7 +18,7 @@ Mỗi ô có một lượt riêng. Lúa dùng giống trong kho. Bắp tốn 7.0
 
 ## Đất và sản xuất riêng
 
-Mở rộng 16 → 20 → 24 → 28 → 32 → 36 → 40. Lượt thứ n tốn 15.000 × n² Xu. Giá đặt mới và kích thước nằm trong shared/land.js. Tối đa 48 luống, 400 vật thể tính cả kho. Dời, đổi hướng và cất không mất phí. Không bán lại công trình.
+Mở rộng từ 24 đến 64, mỗi lượt thêm 4 ô mỗi chiều. Lượt thứ n tốn 15.000 × n² Xu. Giá đặt mới và kích thước nằm trong shared/land.js. Tối đa 48 luống, 400 vật thể tính cả kho. Dời, đổi hướng và cất không mất phí. Không bán lại công trình.
 
 | Nguồn | Bắp mỗi lượt | Giây | Sản phẩm |
 |---|---:|---:|---|
@@ -28,15 +28,30 @@ Mở rộng 16 → 20 → 24 → 28 → 32 → 36 → 40. Lượt thứ n tốn 
 | Gà | 1 | 60 | 5 trứng |
 | Bò | 2 | 100 | 4 sữa |
 | Heo | 1 | 80 | 3 phân hữu cơ |
+| Vịt | 1 | 75 | 5 trứng vịt |
+| Ong | 0 | 150 | 2 hũ mật |
 
 Mỗi lượt dùng 5 thể lực. Nâng cấp một lần với giá bằng giá xây ban đầu, tăng 50% sản lượng và làm tròn lên. Giá chuẩn của xoài 3.800 Xu, dừa 3.600 Xu và phân hữu cơ 1.800 Xu. Chuồng tập thể tại làng vẫn có quy tắc riêng.
 
 ## Thu mua theo phiên
 
-Mỗi 90 giây, ba thương lái báo giá cho 10 loại hàng. Dì Sáu chuộng ngũ cốc, Chú Bảy chuộng cá và hàng chăn nuôi, Chị Đào chuộng rau quả. Giá từng mặt hàng lên xuống theo chu kỳ, lệch pha với nhau. Người chuyên mua thường trả cao hơn và mua 12–21 đơn vị, người khác mua 5–14. Đơn giá được làm tròn tới 50 Xu. Giá chuẩn lúa, gạo và cá có thể thay đổi trong phiên. Máy chủ kiểm tra lại giá, phiên, phiên bản dữ liệu, lượng tồn và hạn mức riêng của từng nông trại trước khi chốt.
+Mỗi 90 giây, ba thương lái báo giá cho 25 loại hàng. Dì Sáu chuộng ngũ cốc, Chú Bảy chuộng cá và hàng chăn nuôi, Chị Đào chuộng rau quả. Giá từng mặt hàng lên xuống theo chu kỳ, lệch pha với nhau. Người chuyên mua thường trả cao hơn và mua 12–21 đơn vị, người khác mua 5–14. Đơn giá được làm tròn tới 50 Xu. Giá chuẩn lúa, gạo và cá có thể thay đổi trong phiên. Máy chủ kiểm tra lại giá, phiên, phiên bản dữ liệu, lượng tồn và hạn mức riêng của từng nông trại trước khi chốt.
 
-Vốn lưu bằng số Xu nguyên cho tổng lượng tồn từng mặt hàng. Mỗi lần xuất kho lấy phần chi phí tương ứng theo giá vốn bình quân, giữ phần chênh lệch làm tròn trong kho. Lãi hoặc lỗ bằng tiền bán trừ vốn của lượng đã bán. Không tính công lao động, mua đất và xây dựng. Giống tặng và hai luống tặng có vốn bằng 0.
+Vốn lưu bằng số Xu nguyên cho tổng lượng tồn từng mặt hàng. Mỗi lần xuất kho lấy phần chi phí tương ứng theo giá vốn bình quân, giữ phần chênh lệch làm tròn trong kho. Lãi hoặc lỗ bằng tiền bán trừ vốn của lượng đã bán. Không tính công lao động, mua đất và xây dựng. Giống tặng và bốn luống tặng có vốn bằng 0.
 
 - Vốn cây trồng gồm giống và phân đã bón. Thức ăn chuyển sang vốn sản phẩm chăn nuôi. Đàn vật nuôi chung chia đều chi phí cho hai nhóm sữa và trứng.
 - Gạo nhận cả vốn lúa và phí xay. Rút ký gửi hoàn lại vốn gốc, mua ký gửi lấy giá thực trả.
 - Khi hàng cũ thiếu dữ liệu chi phí, giá vốn của cả mặt hàng giữ trạng thái chưa rõ tới khi xuất hết. Đợt nhập mới sau đó được tính lại bình thường.
+
+
+## Vườn rau và bếp làng
+
+Có 11 loại cây trồng theo luống. Xem shared/rice.js để tra giá gieo, thời gian và sản lượng. Thỏ dùng 2 kg cà rốt để cho 3 cuộn len sau 95 giây. Dê dùng 2 kg bắp cải để cho 4 lít sữa dê sau 115 giây. Chăn nuôi chuyển vốn thức ăn vào sản phẩm.
+
+| Món | Nguyên liệu mỗi mẻ | Sản lượng | Giây | Thể lực mỗi phần |
+|---|---|---|---:|---:|
+| Bánh mì | 3 kg lúa mì | 3 ổ | 30 | 16 |
+| Mứt dâu | 2 kg dâu tây và 1 hũ mật | 2 hũ | 50 | 30 |
+| Súp rau củ | 1 kg mỗi loại cà rốt, khoai tây và bắp cải | 2 bát | 35 | 22 |
+
+Mỗi mẻ dùng 4 thể lực. Vốn món ăn bằng tổng vốn nguyên liệu, giữ trạng thái chưa rõ nếu có nguyên liệu chưa rõ vốn. Món có thể bán theo giá thương lái hoặc dùng để hồi thể lực đến tối đa 100.

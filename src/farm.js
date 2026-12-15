@@ -3,6 +3,7 @@ export const sites = {
   market: [1112, 360, "Chợ quê", "Store"],
   exchange: [496, 360, "Chợ người chơi", "Coins"],
   dock: [1120, 808, "Bến giao hàng", "Anchor"],
+  kitchen: [1744, 360, "Bếp làng", "House"],
   home: [null, null, "Nhà & xưởng", "House"],
   field: [null, null, "Ruộng của tôi", "Wheat"],
   pen: [null, null, "Chuồng trại", "Sprout"],
@@ -82,6 +83,32 @@ for (const [a, b, y] of [
 ]) {
   for (let x = a; x < b; x += 43) prop("fence", x, y, 46, 44, 43, 10);
 }
+// The eastern bank has a shared kitchen, garden and orchard.
+prop("kitchen", 1744, 334, 257, 217, 190, 110, "kitchen");
+prop("cart", 1584, 344, 118, 95, 78, 45, "kitchen");
+prop("well", 1992, 330, 120, 114, 69, 45);
+prop("hive", 2145, 665, 116, 110, 63, 40);
+prop("goatpen", 2230, 301, 208, 160, 150, 85);
+prop("flowers", 2090, 684, 94, 69, 42, 21);
+prop("flowers", 2030, 684, 89, 64, 42, 21);
+prop("flowers", 2205, 692, 90, 61, 42, 21);
+for (let i = 0; i < 8; i++) {
+  prop("sunflower", 1510 + i * 55, 741, 63, 64, 0, 0);
+  prop("fence", 1510 + i * 43, 766, 46, 44, 43, 10);
+}
+for (let i = 0; i < 33; i++) {
+  const x = -720 + i * 117;
+  prop(i % 5 ? "mango" : "palm", x, 48 + Math.sin(i * 7) * 31, 179, 168, 0, 0);
+  if (i % 3) prop("mango", x - 39, -80 + Math.sin(i) * 45, 219, 206, 0, 0);
+}
+for (let i = 0; i < 9; i++) {
+  for (const x of [-42, 2495])
+    prop(i % 3 ? "mango" : "palm", x, 99 + i * 87, 165, 159, 0, 0);
+}
+for (let i = 0; i < 4; i++) {
+  prop("mango", 1920 + i * 137, 177, 163, 154, 42, 26);
+  prop("palm", 1948 + i * 137, 584, 137, 183, 30, 20);
+}
 function river(x) {
   return 871 + 12 * Math.sin(x / 97) + 8 * Math.sin(x / 43);
 }
@@ -89,7 +116,7 @@ export function allowed(x, y) {
   if (
     x < 20 ||
     y < 95 ||
-    x > 1516 ||
+    x > 2440 ||
     (y > river(x) - 6 && !(x > 1065 && x < 1175 && y < 946))
   )
     return false;
@@ -99,7 +126,7 @@ export function allowed(x, y) {
   );
 }
 // Search the walking grid only when the destination changes.
-const cols = 192,
+const cols = 312,
   rows = 128,
   free = new Uint8Array(cols * rows),
   prev = new Int32Array(free.length),
@@ -180,11 +207,13 @@ function surface(w, h) {
   cv.height = h;
   return cv.getContext("2d");
 }
-export function terrain(cx, cy, privateFarm = false) {
-  const c = surface(256, 256),
+export function terrain(cx, cy, privateFarm = false, distant = false) {
+  const size = distant ? 128 : 256;
+  const c = surface(size, size),
     r = rng(cx + cy * 13 + 82);
   const X = cx * 256,
     Y = cy * 256;
+  c.scale(size / 256, size / 256);
   c.translate(-X, -Y);
   function ground(x, y) {
     if (privateFarm)
@@ -192,6 +221,7 @@ export function terrain(cx, cy, privateFarm = false) {
     const lane = Math.min(
       Math.abs(y - 440 - 10 * Math.sin(x / 122)) - 46,
       Math.abs(x - 1112 + 10 * Math.sin(y / 112)) - 48,
+      Math.abs(x - 1744) - 38 + Math.max(0, y - 440),
       Math.abs(x - 490) - 37 + Math.max(0, y - 446),
       Math.abs(x - 780) - 35 + Math.max(0, y - 427),
     );
@@ -213,12 +243,13 @@ export function terrain(cx, cy, privateFarm = false) {
         ? "#a3c749"
         : "#8fbb49";
   }
-  for (let y = Y; y < Y + 256; y += 4)
-    for (let x = X; x < X + 256; x += 4) {
+  const step = distant ? 8 : 4;
+  for (let y = Y; y < Y + 256; y += step)
+    for (let x = X; x < X + 256; x += step) {
       c.fillStyle = ground(x, y);
-      c.fillRect(x, y, 4, 4);
+      c.fillRect(x, y, step, step);
     }
-  for (let i = 0; i < 1250; i++) {
+  for (let i = 0; i < (distant ? 320 : 1250); i++) {
     const x = X + r() * 256,
       y = Y + r() * 256,
       kind = ground(x, y);
@@ -271,7 +302,7 @@ export function terrain(cx, cy, privateFarm = false) {
         y > 807 ||
         (Math.abs(y - 440) > 31 &&
           Math.abs(x - 1112) > 31 &&
-          !(y < 440 && Math.abs(x - 490) < 21))
+          !(y < 440 && (Math.abs(x - 490) < 21 || Math.abs(x - 1744) < 28)))
       )
         continue;
       box(c, xx, yy, 31, 23, 5, "#8e7258");
@@ -316,9 +347,11 @@ export function groundLayer(c, left, top, right, bottom, t, water) {
         v > c.canvas.height + marginY
       )
         continue;
-      const i = x + 100000 * y;
+      const distant = view.a < 0.38;
+      const i = x + 100000 * y + (distant ? 1 : 0);
       used.add(i);
-      if (!chunks.has(i)) chunks.set(i, terrain(x / 256, y / 256));
+      if (!chunks.has(i))
+        chunks.set(i, terrain(x / 256, y / 256, false, distant));
       c.drawImage(chunks.get(i), x, y, 256.5, 256.5);
     }
   for (const i of chunks.keys()) if (!used.has(i)) chunks.delete(i);
@@ -348,10 +381,29 @@ export function groundLayer(c, left, top, right, bottom, t, water) {
       c.restore();
     }
   }
+  for (const [id, x, y] of [
+    ["pumpkin", 1480, 540],
+    ["carrot", 1700, 540],
+    ["strawberry", 1220, 535],
+    ["wheat", 38, 153],
+    ["cabbage", 2020, 50],
+  ]) {
+    if (x + 185 < left || x > right || y + 144 < top || y > bottom) continue;
+    box(c, x, y, 182, 144, 12, "#996036");
+    const img = asset(id);
+    if (!img.naturalWidth) continue;
+    for (let i = 0; i < 20; i++) {
+      c.save();
+      c.translate(x + 18 + (i % 5) * 36, y + 25 + Math.floor(i / 5) * 35);
+      upright(c);
+      c.drawImage(img, -21, -34, 42, 39);
+      c.restore();
+    }
+  }
   if (bottom < 790) return;
   if (water)
-    for (let i = 0; i < 110; i++) {
-      const x = (i * 193) % 1536;
+    for (let i = 0; i < 185; i++) {
+      const x = (i * 193) % 2450;
       ellipse(
         c,
         x + 7 * Math.sin(t / 720 + i),
@@ -361,8 +413,8 @@ export function groundLayer(c, left, top, right, bottom, t, water) {
         "#c9ffe5a3",
       );
     }
-  for (let i = 0; i < 67; i++) {
-    const x = (i * 137) % 1536;
+  for (let i = 0; i < 105; i++) {
+    const x = (i * 137) % 2450;
     if (x > 972 && x < 1350) continue;
     const y = river(x) + 23 + ((i * 57) % 75);
     ellipse(c, x, y, 10, 5, "#2c7557");
@@ -420,6 +472,11 @@ export function drawProp(c, o, t) {
     id === "scarecrow"
   )
     c.transform(1, 0, 0.012 * Math.sin(t / 850 + x), 1, 0, 0);
+  if (id === "goat") {
+    const phase = t / 2900 + o.n * 2;
+    c.scale(Math.cos(phase) > 0 ? 1 : -1, 1);
+    c.rotate(0.04 * Math.sin(phase * 22));
+  }
   if (id === "duck") {
     const phase = t / 2800 + o.n * 0.51;
     c.scale(Math.cos(phase) < 0 ? 1 : -1, 1);
@@ -552,8 +609,11 @@ export function drawBed(c, index, cell, clock, t, selected, fx, location) {
         if (crop && crop !== "paddy") {
           const plant = asset(crop);
           if (k % 2 === 0 && j % 2 === 1 && plant.naturalWidth) {
-            const h = 12 + (cutting ? 1 : f) * 57;
-            c.drawImage(plant, -h * 0.39, -h, h * 0.78, h);
+            const tall =
+              crop === "corn" || crop === "tomato" || crop === "wheat";
+            const h = 12 + (cutting ? 1 : f) * (tall ? 57 : 36);
+            const w = tall ? h * 0.78 : h * 1.12;
+            c.drawImage(plant, -w / 2, -h, w, h);
           }
         } else c.drawImage(img, -24, -66, 48, 72);
         c.restore();
@@ -634,11 +694,6 @@ export function unproject(a, b) {
 }
 function upright(c) {
   c.transform(1 / 1.72, -1 / 1.72, 1, 1, 0, 0);
-}
-for (let j = 0; j < 16; j++) {
-  prop("mango", j * 110, -8, 175, 154, 0, 0);
-  prop("palm", -27, j * 107, 159, 205, 0, 0);
-  prop("mango", 1570, j * 103, 167, 149, 0, 0);
 }
 // Clip the motion to the same short interval as the matching soil effect.
 export function drawTool(c, fx, t, x, y, location) {

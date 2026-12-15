@@ -7,3 +7,6 @@ Bản đồ không dùng ảnh nền phẳng. src/farm.js dựng địa hình t�
 Các ảnh coop, barn, sty, flowers và well là vật thể WebP riêng tạo cho bản đồ cá nhân. src/estate.js vẽ nền, đường, sóng nước, cá, hàng rào và các lớp vật nuôi theo vị trí công trình. Mỗi ô đất dài 72 đơn vị trong hệ tọa độ bản đồ. Thay kích thước chiếm chỗ phải kiểm tra bố cục đã lưu.
 
 Bộ tranh chợ quê gồm chân dung f, m, sau, bay, dao, quầy vendor, cart, duck, scarecrow, straw, sunflower và basket. Thư mục public/goods chứa biểu tượng từng loại hàng, giống và Xu. Các tranh được tạo riêng bằng công cụ tạo ảnh và đóng gói WebP trong suốt. src/characters.js phối màu áo, gắn hoa hoặc nơ theo hướng và nhịp bước của khung hình. src/world.js vẽ giỏ khi mang nông sản, số lượng vừa thu và bướm. Đồ trang trí tự ẩn khi xây dựng hoặc khi ô đã có công trình.
+
+
+Bộ mở rộng dùng ba bảng tranh vẽ riêng 4 × 4 đóng gói thành WebP trong suốt. public/hud chứa biểu tượng thao tác, public/goods chứa sản phẩm, public ở cấp gốc chứa cây nguyên luống, con vật, chuồng và bếp. Tên drake dành riêng cho vịt trong nhà vịt. Các nút chỉ hiện hình vẫn có tên truy cập và gợi ý khi rê chuột. Nền cỏ riêng tái sử dụng 16 ô kết cấu, làng dùng ô giảm độ phân giải khi thu xa.

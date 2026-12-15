@@ -1,3 +1,4 @@
+import { goods, dishes } from "../shared/trade.js";
 import { sell, receive, consume } from "./trade.js";
 import { manage, landActions } from "./land.js";
 import { initialLand } from "../shared/land.js";
@@ -47,6 +48,21 @@ export function prices(w, t) {
     coconut: 3600,
     compost: 1800,
     fish: 7200 + (Math.floor(t / 120000) % 5) * 400,
+    carrot: 2900,
+    cabbage: 3450,
+    pumpkin: 4750,
+    strawberry: 7650,
+    potato: 3100,
+    watermelon: 4950,
+    eggplant: 4250,
+    wheat: 3150,
+    goatmilk: 6450,
+    duckegg: 3100,
+    honey: 8950,
+    wool: 6800,
+    bread: 5200,
+    jam: 17100,
+    soup: 7900,
     stock,
   };
 }
@@ -54,7 +70,8 @@ export function stamina(p, t) {
   return Math.min(100, p.energy + Math.floor((t - p.rest) / 5000));
 }
 const places = {
-  estate: landActions,
+  kitchen: ["cook", "serve"],
+  estate: [...landActions, "eat"],
   home: ["sleep", "open", "hire", "mill", "collect"],
   field: ["hoe", "sow", "water", "harvest"],
   pen: ["feed", "gather"],
@@ -150,9 +167,47 @@ export function act(w, p, b, t) {
     return consume(p, item, n);
   }
   let msg = "";
-  if (site === "estate") msg = manage(p, b, t, check, pay, work, need);
+  if (a === "eat") {
+    check(
+      typeof b.item === "string" && Object.hasOwn(dishes, b.item),
+      "Món ăn không hợp lệ",
+    );
+    check(p.energy < 100, "Đã đầy thể lực");
+    need(b.item, 1);
+    const restored = Math.min(100 - p.energy, dishes[b.item].energy);
+    p.energy += restored;
+    msg = goods[b.item][0] + " · +" + restored + " TL";
+  } else if (site === "estate") msg = manage(p, b, t, check, pay, work, need);
   else
     switch (a) {
+      case "cook": {
+        check(!p.cooking, "Bếp đang bận");
+        check(
+          typeof b.item === "string" && Object.hasOwn(dishes, b.item),
+          "Món ăn không hợp lệ",
+        );
+        const recipe = dishes[b.item];
+        const inputs = Object.entries(recipe.inputs);
+        for (const [k, n] of inputs)
+          check(p.items[k] >= n, "Thiếu " + goods[k][0].toLowerCase());
+        work(4);
+        const costs = inputs.map(([k, n]) => need(k, n));
+        p.cooking = {
+          item: b.item,
+          until: t + recipe.seconds * 1000,
+          cost: costs.includes(null) ? null : costs.reduce((a, b) => a + b, 0),
+        };
+        msg = "Đang nấu " + goods[b.item][0].toLowerCase();
+        break;
+      }
+      case "serve": {
+        check(p.cooking && t >= p.cooking.until, "Món chưa xong");
+        const { item, cost } = p.cooking;
+        receive(p, item, dishes[item].qty, cost);
+        msg = "Nhận " + dishes[item].qty + " " + goods[item][0].toLowerCase();
+        delete p.cooking;
+        break;
+      }
       case "feed":
         check(!p.fed, "Đàn vật nuôi đã ăn");
         check(p.items.corn >= 2, "Cần 2 kg bắp");
@@ -227,7 +282,7 @@ export function act(w, p, b, t) {
         msg = "Gieo " + crops[cell.crop].name;
         break;
       case "water":
-        check(cell.stage === 2, "Cần gieo lúa");
+        check(cell.stage === 2, "Cần gieo hạt");
         work(
           p.land?.pieces.some((o) => o.kind === "well" && !o.stored) ? 3 : 6,
         );

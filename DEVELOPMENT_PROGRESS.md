@@ -32,3 +32,9 @@ Chưa mô phỏng sức khỏe và sinh sản của từng con. Đất riêng ch
 Đã thêm chân dung, phụ kiện, xem trước trang phục, cảnh chợ, hiệu ứng thu hoạch và hai luống tặng riêng cho tài khoản mới. shared/trade.js chứa danh mục và quy tắc phân bổ vốn. server/trade.js tính báo giá, hạn mức từng phiên và ghi nhận giao dịch. src/trade.js hiển thị giá, so sánh ba thương lái, canh một mặt hàng và xác nhận bán. Giao dịch ký gửi giữa người chơi vẫn tách riêng.
 
 Đã thử trên Chromium cục bộ bằng chuột và cảm ứng mô phỏng. Thu 5 kg bắp, mang 4 kg ra chợ, xác nhận, tải lại rồi kiểm tra ví, 1 kg còn trong kho, hạn mức và trang phục. Bộ kiểm thử máy chủ bao gồm giao dịch lỗ, thay đổi giá, hết hạn mức, hoàn ký gửi và chuyển tiếp hàng tồn cũ. Cần theo dõi cân bằng thu nhập khi có nhiều người chơi và thử trên thiết bị thật.
+
+## Làng mở rộng và bếp
+
+Bản đồ nông trại hiện mở từ 24 × 24 đến 64 × 64. Làng nối thêm khu phía đông có Bếp làng. Giao diện dùng hình cho địa điểm, công cụ, ba lô, bảng giống và danh sách hàng ở chợ. Nút la bàn đưa khung hình về nhân vật. Có 11 giống cây theo luống, 25 loại hàng, 4 chuồng hoặc tổ mới và 3 món ăn. Bản đồ có lối tắt tới các chuồng đang đặt trên trại.
+
+Trên Chromium cục bộ đã thử gieo dâu, tưới, chọn bí đỏ trong thanh làm ruộng, thu bắp, cho vịt ăn, thu lúa mì, nấu bánh, tải lại, nhận món và ăn. Cũng đã thử giao dịch bằng cảm ứng mô phỏng ở 844 × 390 và 568 × 320. Bộ kiểm thử máy chủ bao gồm bố cục cũ ở từng cấp mở đất, thức ăn từng loài, giá vốn, ăn và bán món. Chưa đo tốc độ khung hình trên thiết bị di động thật.

@@ -1,3 +1,4 @@
+import { widen, initialLand } from "../shared/land.js";
 import { market } from "../server/trade.js";
 import { promisify } from "node:util";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
@@ -84,6 +85,13 @@ export default async function game(req, res) {
             ready: t + 16000,
             cost: 0,
           };
+          u.p.plots[3] = {
+            stage: 3,
+            crop: "carrot",
+            ready: t + 21000,
+            cost: 0,
+          };
+          u.p.plots[5] = { stage: 3, crop: "wheat", ready: t + 30000, cost: 0 };
           w.users.push(u);
         } else
           check(
@@ -98,7 +106,9 @@ export default async function game(req, res) {
       else if (a === "logout") {
         u.sessions = u.sessions.filter((s) => s.hash !== hash(token));
         return { p: null };
-      } else if (a !== "state") msg = act(w, u.p, b, t);
+      }
+      u.p.land = widen(u.p.land ?? initialLand());
+      if (!auth && a !== "state") msg = act(w, u.p, b, t);
       const rates = prices(w, t);
       return {
         p: u.p,

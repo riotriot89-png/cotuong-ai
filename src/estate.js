@@ -1,6 +1,8 @@
+import { img, pictureButton, recipe as diagram, seedTray } from "./pictures";
 import {
   unit as U,
   edge,
+  offset,
   gate,
   inside,
   dimensions,
@@ -42,8 +44,7 @@ function rect(c, x, y, w, h, fill, line) {
 }
 const terrainCache = new Map();
 function grass(c, view) {
-  const { width, height } = c.canvas,
-    visible = new Set();
+  const { width, height } = c.canvas;
   const mid = unproject(
     (width / 2 - view.e) / (view.a / 0.86),
     (height / 2 - view.f) / (view.d / 0.5),
@@ -65,13 +66,12 @@ function grass(c, view) {
         v > height + 256 * view.b
       )
         continue;
-      const id = row * 1000 + col;
-      visible.add(id);
-      if (!terrainCache.has(id)) terrainCache.set(id, terrain(col, row, true));
+      // Reuse a 4x4 quilt instead of allocating a canvas per distant tile.
+      const id = (row & 3) * 4 + (col & 3);
+      if (!terrainCache.has(id))
+        terrainCache.set(id, terrain(col & 3, row & 3, true));
       c.drawImage(terrainCache.get(id), x, y, 256.6, 256.6);
     }
-  for (const k of terrainCache.keys())
-    if (!visible.has(k)) terrainCache.delete(k);
 }
 function garden(c, o, t) {
   const [w, h] = dimensions(o),
@@ -122,8 +122,18 @@ function garden(c, o, t) {
       );
       c.fill();
     }
-  } else if (["coop", "barn", "sty"].includes(o.kind)) {
-    rect(c, x + 2, y + 2, U * w - 4, U * h - 4, "#bd993f88", "#876633");
+  } else if (
+    ["coop", "barn", "sty", "goatpen", "hutch", "duckpond"].includes(o.kind)
+  ) {
+    rect(
+      c,
+      x + 2,
+      y + 2,
+      U * w - 4,
+      U * h - 4,
+      o.kind === "duckpond" ? "#55bbb8" : "#bd993f88",
+      "#876633",
+    );
   }
 }
 function illustration(c, o, x, y, t, clock) {
@@ -136,6 +146,10 @@ function illustration(c, o, x, y, t, clock) {
     coop: [165, 143],
     barn: [222, 165],
     sty: [167, 123],
+    goatpen: [184, 146],
+    duckpond: [160, 130],
+    hive: [104, 114],
+    hutch: [130, 105],
     well: [112, 104],
     flowers: [75, 46],
     fence: [76, 48],
@@ -159,7 +173,14 @@ function illustration(c, o, x, y, t, clock) {
     );
     c.restore();
   }
-  const animal = { coop: "hen", barn: "cow", sty: "pig" }[kind];
+  const animal = {
+    coop: "hen",
+    barn: "cow",
+    sty: "pig",
+    goatpen: "goat",
+    hutch: "rabbit",
+    duckpond: "drake",
+  }[kind];
   if (animal) {
     const img = asset(animal);
     const rail = (from, to) => {
@@ -193,14 +214,24 @@ function illustration(c, o, x, y, t, clock) {
 
     if (img.naturalWidth)
       for (let i = 0; i < 2; i++) {
-        const width = animal === "hen" ? 38 : 67,
+        const width = { hen: 38, rabbit: 41, drake: 45 }[animal] || 67,
           phase = t / 1700 + i * 3 + (o.id || 0);
         c.save();
         c.translate(
           x + Math.sin(phase) * w * 14,
-          y + 32 + i * 9 + Math.cos(phase) * 9,
+          y +
+            32 +
+            i * 9 +
+            Math.cos(phase) * 9 -
+            (animal === "rabbit"
+              ? Math.pow(Math.max(0, Math.sin(phase * 10)), 2) * 13
+              : 0),
         );
-        c.scale(Math.cos(phase) > 0 ? -1 : 1, 1);
+        c.scale(
+          (Math.cos(phase) > 0 ? -1 : 1) *
+            (["rabbit", "drake", "goat"].includes(animal) ? -1 : 1),
+          1,
+        );
         c.rotate(Math.sin(t / 120 + i) * 0.05);
         c.drawImage(img, -width / 2, -width * 0.84, width, width * 0.84);
         c.restore();
@@ -211,18 +242,51 @@ function illustration(c, o, x, y, t, clock) {
     rail(F, R);
     c.restore();
   }
+  if (kind === "hive") {
+    const bee = asset("bee");
+    if (bee.naturalWidth)
+      for (let i = 0; i < 5; i++) {
+        const a = t / 730 + i * 1.24;
+        c.save();
+        c.translate(
+          x + Math.sin(a) * 65,
+          y - 74 + Math.sin(2 * a + i) * 23 + Math.cos(t / 70) * 3,
+        );
+        c.scale(Math.cos(a) > 0 ? 1 : -1, 1);
+        c.drawImage(bee, -11, -10, 22, 20);
+        c.restore();
+      }
+  }
   if (o.until) {
-    const done = o.until <= clock;
-    c.fillStyle = done ? "#983729" : "#392534";
-    c.fillRect(x - 25, y - 50, 50, 23);
-    c.fillStyle = "#fff0bb";
-    c.font = "bold 15px sans-serif";
-    c.textAlign = "center";
-    c.fillText(
-      done ? "Thu" : Math.ceil((o.until - clock) / 1000) + "s",
+    const [item, , seconds] = production[kind],
+      done = clock >= o.until;
+    c.save();
+    c.translate(
       x,
-      y - 33,
+      y - (sizes[kind]?.[1] || 58) - 5 + (done ? Math.sin(t / 300) * 3 : 0),
     );
+    c.fillStyle = "#fff2bd";
+    c.strokeStyle = "#5a3825";
+    c.lineWidth = 3;
+    c.beginPath();
+    c.arc(0, 0, 23, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    const img = asset("goods/" + item);
+    if (img.naturalWidth) c.drawImage(img, -17, -17, 34, 34);
+    c.lineWidth = 5;
+    c.strokeStyle = done ? "#fff967" : "#4baf6a";
+    c.beginPath();
+    c.arc(
+      0,
+      0,
+      22,
+      -Math.PI / 2,
+      -Math.PI / 2 +
+        Math.PI * 2 * Math.min(1, 1 - (o.until - clock) / (seconds * 1000)),
+    );
+    c.stroke();
+    c.restore();
   }
 }
 function button(cmd, label) {
@@ -253,10 +317,10 @@ export function createEstate({ player, now, go, send, toast }) {
     bar.hidden = !player();
     if (!player()) return;
     bar.innerHTML = active
-      ? button("village", "Về làng") +
-        button("build", "Xây") +
-        button("brush", "Làm ruộng")
-      : button("enter", "Nông trại");
+      ? pictureButton("plan", "village", "village", "Về làng") +
+        pictureButton("plan", "build", "build", "Xây") +
+        pictureButton("plan", "brush", "brush", "Làm ruộng")
+      : pictureButton("plan", "enter", "enter", "Nông trại");
     panel.hidden = !mode;
     if (!mode) return;
     const end = button("done", "Xong");
@@ -301,26 +365,25 @@ export function createEstate({ player, now, go, send, toast }) {
           : total
             ? cost(total)
             : "tối đa 12";
+      const seed = crops[brush] ? brush : "sow";
       panel.innerHTML =
-        "<span>Quét qua các luống · " +
+        "<span>" +
         chosen.size +
-        " luống · " +
-        detail +
-        "</span><div>" +
-        ["hoe", "paddy", "corn", "tomato", "water", "harvest"]
-          .map((k, i) =>
-            button(
-              "task-" + k,
-              ["Cuốc", "Lúa", "Bắp", "Cà chua", "Tưới", "Thu"][i],
-            ),
-          )
-          .join("") +
+        " / 12" +
+        (crops[brush] ? " · " + detail : "") +
+        '</span><div class="brushbar">' +
+        pictureButton("plan", "task-hoe", "hoe", "Cuốc") +
+        pictureButton("plan", "seeds", seed, "Chọn giống") +
+        pictureButton("plan", "task-water", "water", "Tưới") +
+        pictureButton("plan", "task-harvest", "harvest", "Thu hoạch") +
         button("erase", "Bỏ chọn") +
         button("run", "Làm") +
         end +
         "</div>";
       panel
-        .querySelector("[data-plan=task-" + brush + "]")
+        .querySelector(
+          '[data-plan="' + (crops[brush] ? "seeds" : "task-" + brush) + '"]',
+        )
         .classList.add("current");
       panel.querySelector("[data-plan=run]").disabled = !chosen.size;
     }
@@ -361,7 +424,7 @@ export function createEstate({ player, now, go, send, toast }) {
   let controller;
   function switchMap(on) {
     active = !!(on && land);
-    if (!active) terrainCache.clear();
+
     mode = "";
     selection = nearObj = focus = draft = null;
     chosen.clear();
@@ -476,6 +539,14 @@ export function createEstate({ player, now, go, send, toast }) {
     renderUI();
   }
   function command(cmd) {
+    if (cmd.startsWith("find-")) {
+      const o = landmarks.find((o) => o.id === Number(cmd.slice(5)));
+      if (!o) return;
+      document.querySelector("dialog").close();
+      if (!active) switchMap(true);
+      approach(o);
+      return;
+    }
     if (cmd === "erase") {
       chosen.clear();
       renderUI();
@@ -504,7 +575,7 @@ export function createEstate({ player, now, go, send, toast }) {
         return;
       }
     }
-    if (cmd === "expand" || cmd === "catalog") {
+    if (cmd === "expand" || cmd === "catalog" || cmd === "seeds") {
       go(cmd);
       return;
     }
@@ -521,6 +592,7 @@ export function createEstate({ player, now, go, send, toast }) {
       send(id ? "relocate" : "build", { kind, id, x, y, turn });
     }
     if (cmd.startsWith("task-")) {
+      if (crops[cmd.slice(5)]) document.querySelector("dialog").close();
       brush = cmd.slice(5);
       chosen.clear();
     }
@@ -533,6 +605,7 @@ export function createEstate({ player, now, go, send, toast }) {
     renderUI();
   }
   function menu(k) {
+    if (k === "seeds") return ["Chọn giống", seedTray(player(), true)];
     if (k === "catalog") {
       const stored = land.pieces.filter((o) => o.stored);
       return [
@@ -550,7 +623,7 @@ export function createEstate({ player, now, go, send, toast }) {
               button(
                 "buy-" + id,
                 '<img src="/' +
-                  id +
+                  (id === "fence" ? "hud/fence" : id) +
                   '.webp" alt=""><strong>' +
                   name +
                   "</strong><small>" +
@@ -580,8 +653,8 @@ export function createEstate({ player, now, go, send, toast }) {
     if (k === "expand")
       return [
         "Mở đất",
-        land.size === 40
-          ? "<p>Bạn đã mở hết 1.600 ô.</p>"
+        land.size === edge
+          ? "<p>Bạn đã mở hết 4.096 ô.</p>"
           : "<p>Mở rộng từ " +
             land.size +
             " × " +
@@ -602,30 +675,46 @@ export function createEstate({ player, now, go, send, toast }) {
           "Giếng nước",
           "<p>Giếng giúp giảm chi phí tưới từ 6 xuống 3 thể lực mỗi luống.</p>",
         ];
-      const [item, num, seconds, feed] = recipe;
+      const [item, num, seconds, feed, food = "corn"] = recipe;
+      const total = o.upgraded ? Math.ceil(num * 1.5) : num;
       return [
         catalog[o.kind][0],
-        "<p>Thu " +
-          (o.upgraded ? Math.ceil(num * 1.5) : num) +
-          " " +
-          produce[item].toLowerCase() +
-          " sau " +
-          seconds +
-          " giây. Mỗi lượt dùng 5 thể lực.</p>" +
+        '<div class="production"><img src="/' +
+          o.kind +
+          '.webp" alt="">' +
+          diagram(
+            feed ? { [food]: feed } : {},
+            item,
+            total,
+            seconds,
+            player(),
+          ) +
+          "</div>" +
           (o.until
             ? '<button data-act="pickup:' +
               o.id +
               '" data-end="' +
               o.until +
-              '" data-label="Thu sản phẩm">Thu sản phẩm</button>'
+              '" data-label="Thu ' +
+              produce[item].toLowerCase() +
+              '"></button>'
             : button(
                 "tend-" + o.id,
-                feed ? "Cho ăn · " + feed + " kg bắp" : "Chăm cây",
+                feed
+                  ? img("feed") + " Cho ăn"
+                  : o.kind === "hive"
+                    ? "Chăm ong"
+                    : "Chăm cây",
               ) +
               (!o.upgraded
                 ? button(
                     "upgrade-" + o.id,
-                    "Nâng sản lượng · " + cost(catalog[o.kind][3]),
+                    "↑ " +
+                      Math.ceil(num * 1.5) +
+                      " " +
+                      produce[item] +
+                      " · " +
+                      cost(catalog[o.kind][3]),
                   )
                 : "")),
       ];
@@ -665,10 +754,10 @@ export function createEstate({ player, now, go, send, toast }) {
     const low = (edge - land.size) / 2,
       high = edge - low;
     for (const [a, b, w, h] of [
-      [-12, -12, 64, low + 12],
-      [-12, high, 64, low + 12],
-      [-12, low, low + 12, land.size],
-      [high, low, low + 12, land.size],
+      [-80, -80, edge + 160, low + 80],
+      [-80, high, edge + 160, low + 80],
+      [-80, low, low + 80, land.size],
+      [high, low, low + 80, land.size],
     ])
       rect(c, a * U, b * U, w * U, h * U, "#193e3554");
     rect(
@@ -722,8 +811,56 @@ export function createEstate({ player, now, go, send, toast }) {
       }
     // These small flourishes vanish on built tiles and while planning.
     if (!mode) {
-      for (const [id, a, b, size] of [
+      // Soft trails lead to the new animal pens, leaving all tiles buildable.
+      const hub = edge / 2;
+      for (const pen of landmarks) {
+        if (!["duckpond", "hive", "hutch", "goatpen"].includes(pen.kind))
+          continue;
+        const [X, Y] = centerOf(pen);
+        const steps = Math.ceil(Math.hypot(X / U - hub, Y / U - hub) * 2);
+        for (let j = 1; j < steps; j++) {
+          const a =
+            hub +
+            0.5 +
+            ((X / U - hub - 0.5) * j) / steps +
+            0.42 * Math.sin(j / 4);
+          const b =
+            hub +
+            0.5 +
+            ((Y / U - hub - 0.5) * j) / steps +
+            0.42 * Math.sin(j / 3);
+          if (cells[Math.floor(b) * edge + Math.floor(a)]) continue;
+          c.fillStyle = "#d8b96585";
+          c.beginPath();
+          c.ellipse(a * U, b * U, 27, 26, 0, 0, 7);
+          c.fill();
+          c.fillStyle = "#fff0b185";
+          c.beginPath();
+          c.ellipse(a * U, b * U, 13, 9, j, 0, 7);
+          c.fill();
+        }
+      }
+      for (const [id, oldX, oldY, size] of [
         ["scarecrow", 16, 22, 88],
+        ["flowers", 11, 20, 65],
+        ["flowers", 12, 20, 56],
+        ["sunflower", 11, 17, 66],
+        ["straw", 12, 16, 98],
+        ["straw", 13, 16, 63],
+        ["sunflower", 14, 15, 61],
+        ["sunflower", 23, 12, 65],
+        ["flowers", 24, 12, 68],
+        ["flowers", 25, 13, 62],
+        ["flowers", 22, 28, 66],
+        ["sunflower", 21, 28, 67],
+        ["flowers", 24, 28, 62],
+        ["sunflower", 27, 20, 61],
+        ["straw", 26, 22, 99],
+        ["flowers", 26, 24, 70],
+        ["sunflower", 11, 24, 60],
+        ["flowers", 12, 25, 66],
+        ["straw", 18, 12, 90],
+        ["flowers", 19, 12, 62],
         ["straw", 20, 17, 98],
         ["cart", 21, 16, 100],
         ["sunflower", 15, 19, 58],
@@ -741,13 +878,15 @@ export function createEstate({ player, now, go, send, toast }) {
         ["scarecrow", 22, 23, 90],
         ["sunflower", 23, 23, 65],
       ]) {
+        const a = oldX + offset,
+          b = oldY + offset;
         if (cells[b * edge + a]) continue;
         const [u, v] = project((a + 0.5) * U, (b + 0.55) * U);
         sprites.push([u, v, 0, 0, 0, 0, { id, w: size, h: size }]);
       }
       for (let i = 0; i < 3; i++) {
-        const a = 21.7 + Math.sin(t / 2800 + i * 0.51) * 1.15,
-          b = 18.9 + i * 0.24 + Math.sin(t / 710 + i) * 0.07;
+        const a = offset + 21.7 + Math.sin(t / 2800 + i * 0.51) * 1.15,
+          b = offset + 18.9 + i * 0.24 + Math.sin(t / 710 + i) * 0.07;
         if (cells[Math.floor(b) * edge + Math.floor(a)]) continue;
         const [u, v] = project(a * U, b * U),
           size = i ? 24 : 38;
@@ -857,6 +996,52 @@ export function createEstate({ player, now, go, send, toast }) {
     arrive() {
       const o = landmarks.find((o) => o.id === selection);
       if (o) interact(o);
+    },
+    animalMap() {
+      if (!land || !player()) return "";
+      const pens = landmarks.filter((o) =>
+        [
+          "hutch",
+          "duckpond",
+          "goatpen",
+          "hive",
+          "coop",
+          "barn",
+          "sty",
+          "pond",
+        ].includes(o.kind),
+      );
+      return (
+        '<div class="destinations pens">' +
+        pens
+          .map((o) => {
+            const id = {
+              hutch: "rabbit",
+              duckpond: "drake",
+              goatpen: "goat",
+              hive: "bee",
+              coop: "hen",
+              barn: "cow",
+              sty: "pig",
+              pond: "goods/fish",
+            }[o.kind];
+            return (
+              '<button data-plan="find-' +
+              o.id +
+              '" title="' +
+              catalog[o.kind][0] +
+              '"><img alt="' +
+              catalog[o.kind][0] +
+              '" src="/' +
+              id +
+              '.webp">' +
+              (o.until ? (o.until <= now() ? "✓" : "◷") : "") +
+              "</button>"
+            );
+          })
+          .join("") +
+        "</div>"
+      );
     },
     draw,
     tap,

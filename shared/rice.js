@@ -53,4 +53,12 @@ export const crops = {
   paddy: { name: "Lúa", cost: 9000, ms: duration, yield: 6 },
   corn: { name: "Bắp", cost: 7000, ms: 35000, yield: 5 },
   tomato: { name: "Cà chua", cost: 11000, ms: 55000, yield: 8 },
+  carrot: { name: "Cà rốt", cost: 5500, ms: 30000, yield: 5 },
+  cabbage: { name: "Bắp cải", cost: 8000, ms: 48000, yield: 6 },
+  pumpkin: { name: "Bí đỏ", cost: 14000, ms: 92000, yield: 8 },
+  strawberry: { name: "Dâu tây", cost: 17500, ms: 105000, yield: 6 },
+  potato: { name: "Khoai tây", cost: 8500, ms: 50000, yield: 7 },
+  watermelon: { name: "Dưa hấu", cost: 18000, ms: 120000, yield: 10 },
+  eggplant: { name: "Cà tím", cost: 10000, ms: 65000, yield: 6 },
+  wheat: { name: "Lúa mì", cost: 7500, ms: 42000, yield: 6 },
 };

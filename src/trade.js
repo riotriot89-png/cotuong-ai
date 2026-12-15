@@ -62,7 +62,9 @@ export function trading({ send, go, now, toast }) {
       pin?.key ||
       owned.sort((a, b) => peak(b) / prices[b] - peak(a) / prices[a])[0] ||
       "paddy";
-    ticker.innerHTML = `<img alt="" src="/basket.webp"><span><small>${pin ? "Đang canh" : "Giá chợ"} · <time data-clock></time></small><strong>${goods[key][0]} ${peak(key) ? xu(peak(key)) : "hết lượt"}</strong></span>`;
+    ticker.innerHTML = `${itemImage(key)}<span><small>${pin ? "★ " : ""}<time data-clock></time></small><strong>${peak(key) ? xu(peak(key)) : "hết lượt"}</strong></span>`;
+    ticker.title = "Giá chợ · " + goods[key][0];
+    ticker.setAttribute("aria-label", ticker.title);
     ticker.dataset.item = key;
     tick();
   }
@@ -105,10 +107,11 @@ export function trading({ send, go, now, toast }) {
     const [name, unit] = goods[item],
       quotes = data.quotes[item],
       winner = best(quotes);
-    const list = items
+    const list = [...items]
+      .sort((a, b) => Number(!!p.items[b]) - Number(!!p.items[a]))
       .map(
         (k) =>
-          `<button data-trade="product" data-key="${k}" aria-pressed="${k === item}">${itemImage(k)}<span>${goods[k][0]}<small>${p.items[k] || 0} ${goods[k][1]}</small></span></button>`,
+          `<button data-trade="product" title="${goods[k][0]}" aria-label="${goods[k][0]}" data-key="${k}" aria-pressed="${k === item}">${itemImage(k)}${p.items[k] ? `<b>${p.items[k]}</b>` : ""}</button>`,
       )
       .join("");
     const merchants = buyers
@@ -151,10 +154,10 @@ export function trading({ send, go, now, toast }) {
           <span>Kho còn ${p.items[item]} ${unit}</span></div>
         <div class="settle"><span>Vốn ${cost == null ? "chưa rõ" : xu(cost)}<b class="${delta < 0 ? "down" : "up"}">${margin}</b></span>
         ${remote ? '<button data-visit="market">Ra chợ bán</button>' : `<button class="sale" data-trade="sell" ${seconds() ? "" : "disabled"}>${ready ? (delta < 0 ? "Chấp nhận lỗ" : "Xác nhận") : "Bán cho " + buyers[buyer].name} · ${xu(total)}</button>`}</div>`
-            : `<p>${p.items[item] ? "Thương lái đã mua đủ. Chọn người khác hoặc chờ phiên sau." : "Kho chưa có " + name.toLowerCase() + ". Bạn có thể canh giá trước khi thu hoạch."}</p>${remote ? '<button data-visit="market">Đến chợ quê</button>' : ""}`
+            : `<p>${p.items[item] ? "Đã đủ hàng · Chọn người khác" : "Kho chưa có " + name.toLowerCase() + "."}</p>${remote ? '<button data-visit="market">Đến chợ quê</button>' : ""}`
         }
         </div>
-        <small class="explainer">${watch ? "Đang canh giá trong lúc chơi. Khi có giá cao hơn, bạn sẽ nhận thông báo." : "Giá vốn gồm giống, thức ăn, phân và phí xay. Chưa tính công sức hay chi phí xây dựng."}</small>
+        <small class="explainer">${watch ? "★ Sẽ báo khi giá tăng" : "Vốn gồm giống, thức ăn, phân và phí xay."}</small>
       </div></div></div>`;
   }
   function select(cmd, key, screen) {

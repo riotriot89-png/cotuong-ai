@@ -1,4 +1,4 @@
-import { centerOf } from "../shared/land";
+import { centerOf, edge, unit } from "../shared/land";
 import {
   drawTool,
   asset,
@@ -11,8 +11,9 @@ import {
   project,
   unproject,
 } from "./farm";
-import { priority } from "../shared/rice";
+import { priority, crops } from "../shared/rice";
 export { sites };
+const cropKeys = Object.keys(crops);
 const $ = (s) => document.querySelector(s);
 export const settings = JSON.parse(localStorage.cnv || "{}");
 export function save() {
@@ -30,8 +31,8 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
     selected = -1,
     fx,
     loot,
-    z = 1,
-    zoom = 1,
+    z = settings.zoom ?? 1,
+    zoom = z,
     scale = 1,
     dir = 1,
     back = false,
@@ -130,9 +131,24 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
     axis = [0, 0];
     stick.firstChild.style.transform = "";
   };
+  const changeZoom = (value) => {
+    zoom = clamp(value, 0.49, 2.8);
+    settings.zoom = zoom;
+    clearTimeout(saveZoom);
+    saveZoom = setTimeout(save, 350);
+  };
+  let saveZoom;
+  $("#camera").onclick = (e) => {
+    const cmd = e.target.closest("button")?.dataset.zoom;
+    if (!cmd) return;
+    if (cmd === "center") {
+      pan = [0, 0];
+      changeZoom(1);
+    } else changeZoom(zoom * (cmd === "in" ? 1.25 : 0.8));
+  };
   cv.onwheel = (e) => {
     e.preventDefault();
-    zoom = clamp(zoom * Math.exp(-e.deltaY * 0.001), 0.55, 2.3);
+    changeZoom(zoom * Math.exp(-e.deltaY * 0.001));
   };
   const dist = () => {
     const [a, b] = touch.values();
@@ -153,7 +169,7 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
     p.x += a;
     p.y += b;
     p.d += Math.hypot(a, b);
-    if (d) zoom = clamp((zoom * dist()) / d, 0.55, 2.3);
+    if (d) changeZoom((zoom * dist()) / d);
     else if (estate.brushing) {
       const steps = Math.ceil(Math.hypot(a, b) / 10);
       for (let j = 0; j <= steps; j++)
@@ -240,10 +256,9 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
     }
     z += (zoom - z) * Math.min(1, dt * 9);
     scale = Math.max(
-      w / 2400,
-      h / 1500,
-      0.6,
-      (Math.min(w, h) < 560 ? 0.73 : 0.94) * z,
+      w / 5200,
+      h / 3100,
+      (Math.min(w, h) < 560 ? 0.46 : 0.62) * z,
     );
     let dx =
         axis[0] +
@@ -257,7 +272,7 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
     if (move) {
       target = null;
       const [a, b] = unproject(dx, dy);
-      const speed = (dt * 244) / Math.max(1, Math.hypot(a, b));
+      const speed = (dt * 300) / Math.max(1, Math.hypot(a, b));
       const canWalk = estate.active ? estate.walkable : allowed;
       if (canWalk(x + a * speed, y)) x += a * speed;
       if (canWalk(x, y + b * speed)) y += b * speed;
@@ -266,7 +281,7 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
       pan = [0, 0];
     }
     if (target) {
-      let remaining = dt * 255;
+      let remaining = dt * 330;
       while (remaining > 0 && target.path.length) {
         const [a, b] = target.path.at(-1),
           d = Math.hypot(a - x, b - y);
@@ -299,13 +314,14 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
       }
     }
     const [px, py] = project(x, y);
-    const range = estate.active ? 2900 : 360;
+    const range = estate.active ? edge * unit * 1.75 : 1600;
     cx += (px + clamp(pan[0], -range, range) - cx) * Math.min(1, dt * 10);
     cy += (py + clamp(pan[1], -range, range) - cy) * Math.min(1, dt * 10);
-    if (estate.active) {
-      const [a, b] = unproject(cx, cy);
-      [cx, cy] = project(clamp(a, 0, 2880), clamp(b, 0, 2880));
-    }
+    const [focusX, focusY] = unproject(cx, cy);
+    [cx, cy] = project(
+      clamp(focusX, 0, estate.active ? edge * unit : 2440),
+      clamp(focusY, 0, estate.active ? edge * unit : 950),
+    );
     const left = Math.floor(cx - w / scale / 2),
       top = Math.floor(cy - h / scale / 2);
     c.setTransform(
@@ -379,6 +395,14 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
         )
           continue;
         sprites.push([a, b, 0, 0, 0, 0, o]);
+      }
+      for (let i = 0; i < 3; i++) {
+        const phase = t / 2900 + i * 2;
+        const [a, b] = project(
+          2215 + Math.sin(phase) * 73,
+          334 + Math.cos(phase) * 13,
+        );
+        sprites.push([a, b, 0, 0, 0, 0, { id: "goat", n: i, w: 63, h: 56 }]);
       }
       for (let i = 0; i < 4; i++) {
         const [a, b] = project(
@@ -459,11 +483,7 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
       const loaded =
         size === 1 &&
         p &&
-        (p.items.paddy ||
-          p.items.corn ||
-          p.items.tomato ||
-          p.items.mango ||
-          p.items.coconut);
+        (p.items.mango || p.items.coconut || cropKeys.some((k) => p.items[k]));
       const basket = loaded && asset("basket");
       const carry = () => {
         if (!basket?.naturalWidth) return;
@@ -573,8 +593,8 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
       c.fillStyle = "#fff7b099";
       for (let i = 0; i < 60; i++)
         c.fillRect(
-          left + ((i * 199 + t * 0.025) % 1536),
-          top + ((i * 151) % 900) + 12 * Math.sin(i + t * 0.002),
+          left + ((i * 199 + t * 0.025) % (w / scale)),
+          top + ((i * 151) % (h / scale)) + 12 * Math.sin(i + t * 0.002),
           3,
           3,
         );
@@ -590,8 +610,8 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
       c.fillStyle = "#deefff99";
       for (let i = 0; i < 350; i++)
         c.fillRect(
-          left + ((i * 163) % 1536),
-          top + ((i * 113 + t * 0.6) % 1024),
+          left + ((i * 163) % (w / scale)),
+          top + ((i * 113 + t * 0.6) % (h / scale)),
           1,
           13,
         );
@@ -638,7 +658,7 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
       loot = null;
       near = "";
       selected = -1;
-      z = zoom = 1;
+      z = zoom;
       refresh("");
     },
   });

@@ -1,5 +1,7 @@
 import { receive } from "./trade.js";
 import {
+  edge,
+  widen,
   catalog,
   initialLand,
   expansion,
@@ -7,7 +9,7 @@ import {
   production,
   produce,
 } from "../shared/land.js";
-import { plots } from "../shared/rice.js";
+import { plots, crops } from "../shared/rice.js";
 export const landActions = [
   "build",
   "relocate",
@@ -19,10 +21,10 @@ export const landActions = [
   "fertilize",
 ];
 export function manage(p, b, t, check, pay, work, need) {
-  const land = (p.land ??= initialLand());
+  const land = widen((p.land ??= initialLand()));
   const { action, x, y, turn = 0 } = b;
   if (action === "expand") {
-    check(land.size < 40, "Đất đã mở tối đa");
+    check(land.size < edge, "Đất đã mở tối đa");
     pay(expansion(land.size));
     land.size += 4;
     return "Mở đất lên " + land.size + " × " + land.size;
@@ -87,7 +89,7 @@ export function manage(p, b, t, check, pay, work, need) {
   }
   const recipe = production[o.kind];
   check(recipe, "Công trình không sản xuất");
-  const [item, n, seconds, feed] = recipe;
+  const [item, n, seconds, feed, food = "corn"] = recipe;
   if (action === "upgrade") {
     check(!o.until, "Thu sản phẩm trước khi nâng cấp");
     check(!o.upgraded, "Đã nâng cấp");
@@ -98,12 +100,19 @@ export function manage(p, b, t, check, pay, work, need) {
   if (action === "tend") {
     check(!o.until, "Đã bắt đầu lượt này");
     if (feed) {
-      check(p.items.corn >= feed, "Cần " + feed + " kg bắp");
-      o.cost = need("corn", feed);
+      check(
+        p.items[food] >= feed,
+        "Cần " + feed + " kg " + crops[food].name.toLowerCase(),
+      );
+      o.cost = need(food, feed);
     } else o.cost = 0;
     work(5);
     o.until = t + seconds * 1000;
-    return feed ? "Đã cho ăn" : "Đã chăm cây";
+    return feed
+      ? "Đã cho ăn"
+      : o.kind === "hive"
+        ? "Đã chăm ong"
+        : "Đã chăm cây";
   }
   check(action === "pickup" && o.until && t >= o.until, "Chưa đến lúc thu");
   const total = o.upgraded ? Math.ceil(n * 1.5) : n;

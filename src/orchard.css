@@ -1,0 +1,454 @@
+/* Illustrated controls leave the middle of the canvas free. */
+body.c {
+  --tile: 59px;
+  --round: 14px;
+}
+body.c #plans button,
+body.c nav button,
+body.c #use,
+body.c #quest,
+body.c #pins button,
+#camera button {
+  min-width: 0;
+  min-height: 0;
+  width: var(--tile);
+  height: var(--tile);
+  padding: 4px;
+  background: linear-gradient(#fff8d2, #ffd278);
+  border: 2px solid #633424;
+  border-radius: var(--round);
+  box-shadow:
+    0 3px 0 #532c24,
+    inset 0 2px #fffbe7,
+    inset 0 -4px #d99344,
+    0 5px 6px #45231155;
+  gap: 0;
+  justify-content: center;
+  color: #613822;
+}
+body.c #plans button:active,
+body.c nav button:active,
+body.c #use:active,
+body.c #camera button:active {
+  filter: brightness(0.87);
+}
+body.c nav {
+  background: #673b28cc;
+  box-shadow:
+    inset 0 1px #ffd782,
+    0 3px 5px #35221061;
+  border: 2px solid #532f23;
+  border-radius: calc(var(--round) + 6px);
+  padding: 5px;
+  gap: 6px;
+}
+body.c #use {
+  width: calc(var(--tile) * 1.28);
+  height: calc(var(--tile) * 1.28);
+  border-radius: 50%;
+  padding: 9px;
+  background: linear-gradient(#ffed99, #ffaf46);
+}
+body.c #quest {
+  width: calc(var(--tile) * 1.3);
+  padding: 6px;
+}
+#quest img,
+nav img,
+#pins img,
+#plans img,
+#use img,
+#camera img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  min-width: 0;
+  filter: drop-shadow(0 1px 1px #44251555);
+}
+body.c #plans {
+  gap: 9px;
+}
+body.c #pins button {
+  width: calc(var(--tile) * 0.82);
+  height: calc(var(--tile) * 0.82);
+  border-radius: 50%;
+  padding: 4px;
+}
+body.c #pins button:before {
+  display: none;
+}
+body.c #pins button.near {
+  background: #ffd157;
+  outline: 2px solid #fff6c1;
+}
+#camera {
+  position: fixed;
+  display: flex;
+  right: var(--x);
+  top: calc(var(--y) + 161px);
+  z-index: 3;
+  gap: 5px;
+}
+#camera button {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  font: bold 24px sans-serif;
+}
+body.c #profile,
+body.c #right > *,
+body.c #ticker,
+body.c #farmInfo {
+  border-radius: 12px;
+}
+body.c #face {
+  border-radius: 8px;
+}
+body.c #title {
+  display: none;
+}
+body.c #ticker {
+  max-width: 165px;
+}
+body.c #ticker img {
+  object-fit: contain;
+}
+body.c #ticker small {
+  font-variant-numeric: tabular-nums;
+}
+body.c dialog:not(#rotate) {
+  border-radius: 16px;
+}
+.c dialog:has(.seedtray, .baggrid, .destinations, .dishes):not(#rotate) {
+  width: min(94vw, 760px);
+  padding: 0 16px 16px;
+}
+.c dialog:has(.seedtray, .baggrid, .destinations, .dishes) h2 {
+  margin: 0;
+  padding: 12px 40px 10px 0;
+  font-size: 21px;
+}
+.seedtray,
+.baggrid,
+.destinations {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.destinations {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.c dialog :is(.seedtray, .destinations) button,
+.baggrid > div,
+.dishes article,
+.production {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  align-items: center;
+  gap: 4px;
+  background: linear-gradient(#fff7d9, #ffdd98);
+  border-radius: 10px;
+  border: 2px solid #b87b43;
+  box-shadow:
+    inset 0 -3px #d59d57,
+    0 2px #895331;
+  color: #492e21;
+  padding: 8px 3px;
+  font-size: 14px;
+  min-width: 0;
+  text-align: center;
+  line-height: 1.25;
+}
+.c dialog :is(.seedtray, .destinations) button:hover {
+  border-color: #893921;
+  background: #ffcf79;
+}
+:is(.seedtray, .baggrid, .destinations) img {
+  width: 64px;
+  height: 62px;
+  object-fit: contain;
+  max-width: 95%;
+}
+.seedtray span,
+.supplies,
+.recipe,
+.recipe span,
+.dishes article {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.seedtray span {
+  font-size: 13px;
+}
+.seedtray span img,
+.supplies img {
+  width: 20px;
+  height: 20px;
+}
+.supplies img + img {
+  margin-left: 12px;
+}
+.c dialog button[data-plan] img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+.c dialog .blueprints button[data-plan] img {
+  width: 100%;
+  height: 50px;
+}
+.c dialog button[data-plan] {
+  border-radius: 9px;
+}
+.dishes {
+  display: grid;
+  gap: 10px;
+}
+.dishes article {
+  padding: 10px;
+  flex-direction: row;
+  justify-content: space-between;
+}
+.dishes article strong {
+  font-size: 13px;
+}
+.production > img {
+  height: 112px;
+  max-width: 94%;
+  object-fit: contain;
+}
+.recipe {
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.recipe img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+.recipe span {
+  flex-direction: column;
+  gap: 1px;
+  font-weight: 700;
+  color: #3e633b;
+}
+.recipe span.short {
+  color: #aa352e;
+}
+.c dialog .dishes button,
+.c dialog .baggrid button {
+  padding: 7px 10px;
+  font: inherit;
+  background: #863932;
+  color: #fff8e1;
+  border-radius: 8px;
+  box-shadow: inset 0 -4px #642a23;
+  min-height: 36px;
+}
+.brushbar img {
+  width: 39px;
+  height: 39px;
+  object-fit: contain;
+}
+#workbench .brushbar button {
+  padding: 4px 8px;
+  border-radius: 9px;
+}
+#workbench {
+  border-radius: 12px;
+}
+#traders .goods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  align-content: start;
+}
+#traders .goods button {
+  position: relative;
+  width: 100%;
+  padding: 2px;
+  justify-content: center;
+  min-height: 49px;
+}
+#traders .goods img {
+  object-fit: contain;
+  width: 100%;
+  height: 39px;
+}
+.goods button b {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 0 3px;
+  min-width: 16px;
+  background: #613326;
+  color: #fff6d4;
+  border-radius: 5px;
+  font-size: 12px;
+}
+@media (max-height: 560px), (max-width: 900px) {
+  body.c {
+    --tile: 44px;
+    --round: 11px;
+  }
+  body.c #plans {
+    gap: 6px;
+  }
+  #camera {
+    top: calc(var(--y) + 111px);
+  }
+  #camera button {
+    width: 33px;
+    height: 34px;
+    font-size: 21px;
+  }
+  body.c nav {
+    padding: 4px;
+    gap: 4px;
+  }
+  body.c #profile {
+    padding: 5px 10px 5px 6px;
+  }
+  body.c #use {
+    padding: 6px;
+  }
+  #traders .goods button {
+    min-height: 40px;
+  }
+  #traders .goods img {
+    height: 32px;
+  }
+  .c dialog:has(.seedtray, .baggrid, .destinations, .dishes) h2 {
+    font-size: 17px;
+    padding: 7px 40px 6px 0;
+  }
+  .seedtray,
+  .baggrid,
+  .destinations {
+    gap: 6px;
+  }
+  .c dialog :is(.seedtray, .destinations) button,
+  .baggrid > div {
+    font-size: 12px;
+    padding: 4px 1px;
+    gap: 2px;
+  }
+  :is(.seedtray, .baggrid, .destinations) img {
+    width: 44px;
+    height: 42px;
+  }
+  .seedtray span img {
+    width: 15px;
+    height: 15px;
+  }
+  .seedtray span,
+  .recipe {
+    font-size: 11px;
+  }
+  .recipe img {
+    width: 33px;
+    height: 33px;
+  }
+  .dishes article {
+    padding: 6px;
+  }
+  .dishes article strong {
+    max-width: 89px;
+    font-size: 12px;
+  }
+  .brushbar img {
+    width: 31px;
+    height: 31px;
+  }
+}
+@media (max-width: 690px) {
+  #traders .goods {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .seedtray,
+  .baggrid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .recipe {
+    gap: 2px;
+  }
+  body.c {
+    --tile: 39px;
+  }
+  .c dialog .dishes button {
+    padding: 5px;
+  }
+}
+@media (max-width: 510px) {
+  .seedtray,
+  .baggrid,
+  .destinations {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #traders .goods {
+    display: flex;
+  }
+  #traders .goods button {
+    width: 47px;
+  }
+  .dishes article {
+    flex-direction: column;
+  }
+  .dishes article strong {
+    max-width: none;
+  }
+}
+body.c #camera {
+  top: auto;
+  bottom: calc(var(--b) + var(--tile) * 1.6);
+  flex-direction: column;
+}
+body.c #camera button {
+  border-radius: 50%;
+}
+body.c .pens {
+  grid-template-columns: repeat(auto-fit, minmax(55px, 1fr));
+  border-top: 2px solid #bc865a;
+  padding-top: 9px;
+}
+.c dialog .pens button[data-plan] img {
+  height: 52px;
+  width: 56px;
+}
+@media (max-height: 560px) {
+  body.c #camera {
+    gap: 5px;
+    bottom: calc(var(--b) + var(--tile) * 1.55);
+  }
+  .c dialog .pens button[data-plan] img {
+    height: 37px;
+    width: 41px;
+  }
+}
+@media (max-height: 370px) {
+  body.c #camera {
+    flex-direction: row;
+  }
+}
+@media (max-height: 480px) {
+  .c dialog:has(.production) h2 {
+    font-size: 18px;
+    margin: 0;
+    padding: 6px 40px 6px 0;
+  }
+  .production > img {
+    height: 80px;
+  }
+  .production {
+    flex-direction: row;
+    justify-content: center;
+    gap: 18px;
+  }
+  .c dialog:has(.production):not(#rotate) {
+    padding: 0 12px 12px;
+  }
+}

@@ -1,6 +1,6 @@
-export const edge = 40,
+export const edge = 64,
   unit = 72,
-  gate = 820;
+  gate = (edge / 2) * (edge + 1);
 export const catalog = {
   bed: ["Luống mới", 2, 2, 12000],
   path: ["Đường đá", 1, 1, 300],
@@ -13,6 +13,10 @@ export const catalog = {
   coop: ["Chuồng gà", 3, 2, 8500],
   barn: ["Chuồng bò", 4, 3, 24000],
   sty: ["Chuồng heo", 3, 3, 16500],
+  goatpen: ["Chuồng dê", 3, 3, 21500],
+  duckpond: ["Nhà vịt", 3, 2, 12000],
+  hive: ["Thùng ong", 2, 2, 19500],
+  hutch: ["Chuồng thỏ", 2, 2, 14500],
   house: ["Nhà ở", 4, 3, 0],
   mill: ["Xưởng xay", 3, 3, 0],
 };
@@ -23,6 +27,10 @@ export const production = {
   coop: ["eggs", 5, 60, 1],
   barn: ["milk", 4, 100, 2],
   sty: ["compost", 3, 80, 1],
+  goatpen: ["goatmilk", 4, 115, 2, "cabbage"],
+  duckpond: ["duckegg", 5, 75, 1, "corn"],
+  hive: ["honey", 2, 150, 0],
+  hutch: ["wool", 3, 95, 2, "carrot"],
 };
 export const produce = {
   mango: "Xoài",
@@ -31,6 +39,10 @@ export const produce = {
   eggs: "Trứng",
   milk: "Sữa",
   compost: "Phân hữu cơ",
+  goatmilk: "Sữa dê",
+  duckegg: "Trứng vịt",
+  honey: "Mật ong",
+  wool: "Len thỏ",
 };
 export function initialLand() {
   const pieces = [];
@@ -47,9 +59,32 @@ export function initialLand() {
   add("flowers", 18, 19);
   for (let i = 14; i < 27; i++) add("path", i, 20);
   for (let i = 13; i < 19; i++) add("fence", i, 14);
-  return { size: 16, pieces, next: pieces.length + 1 };
+  return widen({ size: 16, pieces, next: pieces.length + 1 });
 }
-export const expansion = (size) => 15000 * ((size - 12) / 4) ** 2;
+// The old land was centered at (20,20). Translate stored pieces too so
+// they can be placed back. The new four-tile band was always unoccupied.
+export const offset = (edge - 40) / 2;
+export function widen(land) {
+  if (land.edge === edge) return land;
+  for (const o of land.pieces) {
+    o.x += offset;
+    o.y += offset;
+  }
+  land.size += 8;
+  land.edge = edge;
+  const low = (edge - land.size) / 2;
+  // Leave an empty tile between the new buildings and old boundaries.
+  for (const [kind, x, y] of [
+    ["duckpond", edge / 2 + 1, low + 1],
+    ["hutch", low + 1, edge / 2],
+    ["hive", edge / 2 + 4, edge - low - 3],
+  ]) {
+    if (land.pieces.length >= 400) break;
+    land.pieces.push({ id: land.next++, kind, x, y, turn: 0 });
+  }
+  return land;
+}
+export const expansion = (size) => 15000 * ((size - 20) / 4) ** 2;
 export function dimensions(o) {
   const [, w, h] = catalog[o.kind];
   return o.turn % 2 ? [h, w] : [w, h];
