@@ -51,7 +51,7 @@ function render() {
   $("portrait").innerHTML = rimCanvas(p.frame || 0);
   syncRims();
   $("portrait").className = frameClass(p.frame || 0) + skinClass(p.skin);
-  $("nameTag").textContent = p.name;
+  $("nameTag").innerHTML = titleArt(p.name, p.title);
   $("rank").innerHTML =
     D.realms[p.lv] + ' <small class="phase">' + s.stage + "</small>";
   $("wallet").textContent = num(p.g);
@@ -223,7 +223,7 @@ function accountView(register = false) {
   if (online)
     return panelView(
       "Tài khoản",
-      row("Đạo danh", esc(p.name)) +
+      row("Đạo danh", titleArt(p.name, p.title)) +
         row("Máy chủ", "Vân Hải") +
         btn("Đăng xuất", "send('logout')"),
     );
@@ -249,13 +249,15 @@ function auth(a) {
 function profile(q) {
   let s = D.info(q);
   panelView(
-    q.name,
+    "Hồ sơ",
     '<div class="portraitRow">' +
       portrait(q.frame, q.skin) +
+      '<div class="identity">' +
+      titleArt(q.name, q.title) +
       "<span>" +
       (D.goods.find((g) => g[4] === "aura" && g[5] === worn(q))?.[0] ||
         "Vân Hải") +
-      "</span></div>" +
+      "</span></div></div>" +
       row(
         "Xếp hạng",
         online
@@ -325,6 +327,7 @@ function bagFilters(filter) {
       "Thú cưỡi",
       "Linh thú",
       "Nhân vật",
+      "Viền tên",
     ]
       .map((name, i) => btn(name, "market(3," + i + ")", i === filter))
       .join("") +
@@ -383,7 +386,7 @@ function worldChat() {
               '">' +
               portrait(m.frame, m.skin) +
               "<div><b>" +
-              esc(m.name) +
+              titleArt(m.name, m.title) +
               "</b><time>" +
               new Date(m.at).toLocaleTimeString("vi-VN", {
                 hour: "2-digit",
@@ -505,6 +508,7 @@ function product(i) {
       '"></canvas>'
     );
   if (kind === "skin") return '<i class="skinCard look' + code + '"></i>';
+  if (kind === "title") return titleArt(p.name, code);
   if (kind === "frame") return portrait(code, p.skin);
   if (kind === "aura")
     return (
@@ -527,17 +531,19 @@ function market(tab = 0, filter = 0) {
     "Thú cưỡi",
     "Linh thú",
     "Nhân vật",
+    "Viền tên",
   ]
     .map((t, k) => (t ? btn(t, "market(" + k + ")", k === tab) : ""))
     .join("");
   const rows = D.goods
     .map(([name, desc, cost, icon, kind, code], i) => {
-      const group = { frame: 2, aura: 1, mount: 4, pet: 5, skin: 6 }[kind] || 0;
+      const group =
+        { frame: 2, aura: 1, mount: 4, pet: 5, skin: 6, title: 7 }[kind] || 0;
       const price = prices[i] ?? cost,
         count = p.bag?.[i] || 0;
       if (
         bag
-          ? !count || (filter && filter !== [1, 2, 3, 0, 4, 5, 6][group])
+          ? !count || (filter && filter !== [1, 2, 3, 0, 4, 5, 6, 7][group])
           : group !== tab || !price
       )
         return "";
@@ -583,7 +589,9 @@ function purchase(i, fromTrial = false) {
   const [name, desc, cost, icon, kind, code] = D.goods[i],
     price = (online ? offers[i] : null) ?? cost,
     count = p.bag?.[i] || 0;
-  const permanent = ["mount", "pet", "frame", "aura", "skin"].includes(kind),
+  const permanent = ["mount", "pet", "frame", "aura", "skin", "title"].includes(
+      kind,
+    ),
     active = (kind === "aura" ? worn(p) : p[kind]) === code;
   const trial =
     kind === "aura"
@@ -834,7 +842,7 @@ async function board(mode = 0, refresh = true) {
               (i + 1) +
               " " +
               btn(
-                portrait(q.frame, q.skin) + esc(q.name),
+                portrait(q.frame, q.skin) + titleArt(q.name, q.title),
                 "profile(all[" + all.indexOf(q) + "])",
               ),
             mode === 2 ? D.realms[q.lv] : num(score(q)),
@@ -1425,6 +1433,118 @@ function celestial(c, id, z, r) {
   });
   c.restore();
 }
+const enamel = [
+  "ff664b ffe181",
+  "71eaff e5faff",
+  "a774ff ffc6fb",
+  "38e7ba d5ff9a",
+  "ff79ba ffe9b1",
+  "ffa542 fff7ac",
+  "497fff 80ffff",
+  "cb65ff ffd78a",
+  "87d946 95ffed",
+  "ff4d72 ffabce",
+  "ff8446 fff0db",
+  "40bcff ffc883",
+  "8359ff e1eaff",
+  "11d5a4 fff3ab",
+  "e546ad f7d1ff",
+  "ef4453 ffe688",
+  "5ad4ff fafaff",
+  "a968ff 88faff",
+  "39efa0 ffe39a",
+  "ff99a1 fff4d2",
+  "ff592d fff1ac",
+  "479cff adefff",
+  "b455ff ffdce4",
+  "58ffdd ffe781",
+  "ff4c95 fff599",
+].map((pair) => pair.split(" ").map((v) => "#" + v));
+function titleArt(name, id) {
+  if (!Number.isInteger(id) || id < 1 || id > 25) return esc(name);
+  const [a, b] = enamel[id - 1],
+    type = Math.floor((id - 1) / 5);
+  const crest = [
+    "✦",
+    "❄",
+    "☾",
+    "❧",
+    "❀",
+    "♛",
+    "✧",
+    "✵",
+    "♢",
+    "✿",
+    "☀",
+    "❆",
+    "✶",
+    "✥",
+    "❁",
+    "♜",
+    "✴",
+    "☽",
+    "❖",
+    "✾",
+    "♕",
+    "✷",
+    "✹",
+    "✺",
+    "✤",
+  ][id - 1];
+  return `<span class="edict e${type}" style="--ink:${a};--foil:${b};--pace:${2.2 + (id % 5) * 0.41}s" data-mark="${crest}"><strong>${esc(name)}</strong></span>`;
+}
+function imperial(c, id, t) {
+  const i = id - 29,
+    [h, g] = enamel[i],
+    family = Math.floor(i / 5),
+    k = i % 5;
+  const bevel = c.createLinearGradient(-50, -48, 52, 50);
+  [h, "#fff9da", g, "#6f422f", h, "#fff6ca"].forEach((v, j) =>
+    bevel.addColorStop(j / 5, v),
+  );
+  ring(c, 46, "#091222", 11);
+  ring(c, 46, bevel, 8);
+  ring(c, 46, "#171b37", 4);
+  ring(c, 42, g, 1.5);
+  around(c, 24 + k * 4, t * 0.16, (j) => {
+    c.fillStyle = j % 3 ? h : g;
+    c.fillRect(-1, -48, 2, 4);
+  });
+  const motifs = [
+    "M-11 0Q-17 -12 -6 -19L-5 -8Q3 -10 1 -27Q22 -7 9 0Z",
+    "M-9 0L-13 -17L-5 -12L0 -27L6 -12L13 -17L9 0Z",
+    "M-15 -2Q-19 -17 0 -23Q-12 -6 14 -8Q4 5 -15 -2Z",
+    "M0 1Q-24 -7 -14 -21Q-4 -18 0 -7Q6 -20 15 -21Q23 -6 0 1Z",
+    "M0 0Q-25 -2 -19 -14Q-9 -17 -6 -9Q-8 -20 0 -24Q8 -20 6 -9Q9 -17 19 -14Q25 -2 0 0",
+  ];
+  around(c, [6, 8, 5, 4][family], family === 2 ? t * 0.13 : 0, (j) => {
+    c.translate(0, -49);
+    const s = (j % 2 ? 0.55 : 1) + 0.06 * Math.sin(t * 3 + j);
+    c.scale(s, s);
+    c.rotate(0.09 * Math.sin(t * 2 + j));
+    paint(c, motifs[k], bevel, "#fff5c3", 1.2);
+    gem(c, 0, -6, 6, h);
+  });
+  mirror(c, () => {
+    c.translate(43, 0);
+    c.rotate(0.08 * Math.sin(t * 3));
+    const wings = [
+      "M0 11Q6 -15 33 -25L21 -8L29 -9L11 8Z",
+      "M0 9L6 -21L13 -9L27 -28L21 -4L29 2L10 12Z",
+      "M2 -16C47 -35 32 13 12 6C33 0 23 -21 2 -6Z",
+      "M0 -8Q35 -37 31 -9L15 1Q33 10 17 20L2 10Z",
+    ];
+    paint(c, wings[family], bevel, g, 1.4);
+    gem(c, 5, 0, 8, h);
+  });
+  around(c, 3, t * (0.62 + i * 0.018), () => {
+    c.translate(0, -53);
+    c.shadowBlur = 7;
+    c.shadowColor = h;
+    gem(c, 0, 0, 5, g);
+  });
+  gem(c, 0, 49, 10, h);
+}
 function royalRim(c, i, t) {
   const [h, g] = palettes[[17, 18, 21, 15, 11, 12, 27, 20, 10, 24, 22, 29][i]];
   const k = i % 6;
@@ -1482,6 +1602,11 @@ function animateRim(node, t) {
   c.clearRect(-80, -80, 160, 160);
   c.save();
   c.lineJoin = "round";
+  if (id >= 29) {
+    imperial(c, id, t);
+    c.restore();
+    return;
+  }
   if (id >= 17) {
     royalRim(c, id - 17, t);
     c.restore();
@@ -2517,7 +2642,12 @@ function duel(m, w, h) {
     ctx.fillStyle = "#171824";
     ctx.fillRect(x - w * 0.18, h * 0.61 - size * 0.65, w * 0.36, 8);
     ctx.fillStyle = i ? "#ff7863" : "#72ffec";
-    ctx.fillRect(x - w * 0.18, h * 0.61 - size * 0.65, (w * 0.36 * life[i]) / r.max[i], 8);
+    ctx.fillRect(
+      x - w * 0.18,
+      h * 0.61 - size * 0.65,
+      (w * 0.36 * life[i]) / r.max[i],
+      8,
+    );
   }
   exchange(m, w, h, hit, v, size);
   let text =

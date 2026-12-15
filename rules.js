@@ -319,6 +319,30 @@ const Dao = (() => {
         "frame",
         i + 17,
       ]),
+    ..."Hỏa Vũ|Tuyết Dực|Nguyệt Ưng|Điệp Diệp|Hoa Vũ|Nhật Tinh|Hàn Tinh|Nguyệt Tinh|Bích Tinh|Đào Tinh|Viêm Vân|Lam Triều|Tử Nguyệt|Phong Đằng|Mộng Hoa|Phượng Điệp|Tuyết Điệp|Nguyệt Điệp|Linh Điệp|Tiên Điệp"
+      .split("|")
+      .map((name, i) => [
+        name,
+        ["Cánh lửa", "Băng tinh", "Trăng khuyết", "Lá đôi", "Đài sen"][i % 5] +
+          " · " +
+          ["Lông vũ", "Tinh thạch", "Mây cuộn", "Cánh bướm"][Math.floor(i / 5)],
+        3400 + 300 * i * i,
+        "",
+        "frame",
+        29 + i,
+      ]),
+    ..."Hỏa Tâm|Tuyết Ảnh|Trăng Non|Thanh Chi|Đào Phai|Kim Tước|Băng Trì|Tinh Tú|Lục Bảo|Hồng Trà|Nắng Hạ|Sương Mai|Dạ Khúc|Lá Thu|Tường Vi|Xích Thành|Hải Đăng|Trăng Tàn|Ngọc Tỷ|Hải Đường|Thiên Vương|Cực Quang|Ngân Hà|Trường Sinh|Vạn Hoa"
+      .split("|")
+      .map((name, i) => [
+        name,
+        ["Ánh lụa", "Tinh quang", "Nhật thực", "Ngọc lưu ly", "Thiên hà"][
+          Math.floor(i / 5)
+        ] + " · Viền tên",
+        1800 + 175 * i * i,
+        "",
+        "title",
+        1 + i,
+      ]),
   ];
   const goals = [
     ["Điểm danh", 1, 10],
@@ -385,7 +409,9 @@ const Dao = (() => {
       p.bag ??= [];
       const kind = item[4],
         code = item[5],
-        wear = ["frame", "aura", "mount", "pet", "skin"].includes(kind);
+        wear = ["frame", "aura", "mount", "pet", "skin", "title"].includes(
+          kind,
+        );
       if (p.goldAura && p.aura == null) p.aura = 1;
       function equip(v) {
         if (kind === "pet" || kind === "mount") settle();

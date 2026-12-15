@@ -241,11 +241,11 @@ async function call(body, cookie = "", adminKey = "") {
   assert.equal((await call({ a: "mission", val: 0 }, two.cookie)).code, 400);
   const appearance = await call({ a: "state" }, two.cookie);
   await call(
-    { ...grant, previous: appearance.value.p.g, amount: 12000 },
+    { ...grant, previous: appearance.value.p.g, amount: 30000 },
     "",
     key,
   );
-  for (const id of [100, 115]) {
+  for (const id of [100, 115, 127, 147]) {
     const bought = await call(
       { a: "order", val: id, quote: D.goods[id][2] },
       two.cookie,
@@ -255,7 +255,7 @@ async function call(body, cookie = "", adminKey = "") {
   const line = (
     await call({ a: "chat", val: "Truyền âm" }, two.cookie)
   ).value.messages.at(-1);
-  assert.deepEqual([line.skin, line.frame], [1, 17]);
+  assert.deepEqual([line.skin, line.frame, line.title], [1, 29, 1]);
   assert.equal((await call({ a: "messages" }, one.cookie)).code, 401);
   console.log(
     "Admin, market, inventory, chat appearance and task tests passed",
@@ -270,7 +270,7 @@ for (const [i, item] of D.goods.entries()) {
   const [, , price, , kind, code] = item;
   D.act(collector, "order", i, t, [], Math.random, {}, price);
   assert.equal(collector.bag[i], 1);
-  if (["aura", "frame", "mount", "pet", "skin"].includes(kind)) {
+  if (["aura", "frame", "mount", "pet", "skin", "title"].includes(kind)) {
     assert.equal(collector[kind], code);
     assert.throws(() =>
       D.act(collector, "order", i, t, [], Math.random, {}, price),
@@ -287,7 +287,7 @@ for (const [i, item] of D.goods.entries()) {
   }
 }
 assert.equal(collector.aura, 29);
-assert.equal(collector.frame, 28);
+assert.equal(collector.frame, 48);
 console.log("Shop passed", D.goods.length, "items");
 
 const idle = D.fresh("Gió", 0, t);
@@ -420,5 +420,6 @@ assert.equal(D.goods.filter((x) => x[4] === "mount").length, 18);
 assert.equal(D.info({ ...streak, mount: 18 }).bonus, 22);
 
 assert.equal(collector.skin, 15);
+assert.equal(collector.title, 25);
 assert.equal(collector.pet, 20);
-assert.equal(D.goods.length, 127);
+assert.equal(D.goods.length, 172);

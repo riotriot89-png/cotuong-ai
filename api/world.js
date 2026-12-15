@@ -248,6 +248,7 @@ module.exports = async (req, res) => {
         messages.push({
           at: now,
           name: hero.name,
+          title: hero.title || 0,
           frame: hero.frame || 0,
           skin: hero.skin || 0,
           realm: D.realms[hero.lv] + " · " + D.info(hero).stage,
@@ -296,6 +297,7 @@ module.exports = async (req, res) => {
           mount,
           pet,
           skin,
+          title,
           frame,
           aura,
           goldAura,
@@ -307,6 +309,7 @@ module.exports = async (req, res) => {
           mount,
           pet,
           skin,
+          title,
           frame,
           aura,
           goldAura,

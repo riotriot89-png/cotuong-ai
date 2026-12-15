@@ -646,3 +646,168 @@
     gap: 3px;
   }
 }
+
+#panel .shopTabs button:last-child {
+  grid-column: 1/-1;
+}
+#panel .satchel .bagFilters button:first-child {
+  grid-column: auto;
+}
+#panel .satchel .bagFilters button:last-child {
+  grid-column: span 2;
+}
+body span.edict,
+#panel span.edict {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  gap: 0.28em;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.28em 0.48em;
+  font:
+    700 12px/1.35 Noto,
+    serif;
+  letter-spacing: 0;
+  color: #fff8df;
+  text-shadow: 0 1px 3px #000;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background:
+    linear-gradient(112deg, transparent 30%, #ffffff52 48%, transparent 64%)
+      160% 0/270% 100% padding-box,
+    linear-gradient(
+        110deg,
+        color-mix(in srgb, var(--ink) 36%, #08081a),
+        #091122 53%,
+        color-mix(in srgb, var(--ink) 36%, #08081a)
+      )
+      padding-box,
+    linear-gradient(
+        115deg,
+        var(--ink),
+        white,
+        var(--foil),
+        var(--ink),
+        white,
+        var(--ink)
+      )
+      0 0/260% 100% border-box;
+  box-shadow:
+    0 0 8px color-mix(in srgb, var(--ink) 42%, transparent),
+    inset 0 0 0 1px #fff4;
+  animation: edictFlow var(--pace) linear infinite;
+}
+.edict strong {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #fff8e2;
+}
+.edict::before,
+.edict::after {
+  content: attr(data-mark);
+  font: normal 1.1em/1 serif;
+  color: var(--foil);
+  text-shadow: 0 0 5px var(--ink);
+  animation: edictStar var(--pace) infinite alternate;
+}
+.edict::after {
+  animation-delay: -1s;
+}
+body span.edict.e1,
+#panel span.edict.e1 {
+  border-radius: 12px 2px;
+  animation-direction: reverse;
+}
+body span.edict.e2,
+#panel span.edict.e2 {
+  border-radius: 3px 16px;
+  animation-direction: alternate;
+}
+.edict.e2::before,
+.edict.e2::after {
+  animation-name: edictTurn;
+}
+body span.edict.e3,
+#panel span.edict.e3 {
+  border-radius: 5px;
+  border-style: double;
+  border-width: 3px;
+  animation-direction: alternate-reverse;
+}
+body span.edict.e4,
+#panel span.edict.e4 {
+  border-radius: 35% 35% 35% 35% / 55%;
+  box-shadow:
+    0 0 9px var(--ink),
+    inset 0 0 6px var(--ink);
+}
+.edict.e4::before,
+.edict.e4::after {
+  animation-name: edictTurn;
+}
+#panel .ware span.edict {
+  margin: 12px auto;
+  max-width: 96%;
+}
+#panel .satchel .ware span.edict {
+  font-size: 10px;
+  gap: 2px;
+  padding-inline: 2px;
+}
+#panel .bigProduct span.edict {
+  font-size: 17px;
+  margin: 24px auto;
+}
+#nameTag .edict {
+  max-width: min(36vw, 176px);
+}
+@keyframes edictFlow {
+  to {
+    background-position:
+      -60% 0,
+      0 0,
+      100% 0;
+  }
+}
+@keyframes edictStar {
+  to {
+    transform: scale(0.72) translateY(-2px);
+    color: white;
+  }
+}
+@keyframes edictTurn {
+  to {
+    transform: rotate(180deg) scale(1.14);
+    color: white;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .edict,
+  .edict::before,
+  .edict::after {
+    animation: none !important;
+  }
+}
+#panel .identity {
+  min-width: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#panel .identity > span:last-child {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #b3d3db;
+}
+#panel .identity .edict strong {
+  white-space: normal;
+}
+#panel .feed .edict {
+  font-size: 11px;
+}
