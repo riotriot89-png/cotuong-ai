@@ -71,8 +71,24 @@
       ><button id="swap">Đảo tay</button>
       <div id="feedback"></div>
     </div>
+    <div id="aim" hidden aria-hidden="true"><i></i></div>
+    <div id="controls">
+      <button id="zoom" aria-label="Đổi góc nhìn" title="Đổi góc nhìn (C)">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 9V6h4l2-3h6l2 3h4v12H3V9Z" />
+          <circle cx="12" cy="12" r="4" /></svg
+        ><span>Toàn cảnh</span>
+      </button>
+      <button id="up" aria-label="Bay lên" title="Bay lên (W / ↑)">
+        <svg viewBox="0 0 24 24"><path d="m5 13 7-7 7 7M5 19l7-7 7 7" /></svg
+        >Lên
+      </button>
+      <button id="down" aria-label="Hạ độ cao" title="Hạ độ cao (S / ↓)">
+        <svg viewBox="0 0 24 24"><path d="m5 5 7 7 7-7M5 11l7 7 7-7" /></svg>Hạ
+      </button>
+    </div>
     <div id="notice" role="status"></div>
-    <div id="prompt">Kéo để chuyển hướng · Cuộn để thay đổi tốc độ</div>
+    <div id="prompt">Giữ Hạ để bay thấp · Chạm nút máy ảnh để đổi góc nhìn</div>
     <footer>
       <section class="speed">
         <div><strong id="velocity">0</strong> m/s</div>
@@ -108,13 +124,17 @@
       <h2>Tay phải · Điều kiếm</h2>
       <div id="seallist"></div>
       <p>
-        Giữ ấn khoảng nửa giây. Thả lỏng rồi lặp lại để thi triển lần nữa. Với
-        Ngự Kiếm, di chuyển đầu ngón trỏ để dẫn kiếm.
+        Chỉ ngón trỏ phải để bật Ngự Kiếm. Đàn kiếm sẽ hội tụ tại tâm sáng di
+        chuyển theo đầu ngón tay. Giữ các ấn khác khoảng nửa giây để đổi chiêu.
       </p>
       <h2>Chuột, phím và cảm ứng</h2>
       <p>
-        Kéo trên cảnh để lái, cuộn hoặc kéo thanh tốc độ. Dùng WASD hoặc phím
-        mũi tên, phím cách để dừng. Chạm từng ấn hoặc nhấn 1–5 để ra chiêu.
+        Giữ Lên hoặc Hạ để đổi độ cao. Khi gặp núi, nhân vật sẽ tự nâng lên rồi
+        trở về độ cao đã chọn. Nhấn nút máy ảnh hoặc C để chuyển giữa bốn góc
+        nhìn. Kéo trên cảnh để lái, cuộn hoặc kéo thanh tốc độ. Trong Ngự Kiếm,
+        rê chuột hoặc trượt một ngón để dẫn kiếm, dùng ngón thứ hai để lái. Dùng
+        WASD hoặc phím mũi tên, phím cách để dừng. Chạm từng ấn hoặc nhấn 1–5 để
+        ra chiêu.
       </p>
       <small
         >Hình ảnh camera chỉ xử lý trên thiết bị. Không ghi hình hay gửi video

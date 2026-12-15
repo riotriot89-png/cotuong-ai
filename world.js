@@ -59,7 +59,7 @@ uniform vec3 rider;
  col+=vec3(1.,.72,.36)*path*(.23+smoothstep(.54,.87,r));
  vec2 shadow=world.xz-rider.xz+vec2(.53,-.73)*rider.y;
  col*=1.-.51*exp(-length(shadow*vec2(1.75,.66)))*max(0.,1.-rider.y/24.);
- col=mix(col,vec3(.62,.76,.8),1.-exp(-.00009*z*z));
+ col=mix(col,vec3(.62,.76,.8),1.-exp(-.000044*z*z));
  gl_FragColor=vec4(col,1.);
  }`,
     }),
@@ -77,8 +77,14 @@ function island(seed, floating, far = false) {
   const rand = rng(seed),
     pos = [],
     colors = [];
-  const shade = new T.Color();
+  const shade = new T.Color(),
+    skyline = [];
+  let detail = false;
   function tri(a, b, c, color, l = 1) {
+    if (!detail) {
+      const first = pos.length / 3;
+      skyline.push(first, first + 1, first + 2);
+    }
     pos.push(...a, ...b, ...c);
     shade.set(color).multiplyScalar(l);
     for (let j = 0; j < 3; j++) colors.push(shade.r, shade.g, shade.b);
@@ -154,6 +160,7 @@ function island(seed, floating, far = false) {
         );
       else if (floating) tri(A, B, [1, -radius * 1.2, 0], 0x354455);
       if (layer === 6) tri(A, B, [0, height + base, 0], 0x427455);
+      detail = true;
       if (layer >= 3 && rand() < (far ? 0.21 : 0.52))
         tree(...A, 0.53 + rand() * 2.1);
       if (!far && layer > 0 && i % 4 === 2) {
@@ -180,6 +187,7 @@ function island(seed, floating, far = false) {
           0x537344,
         );
       }
+      detail = false;
     }
     previous = row;
   }
@@ -232,19 +240,58 @@ function island(seed, floating, far = false) {
   geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
   geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
   geo.computeVertexNormals();
+  geo.userData.radius = radius;
+  geo.userData.skyline = skyline;
   return geo;
 }
 export function landscape(scene) {
   const time = { value: 0 },
     moveSky = sky(scene, time);
-  scene.fog = new T.FogExp2(0xadcbd3, 0.0092);
+  scene.fog = new T.FogExp2(0xadcbd3, 0.0066);
   const mat = new T.MeshLambertMaterial({
     vertexColors: true,
     side: T.DoubleSide,
   });
+  // Fade only cliff fragments between the lens and rider, preserving depth elsewhere.
+  const viewRider = new T.Vector3(),
+    inverse = new T.Quaternion();
+  function setView(camera) {
+    viewRider
+      .set(0, 1, 0)
+      .sub(camera.position)
+      .applyQuaternion(inverse.copy(camera.quaternion).invert());
+  }
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.viewRider = { value: viewRider };
+    shader.fragmentShader =
+      "uniform vec3 viewRider;\n" +
+      shader.fragmentShader.replace(
+        "#include <clipping_planes_fragment>",
+        `
+      #include <clipping_planes_fragment>
+      float part = vViewPosition.z / -viewRider.z;
+      if (part < 1.0) {
+        float radial = length(vViewPosition.xy + viewRider.xy * part);
+        float cut = 1.-smoothstep(0.68,1.,part);
+        float alpha = smoothstep(2.0+9.*cut, 4.0+15.*cut, radial);
+        float hashPixel=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+        if (alpha <= hashPixel) discard;
+      }
+    `,
+      );
+  };
   const models = Array.from({ length: 15 }, (_, i) =>
     island(501 + i * 239, i < 4),
   );
+  // Reuse the same vertices and tower outlines beyond the mist, skipping trees and ledges.
+  const distant = models.map((geo) => {
+    const g = new T.BufferGeometry();
+    for (const key of ["position", "normal", "color"])
+      g.setAttribute(key, geo.attributes[key]);
+    g.setIndex(geo.userData.skyline);
+    g.userData.radius = geo.userData.radius;
+    return g;
+  });
   const lod = models.map((geo) => {
     const pos = geo.attributes.position.array,
       colors = geo.attributes.color.array,
@@ -264,9 +311,10 @@ export function landscape(scene) {
     g.setAttribute("normal", geo.attributes.normal);
     g.setAttribute("color", geo.attributes.color);
     g.setIndex(idx);
+    g.userData.radius = geo.userData.radius;
     return g;
   });
-  const tiles = Array.from({ length: 121 }, () => {
+  const tiles = Array.from({ length: 225 }, () => {
     const tile = new T.Mesh(models[0], mat);
     tile.receiveShadow = true;
     scene.add(tile);
@@ -330,8 +378,8 @@ export function landscape(scene) {
     haze.instanceMatrix.needsUpdate = true;
     prev = X + "," + Z;
     let index = 0;
-    for (let j = -5; j <= 5; j++)
-      for (let i = -5; i <= 5; i++) {
+    for (let j = -7; j <= 7; j++)
+      for (let i = -7; i <= 7; i++) {
         const x = i + X,
           z = j + Z,
           rand = rng(Math.imul(83879, x) ^ Math.imul(33554393, z) ^ 725);
@@ -340,33 +388,38 @@ export function landscape(scene) {
         const a = (x + 0.25 + rand() * 0.5) * unit,
           b = (z + 0.25 + rand() * 0.5) * unit;
         tile.visible =
-          !(Math.abs(a) < 23 && b < 27 && b > -150) && rand() > 0.14;
+          i * i + j * j < 62 &&
+          !(Math.abs(a) < 23 && b < 27 && b > -150) &&
+          rand() > 0.14;
         tile.position.set(a, float ? 25 + rand() * 39 : 0, b);
         tile.rotation.y = rand() * 6;
         tile.scale.setScalar(0.58 + rand() * 0.63);
-        tile.geometry = (i * i + j * j < 8 ? models : lod)[
+        const ring = i * i + j * j;
+        tile.geometry = (ring < 8 ? models : ring < 25 ? lod : distant)[
           (float ? 0 : 4) + Math.floor(rand() * (float ? 4 : 11))
         ];
       }
   }
   // Keep the rider above the summit when crossing a peak.
   function clearance(x, z, height) {
-    let minY = 3;
+    let minY = 1.2;
     for (const tile of tiles)
       if (tile.visible) {
         const d = Math.hypot(x - tile.position.x, z - tile.position.z),
           s = tile.scale.x;
-        if (d > 36 * s) continue;
+        const radius = tile.geometry.userData.radius * s;
+        const outer = 1.55 * radius + 5;
+        if (d > outer) continue;
         const geo = tile.geometry;
         if (!geo.boundingBox) geo.computeBoundingBox();
         const top = tile.position.y + geo.boundingBox.max.y * s + 2;
         if (tile.position.y && height < tile.position.y - 16 * s) continue;
         minY = Math.max(
           minY,
-          top * T.MathUtils.smoothstep(36 * s - d, 0, 21 * s),
+          top * T.MathUtils.smoothstep(outer - d, 0, outer - radius * 0.84),
         );
       }
     return minY;
   }
-  return { update, clearance };
+  return { update, clearance, setView };
 }

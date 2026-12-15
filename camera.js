@@ -12,6 +12,8 @@ export function setupHands({ state, cast, announce, names }) {
     model,
     loading = false,
     swap = false,
+    soloUntil = 0,
+    steeringFrames = 0,
     rightLast = 0,
     leftLast = 0,
     lastTime = -1,
@@ -33,6 +35,7 @@ export function setupHands({ state, cast, announce, names }) {
     state.tracking = false;
     state.turn = state.lift = 0;
     timer = sealTimer();
+    steeringFrames = soloUntil = rightLast = leftLast = 0;
     lastTime = -1;
   }
   const clamp = (v) => Math.min(1, Math.max(-1, v));
@@ -41,7 +44,7 @@ export function setupHands({ state, cast, announce, names }) {
   function track(token) {
     if (token !== epoch) return;
     const t = performance.now();
-    scheduled = setTimeout(() => track(token), 60);
+    scheduled = setTimeout(() => track(token), state.tracking ? 36 : 52);
     if (video.readyState < 2 || video.currentTime === lastTime) return;
     lastTime = video.currentTime;
     let frame;
@@ -72,11 +75,19 @@ export function setupHands({ state, cast, announce, names }) {
       else right = hands[0];
     }
     if (swap) [left, right] = [right, left];
+    const soloPoint = hands.length === 1 && sealPose(hands) === 3;
+    // A lone pointing hand can guide swords across the whole camera frame.
+    if (hands.length === 2) soloUntil = 0;
+    if (soloPoint) soloUntil = t + 1100;
+    if (hands.length === 1 && t < soloUntil) {
+      right = hands[0];
+      left = null;
+    }
     const center = swap ? 0.73 : 0.27;
     c.lineWidth = w * 0.005;
     c.strokeStyle = "#97fff1a1";
     c.beginPath();
-    c.ellipse(w * center, h * 0.54, w * 0.055, h * 0.08, 0, 0, 7);
+    c.ellipse(w * center, h * 0.49, w * 0.039, h * 0.049, 0, 0, 7);
     c.stroke();
     for (const hand of hands) {
       c.strokeStyle = hand === left ? "#70ffeb" : "#ffce6a";
@@ -97,13 +108,20 @@ export function setupHands({ state, cast, announce, names }) {
       hands.length === 2 &&
       sealPose(hands) === 2 &&
       Math.abs(left[8].x - right[8].x) < w * 0.28;
-    if (left && !both && !state.manualStop) {
+    // Require consecutive single-hand detections before handing off the throttle.
+    steeringFrames = left ? steeringFrames + 1 : 0;
+    if (
+      left &&
+      (hands.length === 2 || steeringFrames >= 3 || state.pilot) &&
+      !both &&
+      !state.manualStop
+    ) {
       leftLast = t;
       state.pilot = true;
       const palm = left[9],
         d = (i) => Math.hypot(left[i].x - left[0].x, left[i].y - left[0].y);
       state.turn = zone((palm.x / w - center) / 0.216);
-      state.lift = zone((0.54 - palm.y / h) / 0.32);
+      state.lift = zone((0.49 - palm.y / h) / 0.27);
       const reach =
         [8, 12, 16, 20].reduce((sum, i) => sum + d(i), 0) / (4 * d(9) || 1);
       state.throttle = Math.max(0, clamp((reach - 1.12) / 0.72));
@@ -113,18 +131,42 @@ export function setupHands({ state, cast, announce, names }) {
       state.pilot = false;
       state.throttle = 0;
     }
-    if (right) {
+    const pose = both ? 2 : right ? sealPose([right]) : -1;
+    if (right && pose === 3) {
       rightLast = t;
       state.tracking = true;
-      state.targetX = clamp((right[8].x / w - (1 - center)) * 4.4);
-      state.targetY = clamp((0.5 - right[8].y / h) * 2.6);
+      const tip = right[8];
+      const nx = clamp(
+        (tip.x / w - (soloPoint ? 0.5 : 1 - center)) * (soloPoint ? 2.65 : 4.6),
+      );
+      const ny = clamp((0.4 - tip.y / h) * 2.86);
+      if (Math.hypot(nx - state.targetX, ny - state.targetY) > 0.015) {
+        state.targetX = nx;
+        state.targetY = ny;
+      }
+      c.beginPath();
+      c.arc(tip.x, tip.y, w * 0.022, 0, 2 * Math.PI);
+      c.lineWidth = 4;
+      c.strokeStyle = "#74fff9";
+      c.stroke();
+      c.fillStyle = "white";
+      c.beginPath();
+      c.arc(tip.x, tip.y, w * 0.007, 0, 2 * Math.PI);
+      c.fill();
     } else if (t - rightLast > 350) state.tracking = false;
     if ($("guide").open) return;
-    const pose = both ? 2 : right ? sealPose([right]) : -1,
-      charge = timer(pose, t);
+    const charge = timer(pose, t);
     if (charge.cast !== undefined) cast(charge.cast);
     feedback.textContent =
-      (left ? "Lái ✓" : "Thiếu tay lái") +
+      (soloPoint
+        ? "Dẫn kiếm"
+        : left
+          ? state.lift < -0.05
+            ? "↓ Hạ"
+            : state.lift > 0.05
+              ? "↑ Lên"
+              : "Lái ✓"
+          : "Thiếu tay lái") +
       "  ·  " +
       (pose < 0
         ? right

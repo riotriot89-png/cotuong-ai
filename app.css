@@ -432,3 +432,69 @@ dialog small {
     gap: 9px;
   }
 }
+#controls {
+  position: fixed;
+  left: 3vw;
+  top: 48%;
+  transform: translateY(-50%);
+  display: grid;
+  gap: 7px;
+}
+#controls button {
+  padding: 2px;
+  flex-direction: column;
+  gap: 2px;
+  width: 72px;
+  height: 54px;
+  background: #041e2bbd;
+  border: 1px solid #f7cf826e;
+  border-radius: 10px;
+  font-size: 12px;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+#controls button:active,
+#controls button.lit {
+  border-color: #ffe291;
+  color: #ffedaf;
+  background: #78512acc;
+}
+#zoom {
+  margin-bottom: 6px;
+}
+#aim {
+  position: fixed;
+  width: 36px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  border: 1px solid #fffada;
+  border-radius: 100%;
+  box-shadow:
+    0 0 10px #24ffe1,
+    inset 0 0 9px #0dcec4;
+  background: radial-gradient(circle, #fff 9%, #2fffe59c 15%, transparent 52%);
+  filter: drop-shadow(0 1px 3px #06445d);
+}
+#aim i {
+  position: absolute;
+  inset: -6px;
+  border: 2px dashed #adfff6;
+  border-radius: 50%;
+  animation: orbit 9s linear infinite;
+}
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-height: 540px), (max-width: 540px) {
+  #controls button {
+    width: 62px;
+    height: 44px;
+    font-size: 11px;
+  }
+  #controls svg {
+    height: 19px;
+  }
+}

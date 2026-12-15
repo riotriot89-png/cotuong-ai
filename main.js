@@ -123,13 +123,57 @@ $("throttle").oninput = (e) => {
   state.throttle = e.target.value / 100;
 };
 const keys = new Set();
+const lenses = [6, 13.2, 21, 34],
+  labels = ["Gần", "Xa", "Rộng", "Toàn cảnh"];
+let lens = lenses.length - 1;
+try {
+  const saved = localStorage.getItem("vanDuLens");
+  if (saved !== null && lenses[Number(saved)] !== undefined)
+    lens = Number(saved);
+} catch {}
+let range = lenses[lens];
+$("zoom").lastElementChild.textContent = labels[lens];
+$("zoom").onclick = () => {
+  lens = (lens + 1) % lenses.length;
+  $("zoom").lastElementChild.textContent = labels[lens];
+  try {
+    localStorage.setItem("vanDuLens", String(lens));
+  } catch {}
+  announce("Góc nhìn · " + labels[lens]);
+};
+let vertical = 0,
+  tap = 0,
+  tapTime = 0;
+for (const [id, value] of [
+  ["up", 1],
+  ["down", -1],
+]) {
+  const el = $(id);
+  el.onpointerdown = (e) => {
+    el.setPointerCapture(e.pointerId);
+    vertical = tap = value;
+    tapTime = 0.14;
+  };
+  el.onlostpointercapture = () => {
+    if (vertical === value) vertical = 0;
+  };
+  el.onclick = (e) => {
+    if (!e.detail) {
+      tap = value;
+      tapTime = 0.14;
+    }
+  };
+}
+
 window.addEventListener("keydown", (e) => {
   if (
     $("guide").open ||
     (e.target.matches("input,button") && e.code === "Space")
   )
     return;
+  if (e.target.matches("input") && e.code.startsWith("Arrow")) return;
   if (e.repeat) return;
+  if (e.code === "KeyC") $("zoom").click();
   keys.add(e.code);
   if (e.code === "Space") toggle();
   if (order[+e.key - 1] !== undefined) cast(order[+e.key - 1]);
@@ -137,26 +181,38 @@ window.addEventListener("keydown", (e) => {
 window.addEventListener("keyup", (e) => keys.delete(e.code));
 window.addEventListener("blur", () => {
   keys.clear();
+  vertical = tap = 0;
+  anchor = null;
+  aimPointer = null;
   state.turn = state.lift = 0;
 });
 const clamp = (x, a = -1, b = 1) => Math.min(b, Math.max(a, x));
-let anchor;
+let anchor,
+  aimPointer = null;
 function move(e) {
-  state.targetX = clamp((e.clientX / innerWidth - 0.5) * 2);
-  state.targetY = clamp((0.5 - e.clientY / innerHeight) * 2);
-  if (!anchor) return;
-  state.turn = clamp((e.clientX - anchor.x) / 100);
-  state.lift = clamp((anchor.y - e.clientY) / 86);
+  if (e.pointerId === anchor?.id) {
+    anchor.turn = clamp((e.clientX - anchor.x) / 88);
+    anchor.lift = clamp((anchor.y - e.clientY) / 72);
+  } else if (
+    mode === 3 &&
+    (e.pointerId === aimPointer ||
+      (e.pointerType === "mouse" && !state.tracking))
+  ) {
+    state.targetX = clamp((e.clientX / innerWidth) * 2 - 1);
+    state.targetY = clamp(1 - (e.clientY / innerHeight) * 2);
+  }
 }
 view.onpointerdown = (e) => {
   view.setPointerCapture(e.pointerId);
-  anchor = { x: e.clientX, y: e.clientY };
+  if (mode === 3 && aimPointer === null) aimPointer = e.pointerId;
+  else if (!anchor)
+    anchor = { x: e.clientX, y: e.clientY, id: e.pointerId, turn: 0, lift: 0 };
   move(e);
 };
 view.onpointermove = move;
-view.onlostpointercapture = () => {
-  anchor = null;
-  state.turn = state.lift = 0;
+view.onlostpointercapture = (e) => {
+  if (anchor?.id === e.pointerId) anchor = null;
+  if (aimPointer === e.pointerId) aimPointer = null;
 };
 view.onwheel = (e) => {
   state.manualStop = false;
@@ -213,6 +269,15 @@ let blast = 0,
   mode = 0;
 function cast(id) {
   mode = id;
+  $("aim").hidden = id !== 3;
+  if (id === 3 && !state.tracking) {
+    state.targetX = 0;
+    state.targetY = 0.27;
+  }
+  if (id === 3) {
+    $("prompt").textContent = "Di chuyển ngón trỏ hoặc rê chuột để dẫn kiếm";
+    $("prompt").style.opacity = 1;
+  } else $("prompt").style.opacity = 0;
   cloud.cast(id);
   blast = 1;
   for (const b of $("arts").children) {
@@ -220,6 +285,10 @@ function cast(id) {
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", on);
   }
+  if (id === 3)
+    setTimeout(() => {
+      $("prompt").style.opacity = 0;
+    }, 3500);
   announce(names[id]);
   [1, 1.5, 2, 2.5].forEach((k, i) =>
     tone([294, 330, 196, 392, 220][id] * k, 1.65, i * 0.073),
@@ -251,8 +320,7 @@ function resize() {
 }
 window.addEventListener("resize", resize);
 resize();
-if (matchMedia("(pointer:coarse)").matches)
-  $("prompt").textContent = "Kéo để lái · Chạm ấn để gọi kiếm";
+$("prompt").style.opacity = 1;
 setTimeout(() => ($("prompt").style.opacity = 0), 6600);
 let last = performance.now(),
   time = 0,
@@ -265,6 +333,8 @@ let last = performance.now(),
   ty = 0,
   slow = 0,
   stamp = 0;
+const ray = new T.Vector3(),
+  focus = new T.Vector3();
 function frame(now) {
   requestAnimationFrame(frame);
   const period = (now - last) * 0.001;
@@ -284,11 +354,20 @@ function frame(now) {
   const key = (a, b) => +(keys.has(a) || keys.has(b));
   const turn = key("KeyD", "ArrowRight") - key("KeyA", "ArrowLeft"),
     vert = key("KeyW", "ArrowUp") - key("KeyS", "ArrowDown");
-  b += ((turn || state.turn) - b) * k;
-  lift += ((vert || state.lift) - lift) * k;
+  const pitch =
+    vertical ||
+    vert ||
+    (tapTime > 0 ? tap : 0) ||
+    (anchor ? anchor.lift : state.lift);
+  tapTime = Math.max(0, tapTime - dt);
+  b +=
+    ((turn || (anchor ? anchor.turn : state.turn)) - b) *
+    (1 - Math.exp(-dt * 8));
+  lift += (pitch - lift) * (1 - Math.exp(-dt * 12));
   v += (state.throttle - v) * k * 0.59;
-  tx += (state.targetX - tx) * k;
-  ty += (state.targetY - ty) * k;
+  const follow = 1 - Math.exp(-dt * (state.tracking ? 18 : 26));
+  tx += (state.targetX - tx) * follow;
+  ty += (state.targetY - ty) * follow;
   if (wind) wind.gain.value = 0.09 + v * 0.42;
   heading += b * dt * 1.18;
   const speed = v * 27;
@@ -296,27 +375,66 @@ function frame(now) {
   p.x += Math.sin(heading) * speed * dt;
   p.z -= Math.cos(heading) * speed * dt;
   flight.rotation.y = -heading;
-  flight.updateMatrixWorld();
-  altitude = clamp(altitude + lift * dt * 14, 3, 109);
+  altitude = clamp(altitude + lift * dt * 17, 1.2, 130);
   world.update(flight, time);
   const floor = world.clearance(p.x, p.z, p.y);
-  p.y += (Math.max(floor, altitude) - p.y) * k;
-  p.y = Math.max(floor - 1, p.y);
-  const distance = cam.aspect < 0.76 ? 5.5 : 5.82;
+  const blocked = floor > altitude + 0.25;
+  p.y += (Math.max(floor, altitude) - p.y) * (1 - Math.exp(-dt * 10));
+  p.y = Math.max(floor - 0.2, p.y);
+  range += (lenses[lens] - range) * k;
+  const distance = range + 0.52 * v + 0.24 * blast;
+  const panorama = T.MathUtils.smoothstep(range, 9, 34);
   cam.position.set(
-    -b * 0.65,
-    2.17 + lift * 0.4,
-    distance + 0.49 * v + 0.38 * blast,
+    -b * 0.56,
+    1 + distance * (0.195 + 0.184 * panorama) + lift * 0.28,
+    distance,
   );
-  cam.rotation.set(-0.173 + lift * 0.075, -0.045 * b, -b * 0.079, "YXZ");
+  cam.rotation.set(
+    -0.163 - 0.078 * panorama + lift * 0.056,
+    -0.038 * b,
+    -b * 0.055,
+    "YXZ",
+  );
+  world.setView(cam);
+  if (mode === 3) {
+    // Map the reticle through the current lens and bank in flight-local space.
+    const sx = clamp(tx, -0.94, 0.94),
+      sy = clamp(ty, -0.85, 0.85);
+    const cursor = $("aim");
+    cursor.style.left = 50 + sx * 50 + "%";
+    cursor.style.top = 50 - sy * 50 + "%";
+    ray
+      .set(sx, sy, 0.5)
+      .applyMatrix4(cam.projectionMatrixInverse)
+      .normalize()
+      .applyQuaternion(cam.quaternion);
+    const depth = Math.min(
+      (distance + 20) / -ray.z,
+      ray.y < 0 ? (p.y + cam.position.y - 0.36) / -ray.y : Infinity,
+    );
+    focus.copy(cam.position).addScaledVector(ray, depth);
+  }
   rider.rotation.y = -0.17 * b;
   sun.position.copy(p).add(sunOffset);
   animate(time, v, b, blast, mode === 3 ? ty : 0);
-  cloud.step(time, dt, tx, ty, b);
+  cloud.step(time, dt, focus, b, cam);
   if (now - stamp > 100) {
     stamp = now;
     $("velocity").textContent = speed.toFixed(1).replace(".", ",");
-    $("alt").textContent = "Độ cao " + Math.round(p.y) + " m";
+    $("alt").textContent =
+      (blocked
+        ? "Vượt núi "
+        : p.y < 1.4
+          ? "Sát nước "
+          : lift < -0.05
+            ? "↓ Hạ "
+            : lift > 0.05
+              ? "↑ Lên "
+              : "Độ cao ") +
+      Math.round(p.y) +
+      " m";
+    $("up").classList.toggle("lit", pitch > 0.05);
+    $("down").classList.toggle("lit", pitch < -0.05);
     $("throttle").value = state.throttle * 100;
     const flying = state.throttle > 0.005;
     $("pause").lastElementChild.textContent = flying ? "Dừng bay" : "Bay tiếp";

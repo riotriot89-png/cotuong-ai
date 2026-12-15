@@ -61,7 +61,7 @@ function sealTimer() {
     )
       elapsed += Math.min(180, delta);
     lastMatch = t;
-    const progress = Math.min(1, elapsed / 480);
+    const progress = Math.min(1, elapsed / (pose === 3 ? 165 : 480));
     if (progress === 1) {
       locked = pose;
       current = -1;

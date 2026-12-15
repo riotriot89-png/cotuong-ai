@@ -1,4 +1,7 @@
 import * as T from "./three.module.min.js";
+const GUIDED = 3,
+  UNITY = 4,
+  PORTAL = 2;
 const { sin, cos, PI, pow, min, max } = Math,
   TAU = PI * 2;
 // Faceted double-edged blades, each with a jade ridge, swept gilt quillons and a wrapped grip.
@@ -86,14 +89,14 @@ export function swordCloud(group) {
     mode = id;
     age = 0;
     glow.material.color.set(
-      [0x6ce4ff, 0xffbb4b, 0x5dffec, 0x99abff, 0xffe881][id],
+      [0x6ce4ff, 0xffbb4b, 0xffe881, 0x5dffec, 0x99abff][id],
     );
   }
-  function fly(time, dt, tx, ty, turn) {
+  function fly(time, dt, target, turn) {
     age += dt;
     const pulse = Math.exp(-age * 2.3),
       gather = 1 - pulse,
-      lag = 1 - Math.exp(-dt * 5);
+      lag = 1 - Math.exp(-dt * (mode === GUIDED ? 19 : 5));
     for (let i = 0; i < N; i++) {
       const p = particles[i],
         { r, s, t, u, side, point, direction } = p;
@@ -138,24 +141,36 @@ export function swordCloud(group) {
         );
         aim.set(cos(angle), sin(angle), -0.48);
         size = 0.57 + 0.05 * band;
-      } else if (mode === 2) {
-        const f = (u + time * 0.24) % 1,
-          spread = (1 - f) * 2.8 + 0.17,
-          angle = a + f * 7 - time * 2;
-        const x = tx * 15,
-          y = ty * 9;
+      } else if (mode === GUIDED) {
+        // Two helical streams contract into the projected fingertip.
+        const f = (u + time * 0.43) % 1,
+          q = 1 - f,
+          angle = a + f * 6 - time * 2;
+        const ox = side * (3.2 + 2.2 * sin(f * PI)),
+          oy = 1.4 + sin(f * PI) * 1.8;
+        const spread = (q * 1.95 + 0.08) * r;
         pos.set(
-          side * 4 * (1 - f) + x * f + spread * sin(angle) * r,
-          1 + y * f + cos(angle) * spread * r,
-          -0.3 - f * 22,
+          q * ox + target.x * f + spread * sin(angle),
+          q * oy + target.y * f + spread * cos(angle),
+          target.z * f,
         );
         aim.set(
-          x - side * 4 + spread * cos(angle) * 7 * r,
-          y - spread * sin(angle) * 7 * r,
-          -22,
+          target.x -
+            ox +
+            side * q * 2.2 * PI * cos(f * PI) +
+            6 * spread * cos(angle) -
+            1.95 * r * sin(angle),
+          target.y -
+            oy +
+            q * 1.8 * PI * cos(f * PI) -
+            6 * spread * sin(angle) -
+            1.95 * r * cos(angle),
+          target.z,
         );
-        size *= Math.sqrt(Math.abs(sin(PI * f)));
-      } else if (mode === 3) {
+        size *= min(1, f * 11, q * 22) * (0.56 + q * 0.76);
+        if (p.lastPhase !== undefined && f < p.lastPhase) point.copy(pos);
+        p.lastPhase = f;
+      } else if (mode === UNITY) {
         const f = (time * 0.21 + u) % 1,
           angle = a + time * 2 + f * 7,
           R = 0.32 + (1 - f) * 4.5;
@@ -173,8 +188,8 @@ export function swordCloud(group) {
         aim.set(-0.09, -1, -0.12);
         size *= 1.55 * Math.abs(sin(f * PI)) ** 0.33;
       }
-      pos.x += turn * min(9, Math.abs(pos.z) * 0.28);
-      const burst = pulse * (1 + t);
+      if (mode !== GUIDED) pos.x += turn * min(9, Math.abs(pos.z) * 0.28);
+      const burst = mode === GUIDED ? 0 : pulse * (1 + t);
       pos.x += side * burst * 6;
       pos.y += burst * (s - 0.4) * 10;
       pos.z += burst * 3;
@@ -258,29 +273,39 @@ export function swordCloud(group) {
   group.add(flecks);
   return {
     cast,
-    step(t, dt, x, y, b) {
+    step(t, dt, target, b, cam) {
       for (let i = 0; i < 2; i++) {
         const gate = gates[i];
         gate.visible = mode !== 0 || age < 1.35;
         gate.rotation.z = t * (i ? -0.16 : 0.23);
-        gate.rotation.x = mode === 2 ? -1.2 : 0;
+        gate.rotation.x = 0;
         gate.position.set(
-          mode === 2 ? x * 15 : 0,
-          mode === 2 ? 1 + y * 9 : mode === 4 ? 13 : mode === 3 ? 6 : 1.2,
-          mode === 1 ? -14 : -22,
+          mode === GUIDED ? target.x : 0,
+          mode === GUIDED
+            ? target.y
+            : mode === PORTAL
+              ? 13
+              : mode === UNITY
+                ? 6
+                : 1.2,
+          mode === GUIDED ? target.z : mode === 1 ? -14 : -22,
         );
         gate.scale.setScalar(
           (i ? 0.68 : 1) *
-            (mode === 4 ? 19 : mode === 2 ? 5 : 10) *
+            (mode === PORTAL
+              ? 19
+              : mode === GUIDED
+                ? target.distanceTo(cam.position) * 0.078
+                : 10) *
             (1 - Math.exp(-age * 4)),
         );
         gate.material.opacity = mode === 0 ? max(0, 1 - age / 1.35) : 0.75;
       }
-      giant.visible = mode === 3;
+      giant.visible = mode === UNITY;
       giant.scale.setScalar(13 * (1 - Math.exp(-age * 3)));
       giant.rotation.y = 0.45 * sin(t);
       flecks.position.z = (t * 2) % 36;
-      fly(t, dt, x, y, b);
+      fly(t, dt, target, b);
     },
   };
 }

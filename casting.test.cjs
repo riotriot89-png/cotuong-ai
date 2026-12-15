@@ -25,6 +25,11 @@ for (let side of [-1, 1]) {
 assert.equal(sealPose([hand(2), hand(2, 10, -1)]), 2);
 assert.equal(sealPose([hand(4), hand(4, 80)]), -1);
 assert.equal(sealPose([hand(0), hand(4, 10)]), -1);
+const fast = sealTimer();
+assert.equal(fast(3, 0).cast, undefined);
+assert.equal(fast(3, 85).cast, undefined);
+assert.equal(fast(3, 170).cast, 3);
+assert.equal(fast(3, 260).locked, true);
 const step = sealTimer();
 let shots = [];
 function feed(pose, start, end) {
