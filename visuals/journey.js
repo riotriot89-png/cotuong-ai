@@ -2,11 +2,12 @@ let travelPage = 0;
 const scenery = imageFor("visuals/lands");
 function adventure(page = 0) {
   travelPage = page;
+  if (page === 2) return equipment();
   const players = online ? all : [p],
     boss = D.raid(players, now()),
     day = D.daily(p, now()).day;
   const remaining = 6 - (p.travel?.day === day ? p.travel.runs : 0);
-  const tabs = ["Bản đồ", "Đại boss", "Luyện khí", "Công pháp", "Tông môn"];
+  const tabs = ["Bản đồ", "Đại boss", "Trang bị", "Công pháp", "Tông môn"];
   const tabbar =
     '<div class="travelTabs">' +
     tabs
@@ -35,12 +36,12 @@ function adventure(page = 0) {
         "Đồ họa",
         btn(localStorage.daoLite === "1" ? "Nhẹ" : "Tự động", "toggleLite()"),
       ) +
-      row("Lượt hôm nay", remaining + " / 6") +
+      row("Lượt thưởng +50%", Math.max(0, remaining) + " / 6") +
       '<div class="landGrid">' +
       D.lands
         .map((name, i) => {
           const open = p.lv >= D.gates[i];
-          return `<button class="land" style="--u:${(i % 3) * 50}%;--v:${Math.floor(i / 3) * 50}%" ${open ? 'onclick="visit(' + i + ')"' : "disabled"}><b>${name}</b><small>${open ? D.minerals[i % 3] + " · +" + (3 + i) : D.realms[D.gates[i]]}</small></button>`;
+          return `<button class="land" style="--u:${(i % 3) * 50}%;--v:${Math.floor(i / 3) * 50}%" ${open ? 'onclick="visit(' + i + ')"' : "disabled"}><b>${name}</b><small>${open ? D.minerals[i % 3] + " · +" + D.hunt(p, i, now()).amount : D.realms[D.gates[i]]}</small></button>`;
         })
         .join("") +
       "</div>";
@@ -70,44 +71,6 @@ function adventure(page = 0) {
           .slice(0, 10)
           .map((o, i) => row(i + 1 + ". " + esc(o.name), num(o.dmg)))
           .join("");
-  } else if (page === 2) {
-    html =
-      inventory +
-      "<p>Chế tạo để tự trang bị. Mỗi lần nâng tăng một phẩm, tối đa Hỗn Độn.</p>" +
-      D.slots
-        .map((name, i) => {
-          const n = p.relic?.[i] || 0;
-          return line(
-            "<b>" +
-              name +
-              "</b> · " +
-              D.grades[n] +
-              "<small>" +
-              ["Công", "Máu", "Công", "Máu", "Thủ", "Bạo kích"][i] +
-              " +" +
-              (n * [15, 15, 15, 15, 40, 5][i]) / 10 +
-              "%</small>",
-            (n < 8
-              ? action(
-                  (n ? "Nâng" : "Tạo") +
-                    " · " +
-                    4 * (n + 1) +
-                    " " +
-                    D.minerals[i % 3],
-                  "forge",
-                  i,
-                )
-              : "") +
-              (n >= 2 ? btn("Khảm", "socketView(" + i + ")") : "") +
-              (n ? btn("Rã", "salvage(" + i + ")") : ""),
-          );
-        })
-        .join("") +
-      (p.ward
-        ? "Đã lập hộ trận"
-        : p.lv < 11
-          ? action("Hộ trận +5% · 8 Tinh thiết", "ward", 0, true)
-          : "");
   } else if (page === 3) {
     const total = (p.talent || []).reduce((a, b) => a + b, 0);
     html =
@@ -229,9 +192,18 @@ async function refreshJourney() {
   if (online) adventure(travelPage);
 }
 function visit(i) {
+  if (p.lv < D.gates[i])
+    return panelView(
+      D.lands[i],
+      "<p>Mở khóa ở " +
+        D.realms[D.gates[i]] +
+        ".</p>" +
+        btn("Xem bản đồ", "adventure()", true),
+    );
+  const loot = D.hunt(p, i, now());
   panelView(
     D.lands[i],
-    `<div class="land panorama" style="--u:${(i % 3) * 50}%;--v:${Math.floor(i / 3) * 50}%"></div>` +
+    `<div class="land panorama" style="--u:${(i % 3) * 50}%;--v:${Math.floor(i / 3) * 50}%"><i class="monster" style="background-position:${(i % 3) * 50}% ${Math.floor(i / 3) * 50}%"></i></div>` +
       row("Trấn thủ", D.spirits[i]) +
       row(
         "Thắng 3 trận",
@@ -241,10 +213,10 @@ function visit(i) {
             ? btn("Nhận quà", "send('commission'," + i + ")")
             : (p.cleared?.[i] || 0) + " / 3",
       ) +
-      row("Chiến thắng", "+" + (i + 3) + " " + D.minerals[i % 3]) +
-      row("Danh vọng", "+" + (2 + i)) +
-      "<p>Thất bại vẫn nhặt được 1 nguyên liệu. Mỗi lần vào dùng một lượt.</p>" +
-      btn("Khám phá", "send('explore'," + i + ")", true) +
+      row("Hạ quái", "+" + loot.amount + " " + D.minerals[i % 3]) +
+      row("Phần thưởng", num(loot.xp) + " tu vi · " + loot.gold + " ♦") +
+      "<p>Mỗi trận cách nhau 8 giây. Hạ quái cùng cấp hoặc thấp hơn một cảnh giới giảm 10 phút ổn định. Sáu trận thắng đầu ngày thêm 50% tu vi, linh thạch và có danh vọng.</p>" +
+      btn("Đánh quái", "send('explore'," + i + ")", true) +
       " " +
       btn("Quay lại", "adventure()"),
   );
@@ -505,7 +477,9 @@ function battleReport(r) {
     '<div class="results">' +
       portrait(r.skins?.[0] ? p.frame : 0, r.skins?.[0]) +
       "<b>VS</b>" +
-      portrait(0, r.skins?.[1]) +
+      (Number.isInteger(r.monster)
+        ? `<i class="monster" style="background-position:${(r.monster % 3) * 50}% ${Math.floor(r.monster / 3) * 50}%"></i>`
+        : portrait(0, r.skins?.[1])) +
       "</div>" +
       row("Đối thủ", esc(r.name)) +
       row("Sát thương", num(sum("damage"))) +
@@ -514,6 +488,12 @@ function battleReport(r) {
       "<p>" +
       esc(reward) +
       "</p>" +
+      (Number.isInteger(r.monster)
+        ? btn("Săn tiếp", "send('explore'," + r.monster + ")", true) +
+          " " +
+          btn("Trang bị", "equipment()") +
+          " "
+        : "") +
       (r.reward
         ? btn("Trở về", "adventure(" + where + ")", true)
         : btn("Đấu trường", "arena()", true)),

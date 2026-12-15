@@ -60,6 +60,15 @@ const Dao = (() => {
     atk = Math.round(atk * (1 + 0.01 * stones.filter((v) => v === 1).length));
     hp = Math.round(hp * (1 + 0.01 * stones.filter((v) => v === 2).length));
     crit += 0.004 * stones.filter((v) => v === 3).length;
+    const plus = p.enhance || [];
+    atk += Math.round(((plus[0] || 0) + (plus[2] || 0)) * scale);
+    hp += Math.round(((plus[1] || 0) + (plus[3] || 0)) * 6 * scale);
+    def += Math.round((plus[4] || 0) * scale);
+    crit += (plus[5] || 0) * 0.003;
+    if (p.wild) {
+      hp = Math.round(hp * 0.78);
+      atk = Math.round(atk * 0.85);
+    }
     const need = [
       2400, 14400, 54000, 162000, 400000, 900000, 1800000, 3400000, 6000000,
       10000000, 16000000, 16000000,
@@ -75,7 +84,8 @@ const Dao = (() => {
         (k === 2 ? 36 * scale : 0) +
         d * 8 +
         4 * (p.relic?.[5] || 0) +
-        4 * (p.talent?.[2] || 0),
+        4 * (p.talent?.[2] || 0) +
+        (plus[5] || 0) * 3,
     );
     return {
       atk,
@@ -113,8 +123,9 @@ const Dao = (() => {
       ),
     };
   }
+  const idleCap = 14400;
   function bank(p, now) {
-    let t = Math.min(86400, Math.max(0, Math.floor((now - p.at) / 1000))),
+    let t = Math.min(idleCap, Math.max(0, Math.floor((now - p.at) / 1000))),
       i = info(p);
     const elapsed = t + (p.carry || 0),
       rounds = Math.floor(elapsed / 30),
@@ -123,8 +134,9 @@ const Dao = (() => {
     // Keep fractions across claims and equipment changes.
     // 360000 subunits per stone. Old saves held dust in hundredths.
     const gold =
-      t * i.hourly * (100 + i.bonus) + (p.goldCarry ?? (p.dust || 0) * 3600);
-    const units = Math.round(i.qi * 100);
+      (t * i.hourly * (100 + i.bonus)) / 20 +
+      (p.goldCarry ?? (p.dust || 0) * 3600);
+    const units = Math.round(i.qi * 5);
     const total = units * rounds + (units / 2) * boosted + (p.qiDust || 0);
     return {
       next: Math.floor(
@@ -423,7 +435,7 @@ const Dao = (() => {
   ];
   const goals = [
     ["Điểm danh", 1, 10],
-    ["Thu hoạch linh thạch", 300, 25],
+    ["Kiếm linh thạch", 300, 25],
     ["Nâng cấp Động phủ", 1, 35],
     ["Độ kiếp", 1, 50],
     ["Tích lũy tu vi", 1200, 15],
@@ -458,10 +470,10 @@ const Dao = (() => {
     "Hàn Linh",
     "Hỏa Ma",
     "Kim Thần",
-    "Nguyệt Tiên",
+    "Nguyệt Hồ",
     "Hư Ảnh",
     "Chu Tước",
-    "Thiên Đế",
+    "Thiên Long",
   ];
   const slots = [
     "Pháp bảo",
@@ -498,6 +510,43 @@ const Dao = (() => {
       hp: Math.max(0, 3000 - ranks.reduce((s, o) => s + o.dmg, 0)),
     };
   }
+  function upgrade(p, i) {
+    const current = p.enhance?.[i] || 0;
+    return {
+      current,
+      limit: Math.min(12, 2 * (p.relic?.[i] || 0)),
+      gold: 100 + 50 * current * current,
+      ore: 1 + Math.floor(current / 2),
+    };
+  }
+  function hunt(p, v, now) {
+    const s = info(p),
+      day = daily(p, now).day;
+    const bonus = Math.max(0, 6 - (p.travel?.day === day ? p.travel.runs : 0));
+    const lv = v === 7 ? Math.min(p.lv, 10) : gates[v];
+    const rate = [
+      160, 580, 1400, 3100, 5400, 9000, 13800, 20000, 30000, 41500, 56000,
+      66000,
+    ][lv];
+    const factor = bonus ? 1.5 : 1;
+    const coinUnits =
+      (4 + lv + Math.floor(p.gear[2] / 3)) * factor * 2 * (100 + s.bonus) +
+      (p.huntCarry || 0);
+    return {
+      lv,
+      bonus,
+      carry: coinUnits % 200,
+      gold: Math.floor(coinUnits / 200),
+      xp: Math.round(
+        rate *
+          factor *
+          (1 + p.gear[2] * 0.015) *
+          (1 + (petBonus[p.pet] || 0) / 100) *
+          (bank(p, now).boosted < (p.boost || 0) ? 1.5 : 1),
+      ),
+      amount: 1 + Math.floor(v / 3) + (bonus ? 1 : 0),
+    };
+  }
   function journey(p, a, v, now, players, rng, check, spend) {
     const day = Math.floor((now + 7 * 3600000) / 86400000);
     const today = p.travel?.day === day ? p.travel : { day, runs: 0 };
@@ -513,28 +562,68 @@ const Dao = (() => {
     if (a === "explore") {
       index(lands.length);
       check(p.lv >= gates[v], "Chưa đủ cảnh giới");
-      check(today.runs < 6, "Hết lượt khám phá hôm nay");
+      check(
+        !p.lastHunt || now - p.lastHunt >= 8000,
+        "Chờ " +
+          Math.ceil((8000 - now + p.lastHunt) / 1000) +
+          " giây để săn tiếp",
+      );
+      const loot = hunt(p, v, now);
       const enemy = {
         ...fresh(spirits[v], v % 6, now),
-        lv: gates[v],
+        lv: loot.lv,
         skin: [11, 8, 2, 1, 3, 12, 5, 15, 13][v],
-        gear: Array(4).fill(v * 2),
+        gear: Array(4).fill(Math.max(0, loot.lv * 2 - 1)),
+        wild: true,
       };
       const replay = fight(p, enemy, rng);
       replay.land = v;
+      replay.monster = v;
+      p.lastHunt = now;
       if (replay.win) {
         p.cleared ??= [];
         p.cleared[v] = (p.cleared[v] || 0) + 1;
       }
-      const amount = replay.win ? 3 + v : 1;
+      const amount = replay.win ? loot.amount : 0;
+      const gold = replay.win ? loot.gold : 0,
+        xp = replay.win ? loot.xp : 0;
+      if (replay.win) p.huntCarry = loot.carry;
+      p.g += gold;
+      p.xp += xp;
+      p.tasks = daily(p, now);
+      p.tasks.counts[1] += gold;
+      p.tasks.counts[4] += xp;
+      if (replay.win && p.restUntil > now && loot.lv >= p.lv - 1)
+        p.restUntil = Math.max(now, p.restUntil - 600000);
       mats[v % 3] += amount;
-      today.runs++;
+      if (replay.win) today.runs++;
       p.travel = today;
-      const fame = replay.win ? 2 + v : 0;
+      const fame = replay.win && loot.bonus ? 2 + v : 0;
       p.fame = (p.fame || 0) + fame;
-      replay.reward =
-        "+" + amount + " " + minerals[v % 3] + " · +" + fame + " danh vọng";
+      replay.reward = replay.win
+        ? "+" +
+          gold +
+          " ♦ · +" +
+          xp.toLocaleString("vi-VN") +
+          " tu vi · +" +
+          amount +
+          " " +
+          minerals[v % 3] +
+          (fame ? " · +" + fame + " danh vọng" : "")
+        : "Chưa hạ được quái. Bạn giữ lượt thưởng.";
       return { replay };
+    }
+    if (a === "enhance") {
+      index(6);
+      const { current, limit, gold, ore } = upgrade(p, v);
+      check(relic[v] > 0, "Cần chế tạo trước");
+      check(current < limit, "Đã đạt giới hạn cường hóa");
+      check(mats[v % 3] >= ore, "Thiếu " + minerals[v % 3]);
+      spend(gold);
+      mats[v % 3] -= ore;
+      p.enhance ??= Array(6).fill(0);
+      p.enhance[v]++;
+      return { msg: slots[v] + " đã cường hóa +" + (current + 1) };
     }
     if (a === "forge") {
       index(6);
@@ -547,6 +636,10 @@ const Dao = (() => {
     if (a === "salvage") {
       index(6);
       check(relic[v] > 0, "Chưa chế tạo");
+      check(
+        (p.enhance?.[v] || 0) <= 2 * (relic[v] - 1),
+        "Cấp cường hóa cao hơn giới hạn phẩm dưới",
+      );
       mats[v % 3] += 2 * relic[v]--;
       if (relic[v] < 2 && p.socket) p.socket[v] = 0;
       return { msg: "Hạ một phẩm, thu hồi nửa nguyên liệu" };
@@ -722,6 +815,7 @@ const Dao = (() => {
     throw Error("Thao tác không hợp lệ");
   }
   const journeys = [
+    "enhance",
     "commission",
     "socket",
     "manual",
@@ -764,7 +858,7 @@ const Dao = (() => {
       p.goldCarry = b.goldCarry;
       p.qiDust = b.qiDust;
       p.boost = (p.boost || 0) - b.boosted;
-      p.at = b.t === 86400 ? now : p.at + b.t * 1000;
+      p.at = b.t === idleCap ? now : p.at + b.t * 1000;
     }
     if (a === "mission") {
       check(
@@ -947,8 +1041,11 @@ const Dao = (() => {
     spirits,
     slots,
     grades,
+    upgrade,
     minerals,
     journeys,
+    hunt,
+    idleCap,
     raid,
   };
 })();

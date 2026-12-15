@@ -28,6 +28,7 @@ function panelView(title, html) {
   $("error").textContent = "";
   if (!$("panel").open) $("panel").showModal();
   syncRims();
+  updateHuntButton();
 }
 function row(a, b) {
   return '<div class="row"><span>' + a + "</span><b>" + b + "</b></div>";
@@ -63,8 +64,8 @@ function render() {
   $("fill").style.width = percent + "%";
   $("cashRate").textContent =
     "+" +
-    ((s.hourly * (100 + s.bonus)) / 100).toLocaleString("vi-VN") +
-    " linh thạch/giờ";
+    ((s.hourly * (100 + s.bonus)) / 2000).toLocaleString("vi-VN") +
+    " ♦/giờ nghỉ";
 
   if (max) {
     $("trialLabel").textContent = "Xem thiên kiếp";
@@ -85,15 +86,16 @@ function remaining() {
   return Math.max(0, Math.ceil(((p.restUntil || 0) - now()) / 1000));
 }
 function tick() {
+  if ($("panel").open) updateHuntButton();
   const b = D.bank(p, now()),
     claimed = p.day === Math.floor((now() + 25200000) / 86400000);
 
   $("qiRate").textContent =
-    b.t === 86400
-      ? "Đầy 24 giờ"
+    b.t === D.idleCap
+      ? "Đầy 4 giờ"
       : "+" + num(b.next) + " tu vi · " + (30 - b.carry) + "s";
   $("amount").textContent = "+" + num(b.g) + " ♦ · +" + num(b.xp) + " tu vi";
-  $("claim").disabled = b.t === 0;
+  $("claim").disabled = !b.g && !b.xp;
   const stat = D.info(p),
     needed = stat.need - p.xp;
   if (p.lv < 11) {
@@ -176,7 +178,9 @@ async function send(a, val, extra = {}) {
     }
     render();
     if (D.journeys.includes(a) && !result.replay) {
-      adventure(travelPage);
+      if (["enhance", "socket", "salvage", "forge", "ward"].includes(a))
+        equipment(selectedSlot, a === "enhance" || a === "forge");
+      else adventure(travelPage);
       $("error").textContent = result.msg;
       return;
     }
@@ -288,6 +292,24 @@ function profile(q) {
       row("Sinh lực", num(s.hp)) +
       row("Bạo kích", Math.round(s.crit * 100) + "%") +
       D.skills.map((x, i) => row(x, "Cấp " + q.gear[i])).join("") +
+      (q.name === p.name
+        ? btn("Trang bị và cường hóa", "equipment()", true)
+        : "") +
+      '<div class="galleryStats">' +
+      D.slots
+        .map(
+          (name, i) =>
+            "<div>" +
+            treasure(i) +
+            name +
+            "<b>" +
+            (q.relic?.[i]
+              ? D.grades[q.relic[i]] + " +" + (q.enhance?.[i] || 0)
+              : "—") +
+            "</b></div>",
+        )
+        .join("") +
+      "</div>" +
       (q.name !== p.name
         ? btn(
             "Khiêu chiến",
@@ -330,24 +352,6 @@ function calendar() {
     '</div><div class="week">' +
     cells +
     "</div><small>Quà vào túi đồ. Bỏ lỡ một ngày vẫn giữ tiến độ. Bắt đầu vòng mới sau ngày 7.</small>"
-  );
-}
-function bagFilters(filter) {
-  return (
-    '<div class="bagFilters">' +
-    [
-      "Tất cả",
-      "Vật phẩm",
-      "Vòng sáng",
-      "Khung",
-      "Thú cưỡi",
-      "Linh thú",
-      "Nhân vật",
-      "Viền tên",
-    ]
-      .map((name, i) => btn(name, "market(3," + i + ")", i === filter))
-      .join("") +
-    "</div>"
   );
 }
 let chatEpoch = 0;
@@ -463,10 +467,10 @@ function missions() {
                 )
               : [
                   btn("Điểm danh", "send('daily')"),
-                  btn("Thu hoạch", "send('claim')"),
+                  btn("Săn quái", "adventure()"),
                   btn("Động phủ", "shop()"),
                   btn("Độ kiếp", "prepare()"),
-                  btn("Thu hoạch", "send('claim')"),
+                  btn("Săn quái", "adventure()"),
                   btn("Đấu trường", "arena()"),
                 ][i];
           return row(
@@ -510,7 +514,7 @@ let shelf = 0,
   bagFilter = 0,
   shelfScroll = 0;
 function restoreShelf() {
-  market(shelf, bagFilter);
+  market(shelf, bagFilter, true);
   $("panel").scrollTop = shelfScroll;
 }
 function product(i) {
@@ -533,67 +537,6 @@ function product(i) {
       ')"></i>'
     );
   return '<i class="icon ' + icon + '"></i>';
-}
-function market(tab = 0, filter = 0) {
-  shelf = tab;
-  bagFilter = filter;
-  const bag = tab === 3,
-    prices = online ? offers : {};
-  const tabs = [
-    "Vật phẩm",
-    "Vòng sáng",
-    "Khung",
-    null,
-    "Thú cưỡi",
-    "Linh thú",
-    "Nhân vật",
-    "Viền tên",
-  ]
-    .map((t, k) => (t ? btn(t, "market(" + k + ")", k === tab) : ""))
-    .join("");
-  const rows = D.goods
-    .map(([name, desc, cost, icon, kind, code], i) => {
-      const group =
-        { frame: 2, aura: 1, mount: 4, pet: 5, skin: 6, title: 7 }[kind] || 0;
-      const price = prices[i] ?? cost,
-        count = p.bag?.[i] || 0;
-      if (
-        bag
-          ? !count || (filter && filter !== [1, 2, 3, 0, 4, 5, 6, 7][group])
-          : group !== tab || !price
-      )
-        return "";
-      const active = group && (kind === "aura" ? worn(p) : p[kind]) === code;
-      const owned = group && count;
-      const label = bag
-        ? active
-          ? "Đang dùng"
-          : owned
-            ? "Trang bị"
-            : "× " + count
-        : owned
-          ? "Đã sở hữu"
-          : num(price) + " ♦";
-      return `<button class="ware ${bag && active ? "equipped" : ""}" onclick="purchase(${i})">
-        ${product(i)}<span>${name}${bag ? "" : "<small>" + desc + (D.goods[i][6] ? " · " + D.realms[D.goods[i][6]] : "") + "</small>"}</span>
-        <b>${label}</b></button>`;
-    })
-    .join("");
-  const ownedCount = D.goods.filter((_, i) => p.bag?.[i] > 0).length;
-  const controls = bag
-    ? row("Bộ sưu tập", ownedCount + " loại") + bagFilters(filter)
-    : row("Linh thạch", num(p.g) + " ♦") +
-      '<div class="shopTabs">' +
-      tabs +
-      "</div>";
-  panelView(
-    bag ? "Túi đồ" : "Cửa hàng",
-    `<div class="${bag ? "satchel" : "emporium"}">${controls}
-    ${rows ? '<div class="gallery">' + rows + "</div>" : '<p class="emptyShelf">' + (bag ? "Chưa có vật phẩm trong mục này." : "Chưa có món nào đang bán.") + "</p>"}</div>`,
-  );
-  document
-    .querySelectorAll?.(".ware .beast")
-    ?.forEach((n) => beastPreview(n, n.dataset.kind, +n.dataset.id, false));
 }
 function purchase(i, fromTrial = false) {
   if (fromTrial) {
@@ -697,27 +640,11 @@ function showPreview(id) {
   requestAnimationFrame(next);
 }
 function shortfall(price) {
-  const s = D.info(p),
-    pending = D.bank(p, now()).g;
-  const left = price - p.g - pending;
-  const minutes = Math.ceil((left * 6000) / (s.hourly * (100 + s.bonus)));
-  const duration = [
-    Math.floor(minutes / 1440) + " ngày",
-    (Math.floor(minutes / 60) % 24) + " giờ",
-    (minutes % 60) + " phút",
-  ]
-    .filter((x) => !x.startsWith("0 "))
-    .join(" ");
   return (
     "<p>Thiếu " +
     num(price - p.g) +
-    " ♦</p><small>" +
-    (left <= 0
-      ? "Thu hoạch để đủ mua."
-      : "Khoảng " +
-        duration +
-        " ở tốc độ hiện tại. Thu hoạch ít nhất mỗi 24 giờ.") +
-    "</small>"
+    " linh thạch</p>" +
+    btn("Đi săn", "adventure()")
   );
 }
 function shop() {
@@ -725,7 +652,7 @@ function shop() {
   panelView(
     "Động phủ",
     row("Linh thạch", num(p.g) + " ♦") +
-      row("Tu vi mỗi 30 giây", s.qi.toLocaleString("vi-VN")) +
+      row("Tu vi mỗi 30 giây", (s.qi / 20).toLocaleString("vi-VN")) +
       row(
         "Tăng 50% còn lại",
         num((p.boost || 0) - D.bank(p, now()).boosted) + " lượt",
@@ -740,7 +667,7 @@ function shop() {
               [
                 "Tăng công kích",
                 "Tăng máu và thủ",
-                "+12 tu vi/30 giây và +12 ♦/giờ",
+                "+1,5% tu vi gốc khi săn · tăng thu nhập nghỉ",
                 "+2% vượt kiếp · tối đa +16%",
               ][i] +
               "</small>",
@@ -750,7 +677,7 @@ function shop() {
           ),
         )
         .join("") +
-      "<small>Nâng Tụ linh trận sẽ tự thu phần thưởng đã tích lũy. Thu nhập tích lũy cả khi đóng game, tối đa 24 giờ.</small>",
+      "<small>Nâng Tụ linh trận sẽ tự thu phần thưởng đã tích lũy. Nghỉ và offline tích lũy tối đa 4 giờ. Đánh quái để nhận phần thưởng chính.</small>",
   );
 }
 function prepare() {
@@ -783,7 +710,9 @@ function prepare() {
         '<span id="restClock">' + waitText(remaining()) + "</span>",
       )
     : p.xp < s.need
-      ? btn("Thu hoạch tu vi", "send('claim')", true)
+      ? btn("Săn quái", "adventure()", true) +
+        " " +
+        btn("Nhận tích lũy", "send('claim')")
       : (gate
           ? ""
           : btn("Độ kiếp · " + s.chance + "%", "send('trial',false)", true)) +
@@ -879,6 +808,8 @@ function arena() {
       row("Trận thắng", p.wins) +
       "<p>Chọn tên trong bảng xếp hạng để xem chỉ số và khiêu chiến, kể cả khi đối thủ đang offline.</p><p><small>10 lượt mỗi ngày · Nghỉ 30 giây giữa hai trận. Thắng nhận 8 ♦ và 3 danh vọng và điểm PK, thua mất 10 điểm.</small></p>" +
       btn(online ? "Tìm đối thủ" : "Đăng nhập PK", "board(1)", true) +
+      " " +
+      btn("Xếp hạng", "board()") +
       " " +
       btn("Đấu tập", "practice()") +
       " " +
@@ -2485,7 +2416,7 @@ try {
   if (localStorage.getItem("daoPose") === "stand") changePose(true);
 } catch {}
 // Feet are aligned separately per row, including the default hero in slot 16.
-function actor(id, x, feet, height, attack = false, dir = 1) {
+function actor(id, x, feet, height, attack = false, dir = 1, surface = ctx) {
   const img = attack ? cast : stance;
   if (!img.naturalWidth) return false;
   const index = id >= 1 && id <= 15 ? id - 1 : 15,
@@ -2505,10 +2436,10 @@ function actor(id, x, feet, height, attack = false, dir = 1) {
   const sourceH = attack ? 303 : 374,
     scale = height / 374,
     width = edges[col + 1] - edges[col];
-  ctx.save();
-  ctx.translate(x, feet);
-  ctx.scale(dir, 1);
-  ctx.drawImage(
+  surface.save();
+  surface.translate(x, feet);
+  surface.scale(dir, 1);
+  surface.drawImage(
     img,
     edges[col],
     bottom - sourceH,
@@ -2519,7 +2450,7 @@ function actor(id, x, feet, height, attack = false, dir = 1) {
     width * scale,
     sourceH * scale,
   );
-  ctx.restore();
+  surface.restore();
   return true;
 }
 function exchange(m, w, h, hit, v, sz) {
@@ -2564,6 +2495,10 @@ function exchange(m, w, h, hit, v, sz) {
   }
   for (const px of [base, target]) ring(px, feet, sz * 0.34, sz * 0.055, 0.68);
   function draw(id, px, py, a, dir) {
+    if (dir < 0 && Number.isInteger(m.r.monster) && wild.naturalWidth) {
+      drawWild(m.r.monster, px, py, sz * 0.84);
+      return;
+    }
     const body = m.r.boss && dir < 0 ? sz * 1.22 : sz;
     if (!actor(id, px, py, body, a, dir))
       sprite(fighter, a ? 7 : 1, 4, px, py - sz * 0.5, sz, dir < 0);

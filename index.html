@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="ui.css" />
     <link rel="stylesheet" href="art.css" />
     <link rel="stylesheet" href="visuals/lake.css" />
+    <link rel="stylesheet" href="visuals/pavilion.css" />
   </head>
   <body>
     <main id="scene">
@@ -46,9 +47,12 @@
           ><span><i class="icon orb"></i><span id="qiRate"></span></span>
         </div>
         <div class="actions">
+          <button id="huntNow" onclick="adventure()">
+            Săn quái<small>Tu vi · Linh thạch</small>
+          </button>
           <button id="claim" class="gold" onclick="send('claim')">
             <i class="icon chest"></i
-            ><span>Thu hoạch<small id="amount"></small></span></button
+            ><span>Nhận tích lũy<small id="amount"></small></span></button
           ><button id="trial" onclick="prepare()">
             <i class="icon bolt"></i><span id="trialLabel">Độ kiếp</span>
           </button>
@@ -74,42 +78,23 @@
       </div>
       <nav class="hud" aria-label="Tính năng">
         <button onclick="shop()">
-          <svg aria-hidden="true" viewBox="0 0 40 40">
-            <path
-              d="M4 34H36 M10 34V25H30V34 M7 24Q15 23 20 17Q25 23 33 24Z M13 19V14H27V19 M6 14Q15 13 20 6Q25 13 34 14Z M20 2V7 M18 34V29H22V34 M4 23L6 26H34L36 23"
-            /></svg
-          >Động phủ
+          <i class="treasure t12" aria-hidden="true"></i>Động phủ
         </button>
         <button onclick="adventure()" id="worldTab">
-          <svg aria-hidden="true" viewBox="0 0 40 40">
-            <path
-              d="M3 30L14 10L20 21L26 14L37 30Z M9 19L14 21L17 16 M22 20L27 23L31 21 M26 9A4 4 0 1 0 26 1A4 4 0 1 0 26 9 M5 35H35"
-            /></svg
-          >Thế giới
+          <i class="treasure t15" aria-hidden="true"></i>Thế giới
+        </button>
+        <button onclick="equipment()" id="gearTab">
+          <i class="treasure t1" aria-hidden="true"></i>Trang bị
         </button>
         <button onclick="arena()">
-          <svg aria-hidden="true" viewBox="0 0 40 40">
-            <path
-              d="M5 5L13 8L33 31L31 33L8 13Z M35 5L27 8L20 16 M16 21L7 31L9 33L20 23 M24 19L32 13 Z M22 31L32 21 M8 21L18 31 M30 31L35 36 M10 31L5 36"
-            /></svg
-          >Đấu trường
-        </button>
-        <button onclick="board()">
-          <svg aria-hidden="true" viewBox="0 0 40 40">
-            <path
-              d="M7 10H33L30 21Q28 27 20 28Q12 27 10 21Z M8 13H4Q4 22 11 22 M32 13H36Q36 22 29 22 M20 28V33 M12 35Q20 31 28 35 M20 3L23 8H17Z M16 17L20 21L24 17"
-            /></svg
-          >Xếp hạng
+          <i class="treasure t13" aria-hidden="true"></i>Đấu trường
         </button>
         <button onclick="market()">
-          <svg aria-hidden="true" viewBox="0 0 40 40">
-            <path
-              d="M8 16V35H32V16 M5 16L10 6H30L35 16 M5 16Q7 24 13 16Q16 24 20 16Q24 24 27 16Q33 24 35 16 M14 35V25H26V35 M16 6L13 16 M24 6L27 16"
-            /></svg
-          >Cửa hàng
+          <i class="treasure t9" aria-hidden="true"></i>Cửa hàng
         </button>
       </nav>
       <aside class="hud shortcuts">
+        <button onclick="board()"><i class="treasure t13"></i>Xếp hạng</button>
         <button onclick="market(1)">
           <svg viewBox="0 0 40 40">
             <circle cx="20" cy="20" r="13" />
@@ -168,6 +153,7 @@
     <script src="rules.js"></script>
     <script src="game.js"></script>
     <script src="visuals/journey.js"></script>
+    <script src="visuals/pavilion.js"></script>
     <script src="visuals/lake.js"></script>
   </body>
 </html>

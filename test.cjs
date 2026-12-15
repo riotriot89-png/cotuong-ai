@@ -2,15 +2,18 @@ const assert = require("node:assert/strict"),
   D = require("./rules"),
   t = Date.now(),
   p = D.fresh("Mây", 0, t);
-assert.equal(D.bank(p, t + 1e9).t, 86400);
+assert.equal(D.bank(p, t + 1e9).t, 14400);
 assert.throws(() => D.act(p, "trial", false, t, []));
 D.act(p, "claim", null, t + 2400000, []);
-assert.equal(p.xp, 2400);
+assert.equal(p.xp, 120);
+p.xp = 2400;
 assert.throws(() => D.act(p, "claim", null, t + 2400000, []));
 D.act(p, "trial", false, t + 2400000, [], () => 0.99);
 assert.equal(p.lv, 0);
 assert.equal(p.xp, 2112);
 D.act(p, "claim", null, t + 2700000, []);
+assert.equal(p.xp, 2127);
+p.xp = 2412;
 D.act(p, "trial", false, t + 2700000, [], () => 0.5);
 assert.equal(p.lv, 1);
 assert.equal(p.xp, 12);
@@ -276,7 +279,8 @@ async function call(body, cookie = "", adminKey = "") {
     console.error = log;
   }
   const recovered = await call(request, two.cookie);
-  assert.equal(recovered.value.p.travel.runs, 1);
+  assert(recovered.value.p.lastHunt);
+  assert(recovered.value.p.travel.runs <= 1);
   assert.equal(writes, count + 1);
   console.log("Single execution after lost response passed");
   const event = D.raid([], recovered.value.now).key;
@@ -326,10 +330,10 @@ D.act(idle, "claim", null, t + 29999, []);
 assert.equal(idle.g, 100);
 assert.equal(idle.xp, 0);
 D.act(idle, "claim", null, t + 30000, []);
-assert.equal(idle.xp, 30);
+assert.equal(idle.xp, 1);
 assert.equal(D.bank(idle, t + 59999).xp, 0);
-assert.equal(D.bank(idle, t + 60000).xp, 30);
-assert.equal(D.bank(idle, t + 1e9).xp, 2880 * 30);
+assert.equal(D.bank(idle, t + 60000).xp, 2);
+assert.equal(D.bank(idle, t + 1e9).xp, 720);
 idle.g = 1e6;
 const order = (i, seconds) =>
   D.act(
@@ -344,42 +348,42 @@ const order = (i, seconds) =>
   );
 assert.throws(() => order(34, 60), /Trúc Cơ/);
 order(36, 89);
-assert.equal(idle.xp, 60);
-assert.equal(D.bank(idle, t + 90000).xp, 32);
+assert.equal(idle.xp, 3);
+assert.equal(D.bank(idle, t + 90000).xp, 1);
 order(39, 90);
 D.act(idle, "consume", 39, t + 90000, []);
-assert.equal(idle.xp, 92);
-assert.equal(D.bank(idle, t + 90000 + 630000).xp, 1004);
+assert.equal(idle.xp, 4);
+assert.equal(D.bank(idle, t + 90000 + 630000).xp, 50);
 order(33, 90);
 const oldGold = idle.g;
 for (let j = 1; j <= 30; j++)
   D.act(idle, "claim", null, t + (90 + j) * 1000, []);
-assert.equal(idle.g - oldGold, 1);
+assert.equal(idle.g - oldGold, 0);
 assert.equal(idle.boost, 19);
-assert.equal(idle.xp, 141);
+assert.equal(idle.xp, 7);
 console.log(
   "30s ticks, offline cap, unlocks, companion and boost transitions passed",
 );
 
 const economy = D.fresh("Sen", 0, t);
-assert.equal(D.bank(economy, t + 3600000).g, 60);
-assert.equal(D.bank(economy, t + 90000000).g, 1440);
-assert.equal(D.bank({ ...economy, dust: 50 }, t + 30000).g, 1);
+assert.equal(D.bank(economy, t + 3600000).g, 3);
+assert.equal(D.bank(economy, t + 90000000).g, 12);
+assert.equal(D.bank({ ...economy, dust: 50 }, t + 600000).g, 1);
 for (const mount of [0, 1, 2, 3]) {
   const a = { ...economy, mount, lv: 3, gear: [0, 0, 4, 0] };
   const b = { ...a };
   for (let j = 1; j <= 3600; j++) D.act(a, "claim", null, t + j * 1000, []);
   D.act(b, "claim", null, t + 3600000, []);
   assert.deepEqual([a.g, a.goldCarry, a.xp], [b.g, b.goldCarry, b.xp]);
-  assert.equal(a.g, 100 + Math.floor((126 * (100 + 5 * mount)) / 100));
+  assert.equal(a.g, 100 + Math.floor((126 * (100 + 5 * mount)) / 2000));
 }
-assert.equal(D.bank({ ...economy, mount: 3 }, t + 3600000).g, 69);
+assert.equal(D.bank({ ...economy, mount: 3 }, t + 3600000).g, 3);
 D.act(economy, "daily", null, t, []);
 D.act(economy, "mission", 0, t, []);
 assert.equal(economy.g, 140);
 console.log("Hourly economy, carry, bonuses, daily and offline cap passed");
 const veteran = { ...economy, lv: 11, gear: [30, 30, 30, 30], mount: 3 };
-assert.equal(D.bank(veteran, t + 86400000).g, 13413);
+assert.equal(D.bank(veteran, t + 86400000).g, 111);
 assert(
   D.info({ ...veteran, gear: [29, 29, 29, 29] }).cost.every((x) => x < 40000),
 );
@@ -464,7 +468,18 @@ for (const user of starters) {
 }
 assert.throws(() => doIt(chief, "explore", 1));
 assert.throws(() => doIt(chief, "explore", -1));
-for (let i = 0; i < 6; i++) assert(doIt(chief, "explore", 0).replay.reward);
+for (let i = 0; i < 7; i++) {
+  const now = t + i * 8000;
+  const before = { g: chief.g, xp: chief.xp };
+  const result = D.act(chief, "explore", 0, now, starters, () => 0.45);
+  assert(result.replay.win);
+  assert.equal(chief.g - before.g, i < 6 ? 6 : 4);
+  assert.equal(chief.xp - before.xp, i < 6 ? 240 : 160);
+}
+assert.equal(chief.travel.runs, 7);
+assert.equal(chief.tasks.counts[1], 40);
+assert.equal(chief.tasks.counts[4], 1600);
+assert(chief.xp > D.bank(chief, t + 14400000).xp);
 assert.throws(() => doIt(chief, "explore", 0));
 const basePower = D.info(chief).power;
 for (let i = 0; i < 6; i++) {
@@ -507,3 +522,27 @@ assert.equal(D.raid(starters, t + 28800000).hp, 3000);
 console.log(
   "Exploration, crafting, sockets, schools, guilds, war and shared boss passed",
 );
+const smith = D.fresh("Thợ", 0, t);
+smith.mats = [500, 500, 500];
+smith.g = 100000;
+const forge = (a, i) => D.act(smith, a, i, t, [smith]);
+assert.throws(() => forge("enhance", 0));
+assert.throws(() => forge("enhance", 6));
+for (let i = 0; i < 6; i++) {
+  forge("forge", i);
+  const before = D.info(smith);
+  forge("enhance", i);
+  assert(D.info(smith).power > before.power);
+  forge("enhance", i);
+  assert.throws(() => forge("enhance", i));
+  assert.throws(() => forge("salvage", i));
+}
+for (let j = 1; j < 6; j++) forge("forge", 0);
+for (let j = 2; j < 12; j++) forge("enhance", 0);
+assert.throws(() => forge("enhance", 0));
+forge("forge", 1);
+smith.g = 0;
+const stock = smith.mats[1];
+assert.throws(() => forge("enhance", 1));
+assert.equal(smith.mats[1], stock);
+console.log("Enhancement, caps, cost checks and stat gains passed");

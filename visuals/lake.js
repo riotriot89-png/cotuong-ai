@@ -236,7 +236,7 @@
     if (movie) return original(t, w, h);
     const wide = h <= 545 && w > h,
       desktop = w > 900 && h > 590;
-    const center = w / 2,
+    const center = wide ? w * 0.66 : w / 2,
       y = wide
         ? h * 0.48
         : desktop

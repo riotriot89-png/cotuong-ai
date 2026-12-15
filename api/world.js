@@ -301,6 +301,7 @@ module.exports = async (req, res) => {
           lv,
           gear,
           relic,
+          enhance,
           talent,
           sect,
           merit,
@@ -325,6 +326,7 @@ module.exports = async (req, res) => {
           lv,
           gear,
           relic,
+          enhance,
           talent,
           sect,
           merit,
@@ -388,6 +390,7 @@ module.exports = async (req, res) => {
         continue;
       }
       const operation = [
+        ...D.journeys,
         "admin",
         "register",
         "login",
