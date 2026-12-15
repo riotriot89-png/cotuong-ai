@@ -9,11 +9,12 @@ export function check(ok, msg) {
 export function newWorld() {
   return { users: [], supply: 0, last: 0, offers: [], ledger: [] };
 }
-export function player(name, coat, now) {
+export function player(name, coat, now, model = "f") {
   return {
     id: randomUUID(),
     name,
     coat,
+    model: model === "m" ? "m" : "f",
     money: 35000,
     energy: 100,
     rest: now,
@@ -69,6 +70,16 @@ export function act(w, p, b, t) {
     start = p.money,
     price = prices(w, t);
   check(b.version === p.version, "Dữ liệu đã đổi, hãy làm mới.");
+  if (a === "appearance") {
+    check(
+      ["m", "f"].includes(b.model) && [0, 1, 2, 3].includes(b.coat),
+      "Ngoại hình không hợp lệ",
+    );
+    p.model = b.model;
+    p.coat = b.coat;
+    p.version++;
+    return "Đã lưu nhân vật";
+  }
   if (a === "sweep") {
     check(
       ["hoe", "water", "sow", "harvest"].includes(b.task),

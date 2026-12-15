@@ -541,11 +541,11 @@ export function createEstate({ player, now, go, send, toast }) {
             .map(([id, [name, w, h, price]]) =>
               button(
                 "buy-" + id,
-                (["pond", "path", "bed", "fence"].includes(id)
-                  ? ""
-                  : '<img src="/' + id + '.webp" alt="">') +
+                '<img src="/' +
+                  id +
+                  '.webp" alt=""><strong>' +
                   name +
-                  "<small>" +
+                  "</strong><small>" +
                   w +
                   "×" +
                   h +
@@ -555,9 +555,10 @@ export function createEstate({ player, now, go, send, toast }) {
               ),
             )
             .join("") +
-          "</div>" +
+          '</div><div class="land-actions">' +
           button("edit", "Dời, xoay hoặc cất đồ") +
           button("expand", "Mở đất") +
+          "</div>" +
           stored
             .map((o) =>
               button(

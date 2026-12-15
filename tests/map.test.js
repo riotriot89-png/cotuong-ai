@@ -1,16 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  sites,
-  beds,
-  route,
-  allowed,
-  project,
-  unproject,
-  bedAt,
-} from "../src/farm.js";
-test("all plots and destinations are reachable without walking through obstacles", () => {
-  const stops = [...Object.values(sites), ...beds.map(([x, y]) => [x, y - 80])];
+import { sites, route, allowed, project, unproject } from "../src/farm.js";
+test("all trading destinations are reachable without walking through obstacles", () => {
+  const stops = Object.values(sites).filter(([x]) => x !== null);
   for (const [x, y] of stops)
     for (const [a, b] of stops) {
       if (a === x && b === y) continue;
@@ -19,9 +11,14 @@ test("all plots and destinations are reachable without walking through obstacles
       assert.ok(steps.every(([u, v]) => allowed(u, v)));
     }
 });
-test("tap projection and bed collision agree", () => {
-  beds.forEach(([x, y], i) => {
-    assert.equal(bedAt(...unproject(...project(x, y))), i);
-    assert.equal(allowed(x, y), false);
-  });
+test("village trading area has no plot collisions or farm destinations", () => {
+  assert.deepEqual(
+    Object.keys(sites).filter((k) => sites[k][0] !== null),
+    ["market", "exchange", "dock"],
+  );
+  for (const x of [472, 664, 856])
+    for (const y of [568, 744]) {
+      assert.equal(allowed(x, y), true);
+      assert.deepEqual(unproject(...project(x, y)).map(Math.round), [x, y]);
+    }
 });

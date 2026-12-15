@@ -67,7 +67,12 @@ export default async function game(req, res) {
             salt,
             key: key.toString("hex"),
             sessions: [],
-            p: player(name, [0, 1, 2, 3].includes(b.coat) ? b.coat : 0, t),
+            p: player(
+              name,
+              [0, 1, 2, 3].includes(b.coat) ? b.coat : 0,
+              t,
+              b.model,
+            ),
           };
           w.users.push(u);
         } else

@@ -63,3 +63,16 @@ test("Delivery, ownership, milling and staff costs", () => {
   run("sell", { item: "rice" }, q);
   assert.equal(q.items.rice, 0);
 });
+test("appearance persists independently of land and balance, with validation", () => {
+  const u = player("Nam", 2, 0, "m"),
+    world = newWorld();
+  assert.equal(u.model, "m");
+  const before = structuredClone(u);
+  const change = { action: "appearance", version: 0, model: "f", coat: 1 };
+  assert.throws(() => act(world, u, { ...change, coat: 5 }, 100));
+  assert.throws(() => act(world, u, { ...change, model: "unknown" }, 100));
+  assert.deepEqual(u, before);
+  act(world, u, change, 100);
+  assert.deepEqual(u, { ...before, coat: 1, model: "f", version: 1 });
+  assert.throws(() => act(world, u, change, 200));
+});

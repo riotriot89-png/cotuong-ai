@@ -80,6 +80,7 @@ $("nav").innerHTML = Object.entries(tabs)
   )
   .join("");
 $("#pins").innerHTML = Object.entries(sites)
+  .filter(([, v]) => v[0] !== null)
   .map(
     ([k, [, , n, i]]) =>
       '<button id="' +
@@ -131,7 +132,7 @@ function goal() {
   if (!p) return ["account", "Bắt đầu lập nghiệp"];
   if (p.shift)
     return p.shift.type === "fish"
-      ? ["dock", "Kéo lưới tại bến"]
+      ? ["fishing", "Kéo lưới ở nông trại"]
       : ["market", "Giao kiện hàng ở chợ"];
   if (p.batch) return ["home", "Nhận gạo từ xưởng"];
   if (p.items.rice) return ["market", "Bán gạo ở chợ"];
@@ -196,7 +197,7 @@ function updateFarm() {
   }
 }
 function refresh(near = game.near()) {
-  portrait(p?.coat || 0);
+  portrait(p?.coat || 0, p?.model);
   $("#name").textContent = p?.name || "Tạo nhân vật";
   $("#cash").innerHTML = p ? icon("Coins") + money(p.money) : "Đăng nhập  ›";
   $("#energy").innerHTML = p
@@ -255,7 +256,7 @@ async function call(action, extra = {}) {
     offset = (data.t || Date.now()) - Date.now();
     estate.sync(p, action);
     if (p && entered && !returnTo) estate.switchMap(true);
-    if (action === "expand") dialog.close();
+    if (action === "expand" || action === "appearance") dialog.close();
     refresh();
     if (data.msg) {
       toast(data.msg);
@@ -333,6 +334,39 @@ function tick() {
 }
 const noticeXu =
   '<aside class="xu"><b>Trò chơi miễn phí, phi lợi nhuận</b>Xu chỉ dùng trong Cơ Nghiệp Việt Online. Không thể nạp, rút hay quy đổi Xu và vật phẩm thành tiền thật. Không mua bán bằng tiền thật giữa người chơi.</aside>';
+function wardrobe() {
+  return (
+    '<div class="models">' +
+    ["f", "m"]
+      .map(
+        (m) =>
+          '<label><input type="radio" name="model" value="' +
+          m +
+          '" ' +
+          ((p?.model || "f") === m ? "checked" : "") +
+          '><span class="look ' +
+          m +
+          '"></span>' +
+          (m === "f" ? "Nữ" : "Nam") +
+          "</label>",
+      )
+      .join("") +
+    '</div><label>Màu áo<select name="coat">' +
+    ["Xanh ngọc", "Đỏ gạch", "Tím", "Xanh lá"]
+      .map(
+        (n, i) =>
+          '<option value="' +
+          i +
+          '" ' +
+          ((p?.coat || 0) === i ? "selected" : "") +
+          ">" +
+          n +
+          "</option>",
+      )
+      .join("") +
+    "</select></label>"
+  );
+}
 function go(k, redraw = false) {
   if (k === "use") {
     if (game.near()) go(game.near());
@@ -347,10 +381,6 @@ function go(k, redraw = false) {
   if (k === "full") {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen?.();
-    return;
-  }
-  if (k === "pig") {
-    toast("Chuồng heo · Đến chuồng trại phía chợ để chăm bò và gà");
     return;
   }
   if (k === "field") {
@@ -387,11 +417,12 @@ function go(k, redraw = false) {
           (reg ? "new" : "current") +
           '-password" minlength="10" maxlength="100" placeholder="Mật khẩu từ 10 ký tự">' +
           (reg
-            ? '<label>Màu áo<select name="coat"><option value="0">Xanh ngọc</option><option value="1">Đỏ gạch</option><option value="2">Tím</option><option value="3">Xanh lá</option></select></label><p>Khởi đầu với nhà, một thửa ruộng, cuốc, bình tưới, giống lúa và 35.000 Xu.</p>' +
+            ? wardrobe() +
+              "<p>Khởi đầu với nhà, một thửa ruộng, cuốc, bình tưới, giống lúa và 35.000 Xu.</p>" +
               noticeXu
             : "") +
           "<button>" +
-          (reg ? "Vào làng" : "Đăng nhập") +
+          (reg ? "Vào nông trại" : "Đăng nhập") +
           "</button></form>" +
           btn(
             reg ? "login" : "register",
@@ -406,6 +437,9 @@ function go(k, redraw = false) {
           row("Vốn hiện có", money(p.money)) +
           row("Vụ lúa", p.harvests) +
           row("Tài sản", "Nhà, ruộng" + (p.mill ? ", xưởng" : "")) +
+          "<form data-look>" +
+          wardrobe() +
+          "<button>Lưu nhân vật</button></form>" +
           act("logout", "Đăng xuất");
         break;
       case "map":
@@ -418,7 +452,16 @@ function go(k, redraw = false) {
               "</button>"
             : "") +
           "<p>Chọn nơi muốn đến để nhân vật tự tìm đường.</p>" +
-          Object.keys(sites).map(visit).join("");
+          [
+            "<b>Làng An Bình · Giao dịch</b>",
+            ...Object.keys(sites)
+              .filter((k) => sites[k][0] !== null)
+              .map(visit),
+            "<b>Nông trại riêng</b>",
+            ...Object.keys(sites)
+              .filter((k) => sites[k][0] === null)
+              .map(visit),
+          ].join("");
         break;
       case "guide":
         html =
@@ -483,13 +526,17 @@ function go(k, redraw = false) {
               ? act("feed", "Cho ăn · 2 kg bắp")
               : visit("field"));
         break;
-      case "dock":
+      case "fishing":
         html = p.shift
           ? p.shift.type === "fish"
             ? timer(p.shift.end, "catch", "Kéo lưới")
             : visit("market")
-          : act("shift", "Chở hàng tới chợ · 12.500 Xu", "Anchor") +
-            act("fish", "Thả lưới · 18 giây", "Fish");
+          : act("fish", "Thả lưới · 18 giây", "Fish");
+        break;
+      case "dock":
+        html = p.shift
+          ? visit(p.shift.type === "fish" ? "fishing" : "market")
+          : act("shift", "Nhận đơn giao hàng tới chợ · 12.500 Xu", "Anchor");
         break;
       case "market":
         html =
@@ -521,7 +568,11 @@ function go(k, redraw = false) {
                   : ""),
             )
             .join("") +
-          "<b>Chợ người chơi · Lô 6 kg lúa</b>" +
+          visit("exchange");
+        break;
+      case "exchange":
+        html =
+          "<b>Ký gửi · Lô 6 kg lúa</b>" +
           noticeXu +
           btn("reload", "Cập nhật giá và lô hàng") +
           (p.items.paddy >= 6
@@ -542,7 +593,7 @@ function go(k, redraw = false) {
             : "<p>Chưa có lô ký gửi.</p>");
         break;
       case "reload":
-        screen = "market";
+        screen = "exchange";
         call("state");
         return;
       case "settings": {
@@ -638,6 +689,9 @@ function direct(k) {
   if (sites[k]) game.visit(k);
   else go(k);
 }
+dialog.oncancel = () => {
+  if (screen === "catalog") estate.dispatch("done");
+};
 dialog.onclose = () => {
   if (!dialog.open) document.body.append($("#toast"));
 };
@@ -651,6 +705,7 @@ document.onclick = (e) => {
     return;
   }
   if (el.id === "close") {
+    if (screen === "catalog") estate.dispatch("done");
     returnTo = null;
     dialog.close();
   } else if (el.id === "quest") direct(goal()[0]);
@@ -676,7 +731,7 @@ document.onsubmit = (e) => {
   e.preventDefault();
   const b = Object.fromEntries(new FormData(e.target));
   b.coat = Number(b.coat);
-  call(screen, b);
+  call(e.target.hasAttribute("data-look") ? "appearance" : screen, b);
 };
 document.onchange = (e) => {
   const { set, key } = e.target.dataset,

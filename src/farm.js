@@ -1,16 +1,12 @@
 import { growth } from "../shared/rice.js";
-export const beds = Array.from({ length: 6 }, (_, i) => [
-  472 + 192 * (i % 3),
-  568 + 176 * Math.floor(i / 3),
-]);
-export const bedAt = (x, y) =>
-  beds.findIndex(([a, b]) => Math.abs(x - a) < 84 && Math.abs(y - b) < 66);
 export const sites = {
-  home: [496, 360, "Nhà & xưởng", "House"],
   market: [1112, 360, "Chợ quê", "Store"],
-  field: [664, 488, "Ruộng lúa", "Wheat"],
-  pen: [1184, 648, "Chuồng trại", "Sprout"],
-  dock: [1120, 808, "Bến đò", "Anchor"],
+  exchange: [496, 360, "Chợ người chơi", "Coins"],
+  dock: [1120, 808, "Bến giao hàng", "Anchor"],
+  home: [null, null, "Nhà & xưởng", "House"],
+  field: [null, null, "Ruộng của tôi", "Wheat"],
+  pen: [null, null, "Chuồng trại", "Sprout"],
+  fishing: [null, null, "Câu cá", "Fish"],
 };
 const trees = [
   [274, 265, 0.94],
@@ -40,18 +36,18 @@ const palms = [
   [1478, 881, 0.94],
   [926, 343, 0.8],
 ];
-const obstacles = [
-  [80, 572, 328, 755],
-  [1200, 562, 1460, 754],
-];
+const obstacles = [];
 export const props = [];
 function prop(id, x, y, w, h, bw, bh, key) {
   props.push({ id, x, y, w, h, key });
   if (bw) obstacles.push([x - bw / 2, y - bh, x + bw / 2, y + 4]);
 }
-prop("house", 496, 334, 332, 246, 246, 138, "home");
+prop("house", 496, 334, 332, 246, 246, 138, "exchange");
 prop("market", 1112, 334, 278, 202, 220, 104, "market");
-prop("mill", 152, 502, 241, 198, 179, 118, "home");
+prop("market", 650, 684, 238, 172, 180, 88, "market");
+for (const x of [465, 825, 985]) prop("flowers", x, 630, 74, 55, 48, 24);
+prop("mango", 320, 720, 190, 176, 43, 32);
+prop("palm", 1290, 700, 174, 225, 34, 24);
 for (const [x, y, s] of trees) prop("mango", x, y, 178 * s, 167 * s, 45, 42);
 for (const [x, y, s] of palms) prop("palm", x, y, 162 * s, 213 * s, 29, 26);
 for (const [a, b, y] of [
@@ -76,7 +72,7 @@ export function allowed(x, y) {
     (y > river(x) - 6 && !(x > 1065 && x < 1175 && y < 946))
   )
     return false;
-  if (bedAt(x, y) !== -1) return false;
+
   return !obstacles.some(
     ([a, b, d, e]) => x > a - 6 && x < d + 6 && y > b - 4 && y < e + 4,
   );
@@ -189,7 +185,7 @@ export function terrain(cx, cy, privateFarm = false) {
             ? "#4ab9aa"
             : "#279a97";
     if (d < 0) return d < -10 ? "#efbd77" : "#dbac62";
-    if (x > 372 && x < 955 && y > 490 && y < 825) return "#a2ae46";
+
     return d < 5
       ? "#b7c250"
       : Math.sin(x * 0.024 + y * 0.014) + Math.sin(y * 0.041 - x * 0.03) > 0.5
@@ -469,16 +465,7 @@ function tuft(level) {
     }
   return c.canvas;
 }
-export function drawBed(
-  c,
-  index,
-  cell,
-  clock,
-  t,
-  selected,
-  fx,
-  location = beds[index],
-) {
+export function drawBed(c, index, cell, clock, t, selected, fx, location) {
   const [x, y] = location,
     f = growth(cell, clock),
     age = fx && fx.index === index ? (t - fx.at) / 1000 : 99;
@@ -584,79 +571,10 @@ for (let j = 0; j < 16; j++) {
   prop("palm", -27, j * 107, 159, 205, 0, 0);
   prop("mango", 1570, j * 103, 167, 149, 0, 0);
 }
-export const pens = [
-  [80, 572, 328, 755],
-  [1200, 562, 1460, 754],
-];
-export function rails(c, front) {
-  for (const [a, b, x, y] of pens) {
-    const ox = front ? x : a,
-      oy = front ? y : b;
-    for (let i = 0; i <= 5; i++) {
-      const px = a + ((x - a) * i) / 5,
-        py = b + ((y - b) * i) / 5;
-      for (const z of [9, 21]) {
-        for (const [u, v, U, V] of [
-          [a, oy, x, oy],
-          [ox, b, ox, y],
-        ]) {
-          if (i) continue;
-          stroke(c, u - z, v - z, U - z, V - z, "#6e3d21", 8);
-          stroke(c, u - z - 1, v - z - 1, U - z - 1, V - z - 1, "#e6ad65", 5);
-        }
-      }
-      for (const [u, v] of [
-        [px, oy],
-        [ox, py],
-      ]) {
-        stroke(c, u, v, u - 30, v - 30, "#6a3920", 10);
-        stroke(c, u - 1, v - 1, u - 30, v - 30, "#bf7f42", 7);
-        ellipse(c, u - 30, v - 30, 5, 5, "#ffda8b");
-      }
-    }
-  }
-}
-export function herd(c, t, detail) {
-  rails(c, false);
-  for (let i = 0; i < 10; i++) {
-    const pig = i < 4,
-      hen = i >= 7;
-    const x =
-      (pig ? 130 : 1250) + (i % 3) * 55 + Math.sin(t / 1600 + i * 8) * 20;
-    const y = 610 + (i % 2) * 80 + Math.cos(t / 1800 + i * 7) * 21;
-    const img = asset(pig ? "pig" : hen ? "hen" : "cow");
-    if (!img.naturalWidth) continue;
-    c.save();
-    c.translate(x, y);
-    upright(c);
-    const w = pig ? 65 : hen ? 34 : 82;
-    ellipse(c, 0, -3, w * 0.46, w * 0.13, "#47301155");
-    c.scale(Math.cos(t / 1600 + i * 8) > 0 ? -1 : 1, 1);
-    c.rotate(detail ? Math.sin(t / 160 + i) * 0.04 : 0);
-    c.drawImage(
-      img,
-      -w / 2,
-      -w * 0.85 + (detail ? Math.sin(t / 123 + i) * 1.7 : 0),
-      w,
-      w * 0.85,
-    );
-    c.restore();
-  }
-  const trough = asset("trough");
-  if (trough.naturalWidth)
-    for (const a of [275, 1414]) {
-      c.save();
-      c.translate(a, 700);
-      upright(c);
-      c.drawImage(trough, -34, -42, 63, 48);
-      c.restore();
-    }
-  rails(c, true);
-}
 // Clip the motion to the same short interval as the matching soil effect.
 export function drawTool(c, fx, t, x, y, location) {
   if (!fx || t - fx.at > 900) return;
-  const [a, b] = project(...(location || beds[fx.index]));
+  const [a, b] = project(...location);
   if (Math.hypot(x - a, y - b) > 135) return;
   const f = (t - fx.at) / 900;
   const angle = Math.sin(f * Math.PI * 3);

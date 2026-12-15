@@ -78,21 +78,6 @@
 #workbench span {
   font-size: 14px;
 }
-.blueprints {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 9px;
-}
-.blueprints button {
-  display: grid;
-  gap: 2px;
-  padding: 7px 4px;
-  font-weight: bold;
-}
-.blueprints small {
-  font-weight: 500;
-  font-size: 12px;
-}
 body.estate #quest {
   bottom: var(--b);
   top: auto;
@@ -141,24 +126,131 @@ body.estate #toast {
     font-size: 11px;
   }
 }
-.blueprints button {
-  position: relative;
-}
-.blueprints button:has(img) {
-  padding-left: 44px;
-}
-.blueprints button img {
-  position: absolute;
-  top: 50%;
-  left: 4px;
-  transform: translateY(-50%);
-  width: 39px;
-  height: 41px;
-  object-fit: contain;
-}
 @media (min-width: 921px) and (pointer: fine) {
   body.estate #use {
     min-width: 140px;
     white-space: nowrap;
+  }
+}
+body dialog:has(.blueprints):not(#rotate) {
+  width: min(800px, 94vw);
+  padding: 0 18px 16px;
+  max-height: 92dvh;
+}
+dialog:has(.blueprints) h2 {
+  margin: 0;
+}
+dialog:has(.blueprints) section > p {
+  margin: 0;
+  font-weight: 600;
+  color: #704529;
+}
+.blueprints,
+.land-actions,
+.models {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.land-actions,
+.models {
+  grid-template-columns: 1fr 1fr;
+}
+body dialog .blueprints button,
+.models label {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  grid-template-rows: auto auto;
+  align-items: center;
+  text-align: left;
+  justify-content: stretch;
+  column-gap: 7px;
+  row-gap: 1px;
+  padding: 7px 6px;
+  min-height: 74px;
+  background: #fff5d4;
+  color: #492c27;
+  border: 2px solid #b97a42;
+  border-radius: 6px;
+  box-shadow:
+    0 3px #885235,
+    inset 0 -4px #edc985;
+  font-size: 14px;
+}
+.blueprints img {
+  grid-row: span 2;
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 1px #68370b40);
+}
+.blueprints strong {
+  align-self: end;
+}
+.blueprints small {
+  color: #864227;
+  font-size: 11.5px;
+  font-weight: 600;
+  align-self: start;
+}
+body dialog .blueprints button:is(:hover, :focus-visible),
+.models label:has(:checked) {
+  background: #ffdf89;
+  border-color: #a02f2e;
+}
+.models label {
+  cursor: pointer;
+  grid-template-columns: 18px 1fr auto;
+  grid-template-rows: auto;
+  padding: 4px 12px;
+}
+.models input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  accent-color: #94292a;
+  margin: 0;
+  padding: 0;
+}
+.look {
+  width: 60px;
+  height: 74px;
+  background: url(/farmer.webp) left top/400% 200%;
+}
+.look.m {
+  background-image: url(/farmer-m.webp);
+}
+@media (max-width: 780px) {
+  .blueprints {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 590px) {
+  .blueprints {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-height: 475px) {
+  body dialog:has(.blueprints):not(#rotate) {
+    padding: 0 12px 10px;
+  }
+  dialog:has(.blueprints) section {
+    gap: 7px;
+  }
+  dialog:has(.blueprints) section > p {
+    font-size: 12px;
+  }
+  .blueprints {
+    gap: 7px;
+  }
+  body dialog .blueprints button {
+    min-height: 55px;
+    grid-template-columns: 44px 1fr;
+    padding: 3px 5px;
+    font-size: 13px;
+  }
+  .blueprints img {
+    width: 44px;
+    height: 44px;
   }
 }

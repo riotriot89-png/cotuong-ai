@@ -1,119 +1,24 @@
 import { centerOf } from "../shared/land";
 import {
   drawTool,
-  beds,
-  bedAt,
   sites,
   props,
   allowed,
   route,
   groundLayer,
   drawProp,
-  drawBed,
-  herd,
-  pens,
   project,
   unproject,
 } from "./farm";
-import { plots, priority } from "../shared/rice";
+import { priority } from "../shared/rice";
 export { sites };
 const $ = (s) => document.querySelector(s);
 export const settings = JSON.parse(localStorage.cnv || "{}");
 export function save() {
   localStorage.cnv = JSON.stringify(settings);
 }
-const colors = ["#157f8c", "#b94039", "#763e85", "#3d6e31"];
-function sprite(c, x, y, s, coat, step, dir, shadow, job) {
-  c.save();
-  c.translate(x, y);
-  c.scale(s * dir, s);
-  function oval(x, y, a, b, f) {
-    c.fillStyle = f;
-    c.beginPath();
-    c.ellipse(x, y, a, b, 0, 0, 7);
-    c.fill();
-  }
-  function line(d, f, w = 1) {
-    const path = new Path2D(d);
-    if (f) {
-      c.fillStyle = f;
-      c.fill(path);
-    }
-    c.lineWidth = w;
-    c.stroke(path);
-  }
-  c.strokeStyle = "#482e21";
-  c.lineJoin = c.lineCap = "round";
-  if (shadow) oval(2, 0, 23, 6, "#4c321653");
-  for (let i of [-1, 1]) {
-    const a = i * (7 + step * 5),
-      h = i * step * 4;
-    oval(a + 2, h - 4, 8, 4, "#35261e");
-    oval(a + 2, h - 6, 7, 3, "#a65e32");
-    line("M" + i * 7 + " -26 L" + a + " " + (h - 8), null, 12);
-    c.strokeStyle = "#243644";
-    line("M" + i * 7 + " -26 L" + a + " " + (h - 9), null, 9);
-    c.strokeStyle = "#482e21";
-  }
-  c.translate(0, -Math.abs(step) * 2);
-  if (job) c.rotate(0.18 + 0.12 * step);
-  line(
-    "M-14 -20 Q-15 -52 0 -49 Q16 -50 15 -20 Q3 -16 -14 -20",
-    colors[coat],
-    2,
-  );
-  c.strokeStyle = "#ffe49c";
-  line("M0 -40 L3 -21 M-8 -43 L1 -35 L9 -42", null, 1.6);
-  c.strokeStyle = "#462c21";
-  for (let i of [-1, 1]) {
-    let a = i * (16 - step * 5);
-    oval(a, -22, 5, 6, "#ffbd7e");
-    line("M" + i * 11 + " -39 L" + a + " -27", null, 11);
-    c.strokeStyle = colors[coat];
-    line("M" + i * 11 + " -39 L" + a + " -27", null, 8);
-    c.strokeStyle = "#462c21";
-  }
-  oval(0, -54, 19, 18, "#312323");
-  oval(2, -53, 16, 15, "#d18b53");
-  oval(3, -52, 15, 13, "#ffca8c");
-  for (let i of [-1, 1]) {
-    oval(i * 7 + 5, -52, 2.4, 3.5, "#34211e");
-    oval(i * 7 + 5.6, -53, 1, 1, "white");
-    oval(i * 10 + 4, -47, 3, 1.7, "#ee8c68");
-  }
-  line("M2 -45 Q5 -42 8 -45", null, 1.3);
-  line("M-19 -59 Q-8 -85 19 -60 L13 -56 L2 -62 Q-6 -54 -19 -54", "#35251e");
-  oval(0, -64, 29, 7, "#764024");
-  line("M-29 -65 Q-10 -81 0 -85 Q15 -78 29 -65 Q5 -56 -29 -65", "#ffe393", 2);
-  c.strokeStyle = "#c58937";
-  for (let i = -24; i <= 24; i += 6)
-    line("M0 -83 L" + i + " " + (-61 - Math.abs(i) * 0.16), null, 0.8);
-  line("M-27 -66 Q0 -59 27 -66", null, 2);
-  c.restore();
-}
-const atlas = document.createElement("canvas");
-atlas.width = 64 * 10 * 2;
-atlas.height = 100 * 4 * 2;
-const ac = atlas.getContext("2d");
-ac.scale(2, 2);
-for (let k = 0; k < 4; k++)
-  for (let f = 0; f < 10; f++)
-    sprite(
-      ac,
-      f * 64 + 32,
-      k * 100 + 94,
-      1,
-      k,
-      f === 0 ? 0 : Math.sin((f * Math.PI) / 4),
-      1,
-      false,
-      f === 9,
-    );
-export function portrait(coat) {
-  const c = $("#face").getContext("2d");
-  c.clearRect(0, 0, 96, 96);
-  sprite(c, 48, 144, 1.65, coat, 0, 1, false, false);
-}
+import { drawPerson } from "./characters";
+export { portrait } from "./characters";
 export function scene({ go, getPlayer, refresh, now, estate }) {
   const cv = $("#world"),
     c = cv.getContext("2d", { alpha: false }),
@@ -127,6 +32,7 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
     zoom = 1,
     scale = 1,
     dir = 1,
+    back = false,
     target,
     near = "",
     keys = {},
@@ -151,24 +57,19 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
     pan = [0, 0];
   }
   function choose(index) {
-    if (index >= beds.length && !estate.active) estate.switchMap(true);
-    if (estate.active) return estate.approach(estate.bed(index));
-    if (selected === index && near === "field") {
-      go("field");
-      return;
-    }
-    const [a, b] = beds[index];
-    walk(a, b - 80, "field", index);
+    if (!getPlayer()) return go("account");
+    if (!estate.active) estate.switchMap(true);
+    estate.approach(estate.bed(index));
   }
   function visit(k) {
-    if (k === "field") {
-      choose(priority(getPlayer() || {}, now()));
-      return;
-    }
-    if (estate.active) {
+    if (sites[k][0] === null) {
+      if (!getPlayer()) return go("account");
+      if (!estate.active) estate.switchMap(true);
+      if (k === "field") return choose(priority(getPlayer(), now()));
       if (k === "home") return estate.approach(estate.home());
-      estate.switchMap(false);
+      return go(k);
     }
+    if (estate.active) estate.switchMap(false);
     if (near === k) go(k);
     else walk(...sites[k].slice(0, 2), k);
   }
@@ -276,21 +177,15 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
         estate.tap(a, b, u, v);
         return;
       }
-      const cell = bedAt(a, b);
+
       const building = props.find((o) => {
         const [px, py] = project(o.x, o.y);
         return (
           o.key && Math.abs(u - px) < o.w * 0.44 && v <= py && v > py - o.h
         );
       });
-      if (cell >= 0) choose(cell);
-      else if (building) visit(building.key);
-      else if (
-        pens.some(([l, t, r, d]) => a >= l && a <= r && b >= t && b <= d)
-      ) {
-        if (a < 400) walk(344, 648, "pig");
-        else visit("pen");
-      } else if (b > 810 && a > 1020 && a < 1450) visit("dock");
+      if (building) visit(building.key);
+      else if (b > 810 && a > 1020 && a < 1450) visit("dock");
       else if (allowed(a, b)) walk(a, b);
     }
     touch.delete(e.pointerId);
@@ -365,6 +260,7 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
       if (canWalk(x + a * speed, y)) x += a * speed;
       if (canWalk(x, y + b * speed)) y += b * speed;
       if (dx) dir = Math.sign(dx);
+      back = dy < -0.05;
       pan = [0, 0];
     }
     if (target) {
@@ -372,6 +268,7 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
       while (remaining > 0 && target.path.length) {
         const [a, b] = target.path.at(-1),
           d = Math.hypot(a - x, b - y);
+        back = a - x + b - y < -0.05;
         if (a - x !== b - y) dir = Math.sign(a - x - b + y);
         if (d <= remaining) {
           x = a;
@@ -419,8 +316,7 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
     );
     const reach = (w / 1.72 + h / 2) / scale;
     const [mx, my] = unproject(cx, cy);
-    const clock = now(),
-      cells = plots(p || {});
+    const clock = now();
     const sprites = [];
     if (estate.active) {
       const current = estate.draw(c, t, clock, x, y, fx, sprites, {
@@ -451,33 +347,24 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
         t,
         settings.water ?? q > 0,
       );
-      herd(c, t, q > 0);
-      const dist = (i) => Math.hypot(x - beds[i][0], y - beds[i][1]);
-      const closest = beds.findIndex((_, i) => dist(i) < 101);
-      const newCell =
-        selected >= 0 && dist(selected) < 121 ? selected : closest;
-      let next = newCell >= 0 ? "field" : "";
+      let next = "";
       for (const [k, [a, b]] of Object.entries(sites)) {
+        if (a === null) continue;
         const el = pins[k],
           [u, v] = project(a, b);
         const ax = (u - left) * scale,
           ay = (v - top) * scale;
         el.style.display =
-          k === "field" || ax < 45 || ax > w - 45 || ay < 105 || ay > h - 95
-            ? "none"
-            : "";
+          ax < 45 || ax > w - 45 || ay < 105 || ay > h - 95 ? "none" : "";
         el.style.left = clamp(ax, 74, w - 74) + "px";
         el.style.top = ay + 10 + "px";
-        if (k !== "field" && Math.hypot(x - a, y - b) < 84) next = k;
+        if (Math.hypot(x - a, y - b) < 84) next = k;
         el.classList.toggle("near", next === k);
       }
-      if (next !== near || selected !== newCell) {
-        selected = newCell;
+      if (next !== near) {
         near = next;
         refresh(near);
       }
-      for (let i = 0; i < 6; i++)
-        drawBed(c, i, cells[i], clock, t, selected === i, fx);
       c.restore();
 
       for (const o of props) {
@@ -550,7 +437,14 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
         c.ellipse(0, 0, 25, 7, 0, 0, 7);
         c.fill();
       }
-      c.drawImage(atlas, 128 * f, 200 * k, 128, 200, -32, -94, 64, 100);
+      drawPerson(
+        c,
+        size === 1 ? p?.model || "f" : k % 2 ? "m" : "f",
+        k,
+        f,
+        size === 1 && back,
+        t,
+      );
       c.restore();
     }
     c.fillStyle = "#fff4a5";
@@ -643,6 +537,8 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
     reset: (a, b) => {
       stop();
       pan = [0, 0];
+      back = false;
+      pose = 0;
       x = a;
       y = b;
       [cx, cy] = project(x, y);
@@ -661,16 +557,13 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
     choose,
     work: (action, index, crop) => {
       const at = performance.now();
+      if (index == null || !estate.active) return;
+      const [a, b] = project(...centerOf(estate.bed(index)));
+      const [u, v] = project(x, y);
+      dir = a > u ? 1 : -1;
+      back = b < v;
       pose = at + 900;
-      if (index != null && (estate.active || beds[index]))
-        dir =
-          project(
-            ...(estate.active ? centerOf(estate.bed(index)) : beds[index]),
-          )[0] > project(x, y)[0]
-            ? 1
-            : -1;
-      if (index != null && (estate.active || beds[index]))
-        fx = { action, index, at, crop };
+      fx = { action, index, at, crop };
     },
   };
 }
