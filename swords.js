@@ -322,6 +322,83 @@ function wakes(cloud) {
   glow.frustumCulled = false;
   return glow;
 }
+// Short, tapered afterimages for the brighter blades during a change of formation.
+// Sample at a fixed interval so trail length doesn't depend on the refresh rate.
+function flightTrails(scene, particles) {
+  const selected = particles.filter((q) => q.r > 0.78);
+  const segments = 7,
+    stride = segments * 2;
+  const positions = new T.BufferAttribute(
+    new Float32Array(selected.length * stride * 3),
+    3,
+  );
+  positions.setUsage(T.DynamicDrawUsage);
+  const colors = new T.BufferAttribute(
+    new Float32Array(selected.length * stride * 4),
+    4,
+  );
+  colors.setUsage(T.DynamicDrawUsage);
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute("position", positions);
+  geometry.setAttribute("color", colors);
+  const lines = new T.LineSegments(
+    geometry,
+    new T.LineBasicMaterial({ ...additive, vertexColors: true }),
+  );
+  lines.frustumCulled = false;
+  scene.add(lines);
+  const history = selected.map(() =>
+    Array.from({ length: segments }, () => new T.Vector3()),
+  );
+  let elapsed = 0;
+  return {
+    reset() {
+      elapsed = 0;
+      selected.forEach((q, i) => {
+        for (const v of history[i]) v.copy(q.point);
+      });
+    },
+    step(dt, active) {
+      lines.visible = active;
+      if (!active) return;
+      elapsed += dt;
+      const sample = elapsed >= 1 / 36;
+      if (sample) elapsed %= 1 / 36;
+      let k = 0;
+      for (let i = 0; i < selected.length; i++) {
+        const q = selected[i],
+          tail = history[i];
+        let previous = q.point;
+        for (let j = 0; j < segments; j++) {
+          const next = tail[j];
+          positions.setXYZ(k, previous.x, previous.y, previous.z);
+          positions.setXYZ(k + 1, next.x, next.y, next.z);
+          colors.setXYZW(k, 0.16, 0.89, 1, q.shine * (1 - j / segments) ** 2);
+          colors.setXYZW(
+            k + 1,
+            0.16,
+            0.89,
+            1,
+            q.shine * (1 - (j + 1) / segments) ** 2,
+          );
+          previous = next;
+          k += 2;
+        }
+        if (sample) {
+          for (let j = segments - 1; j > 0; j--) tail[j].copy(tail[j - 1]);
+          tail[0].copy(q.point);
+        }
+      }
+      positions.needsUpdate = colors.needsUpdate = true;
+    },
+  };
+}
+const ease = (a, b, x) => {
+  if (a === b) return x >= b ? 1 : 0;
+  const u = min(1, max(0, (x - a) / (b - a)));
+  return u * u * (3 - 2 * u);
+};
+
 export function swordCloud(scene) {
   const material = new T.MeshBasicMaterial({
     vertexColors: true,
@@ -397,6 +474,20 @@ export function swordCloud(scene) {
       f,
       a,
       point: new T.Vector3(),
+      start: new T.Vector3(),
+      departure: new T.Vector3(),
+      velocity: new T.Vector3(),
+      goal: new T.Vector3(),
+      startDir: new T.Vector3(),
+      targetDir: new T.Vector3(),
+      slot: 0,
+      azimuth: 0,
+      startSize: 0,
+      delay: 0,
+      duration: 0,
+      bend: 0,
+      flow: 0,
+      shine: 0,
       dir: new T.Vector3(0, 1, 0),
       scale: 0,
       phase: 0,
@@ -435,6 +526,21 @@ export function swordCloud(scene) {
     glow(stars, 0xffdfa3, r * cos(a), r * sin(a), 0, 0.022, 0.54, 1);
   }
   scene.add(stars, sparks);
+  const trails = flightTrails(scene, particles);
+  const tangent = new T.Vector3(),
+    previous = new T.Vector3(),
+    delta = new T.Vector3();
+  const turn = new T.Quaternion(),
+    identity = new T.Quaternion();
+  function steer(direction, target, weight) {
+    if (weight === 0) return;
+    if (weight === 1) {
+      direction.copy(target);
+      return;
+    }
+    turn.setFromUnitVectors(direction, target).slerp(identity, 1 - weight);
+    direction.applyQuaternion(turn);
+  }
   const trail = wakes(cloud);
   scene.add(...halo, hero, cloud, trail, dust);
   const obj = new T.Object3D(),
@@ -449,21 +555,99 @@ export function swordCloud(scene) {
   let mode = -1,
     age = 10,
     first = true,
-    heroSize = 0,
-    gateAlpha = 0;
-  function cast(id) {
-    mode = id;
-    age = first ? 10 : 0;
+    finish = 0;
+  let heroSize = 0,
+    gateAlpha = 0,
+    gateRadius = 2.54,
+    gateX = 0,
+    gateY = 0.23;
+  let heroFrom = 0,
+    gateFrom = 0,
+    glowFrom = 0.12,
+    lastTime = 0,
+    formationTime = 0;
+  // Assign nearby blades to the inner circles first. Preserve their angular
+  // order so they sweep around the seal instead of crossing through its core.
+  const rings = particles.slice();
+  const originY = 0.23;
+  let ringStart = 0;
+  function arrangeRings() {
+    ringStart = formationTime;
+    const radiusSq = (q) => q.point.x ** 2 + (q.point.y - originY) ** 2;
+    rings.sort((a, b) => radiusSq(a) - radiusSq(b));
+    for (const q of rings)
+      q.azimuth = Math.atan2(q.point.y - originY, q.point.x);
+    for (let i = 0; i < N; i += 120) {
+      const band = rings
+        .slice(i, i + 120)
+        .sort((a, b) => a.azimuth - b.azimuth);
+      for (let j = 0; j < 120; j++) band[j].slot = i + j;
+    }
   }
-  function step(t, dt, aspect, x, y, tilt, pitch, cameraZ, dual) {
-    age += dt;
-    const idle = mode === -1;
-    const pulse = idle ? 0 : Math.exp(-age * 4);
-    const lag = first
-      ? 1
-      : 1 - Math.exp(-dt * (idle ? 3.2 : mode === 3 || mode === 9 ? 18 : 8));
+  function cast(id) {
+    if (id === mode) return;
+    mode = id;
+    age = 0;
+    finish = 0;
+    heroFrom = heroSize;
+    gateFrom = gateAlpha;
+    glowFrom = trail.material.uniforms.gain.value;
+    const guided = id === 3 || id === 9;
+    const idle = id === -1;
+    if (id === 1) arrangeRings();
+    // Use the actual in-flight pose, even if the previous cast was interrupted.
+    for (let i = 0; i < N; i++) {
+      const q = particles[i];
+      q.start.copy(q.point);
+      q.startDir.copy(q.dir);
+      q.departure.copy(q.velocity).clampLength(0, 4);
+      q.startSize = q.scale;
+      q.flow = 0;
+      q.shine = 0;
+      // Rings close from the inside out. Other forms travel in staggered waves.
+      const band =
+        id === 1
+          ? Math.floor(q.slot / 120) / 9
+          : id === 8
+            ? 1 - q.s
+            : q.a / TAU;
+      const wave = 0.76 * band + 0.24 * q.f;
+      const lead = guided && i % 8 === 0;
+      q.delay = lead ? 0.08 * q.f : wave * (idle ? 0.46 : guided ? 0.88 : 1.16);
+      q.duration = lead
+        ? 0.6 + 0.18 * q.s
+        : idle
+          ? 1.04 + 0.36 * q.s
+          : guided
+            ? 1.24 + 0.36 * q.s
+            : 1.57 + 0.43 * q.s;
+      q.bend = (id === 1 ? -1.04 : idle ? -0.58 : 0.77) * (0.68 + 0.64 * q.r);
+      finish = max(finish, q.delay + q.duration);
+    }
+    trails.reset();
+  }
+  function step(time, dt, aspect, x, y, tilt, pitch, cameraZ, dual, rate = 1) {
+    const idle = mode === -1,
+      guided = mode === 3 || mode === 9;
+    const elapsed = max(0, time - lastTime);
+    lastTime = time;
+    const newPath = age === 0;
+    // Keep fingertip response and release independent of the cinematic speed.
+    age += dt * (idle || guided ? 1 : rate);
+    const forming = age < finish;
+    // Slow the pattern's own spin while blades turn into their approach.
+    const settle = ease(0, finish || 1, age);
+    const travel = elapsed * (0.18 + 0.82 * settle);
+    formationTime += travel;
+    const t = formationTime;
+    const pulse = idle ? 0 : sin(PI * settle) ** 2;
+    const lag = first ? 1 : 1 - Math.exp(-dt * (idle ? 3.2 : guided ? 18 : 8));
     const showGate = mode >= 0 && mode < 5;
-    gateAlpha += ((showGate ? 1 : 0) - gateAlpha) * lag;
+    gateAlpha = T.MathUtils.lerp(
+      gateFrom,
+      showGate ? 1 : 0,
+      ease(0, 0.7 * finish || 1, age),
+    );
     const reach = cameraZ / 3;
     const span = reach * aspect;
     const tight = min(1, aspect * 1.36);
@@ -485,20 +669,22 @@ export function swordCloud(scene) {
     const focusX = x * half * 0.97 * distanceRatio,
       focusY = y * 4.8 * distanceRatio;
     const ringDepth = 1 + 3.3 / cameraZ;
-    const originY = 0.23;
     const bank = 0.34 + 0.12 * sin(t * 0.27) + tilt * 0.55;
     const ca = cos(bank),
       sa = sin(bank);
-    heroSize +=
-      ((!showGate || mode === 3 || mode === 2
+    const heroTarget =
+      !showGate || mode === 3 || mode === 2
         ? 0
         : mode === 4
           ? 1.2
           : mode === 1
             ? 0.68
-            : 1) -
-        heroSize) *
-      lag;
+            : 1;
+    heroSize = T.MathUtils.lerp(
+      heroFrom,
+      heroTarget,
+      ease(0, heroTarget ? finish * 0.74 : finish * 0.42, age),
+    );
     hero.visible = heroSize > 0.02;
     hero.position.set(
       0.09 * sin(t * 0.61) + tilt * 0.32,
@@ -519,8 +705,9 @@ export function swordCloud(scene) {
       mode === 3 ? focusY : originY,
       -6,
     );
-    flash.material.opacity = pulse * 0.8;
-    mist.material.opacity = idle ? 0.16 : 0.66;
+    flash.material.opacity = pulse * 0.37;
+    mist.material.opacity +=
+      ((idle ? 0.16 : 0.66) - mist.material.opacity) * lag;
     cursor.visible = mode === 3 || mode === 9;
     secondCursor.visible = mode === 9;
     if (mode === 9) {
@@ -534,19 +721,23 @@ export function swordCloud(scene) {
       (0.68 + 0.32 * compact);
     sparks.rotation.set(0.27 * sin(t * 0.33), 0.24 * cos(t * 0.32), t * 0.14);
     sparks.material.opacity = 0.78 + 0.21 * sin(t * 2);
-    stars.visible = showGate && mode !== 3;
+    stars.visible = showGate && mode !== 3 && gateAlpha > 0.01;
+    if (stars.visible)
+      for (const star of stars.children)
+        star.material.opacity = gateAlpha * 0.86;
+    if (showGate) {
+      gateRadius += (radius - gateRadius) * (1 - Math.exp(-dt * 3.6));
+      gateX += ((mode === 3 ? focusX : tilt * 0.2) - gateX) * lag;
+      gateY += ((mode === 3 ? focusY : originY) - gateY) * lag;
+    }
     stars.position.set(tilt * 0.2, originY, -1.6);
-    stars.scale.setScalar(radius / 2.54);
+    stars.scale.setScalar(gateRadius / 2.54);
     stars.rotation.z = t * 0.082;
     halo.forEach((ring, i) => {
       const scale =
-        ringDepth * radius * (1 + pulse * 0.6 + 0.012 * sin(2 * t + i));
+        ringDepth * gateRadius * (1 + pulse * 0.09 + 0.012 * sin(2 * t + i));
       ring.scale.setScalar(scale);
-      ring.position.set(
-        (mode === 3 ? focusX : tilt * 0.2) * ringDepth,
-        (mode === 3 ? focusY : originY) * ringDepth,
-        -3.3,
-      );
+      ring.position.set(gateX * ringDepth, gateY * ringDepth, -3.3);
       ring.rotation.set(
         -pitch * 0.42 + 0.08 * sin(t * 0.4),
         tilt * 0.38,
@@ -558,17 +749,24 @@ export function swordCloud(scene) {
         (mode === 1 || mode === 2 ? 0.79 : 0.52) *
         (i === 2 ? 0.57 : 1);
     });
-    trail.material.uniforms.gain.value = idle
+    const glowTarget = idle
       ? 0.12
       : mode === 1 || mode === 7
         ? 0.26
         : mode === 0
           ? 0.48
           : 0.53;
+    trail.material.uniforms.gain.value =
+      T.MathUtils.lerp(glowFrom, glowTarget, settle) + 0.16 * pulse;
     for (let i = 0; i < N; i++) {
       const q = particles[i],
         { r, s, u, f, a, point } = q,
         side = i % 2 ? 1 : -1;
+      const progress = forming
+        ? min(1, max(0, (age - q.delay) / q.duration))
+        : 1;
+      // Open paths must not wrap to their entrance in the middle of a flight.
+      if (progress >= 1) q.flow += travel;
       let size = 0.26 + r * r * 0.62,
         phase = 0,
         wrap = false;
@@ -613,7 +811,7 @@ export function swordCloud(scene) {
         size *= 0.57 + 0.46 * tight;
       } else if (mode === 6) {
         // Two counter-flowing helixes, each with a thinner secondary wake.
-        phase = (u + t * (0.135 + s * 0.022)) % 1;
+        phase = (u + q.flow * (0.135 + s * 0.022)) % 1;
         wrap = true;
         const v = phase * TAU * 1.42 + t * 0.6,
           twist = phase * TAU * 5 + a + t;
@@ -658,7 +856,7 @@ export function swordCloud(scene) {
         size *= 0.48 + 0.38 * tight;
       } else if (mode === 8) {
         // Staggered sheets of rain break into outward arcs at the waterline.
-        phase = (u + t * (0.29 + 0.2 * r)) % 1;
+        phase = (u + q.flow * (0.29 + 0.2 * r)) % 1;
         wrap = true;
         const z = (r - 0.5) * 10,
           plane = (cameraZ - z) / 3;
@@ -687,7 +885,9 @@ export function swordCloud(scene) {
         const v = u * TAU + t * 1.74,
           noise = (s - 0.5) * 0.24;
         if (i % 3 === 0) {
-          const k = (u + 0.42 * t) % 1,
+          phase = (u + 0.42 * q.flow) % 1;
+          wrap = true;
+          const k = phase,
             theta = k * TAU * 2 + t * 2;
           const width = twinWidth * (0.21 + 0.18 * f);
           pos.set(
@@ -713,7 +913,7 @@ export function swordCloud(scene) {
         }
       } else if (mode === 0) {
         // Paired, banked logarithmic streams. Larger blades sweep across the foreground.
-        phase = (u + t * (0.088 + 0.02 * f)) % 1;
+        phase = (u + q.flow * (0.088 + 0.02 * f)) % 1;
         wrap = true;
         const k = 1 - phase;
         const A = phase * 3.85 - 1.16 + 0.16 * sin(t * 0.3) + 0.36 * (s - 0.5);
@@ -745,11 +945,13 @@ export function swordCloud(scene) {
           size = i < 42 ? 0.47 : 0.72;
         }
       } else if (mode === 1) {
-        const ring = i % 10,
-          j = (i - ring) / 10;
+        const ring = Math.floor(q.slot / 120),
+          j = q.slot % 120;
         const angle =
+          -PI +
+          1.05 +
           (TAU * (j + (ring % 2) * 0.5)) / 120 +
-          t * (ring % 2 ? 1 : -1) * (0.05 + ring * 0.014);
+          (t - ringStart) * (ring % 2 ? 1 : -1) * (0.05 + ring * 0.014);
         const R =
           1.35 +
           ring * (0.52 + aspect * 0.13) +
@@ -766,7 +968,7 @@ export function swordCloud(scene) {
         );
         size = (0.35 + ring * 0.071) * (j % 3 === 0 ? 1.1 : 0.7);
       } else if (mode === 3) {
-        phase = (u + t * (0.36 + 0.07 * f)) % 1;
+        phase = (u + q.flow * (0.36 + 0.07 * f)) % 1;
         wrap = true;
         const k = 1 - phase,
           angle = a + phase * 5.6 - t * 0.68;
@@ -791,7 +993,7 @@ export function swordCloud(scene) {
         );
         size *= (0.4 + 1.36 * k) * min(1, phase * 11, k * 14);
       } else if (mode === 4) {
-        phase = (u + t * (0.18 + 0.07 * s)) % 1;
+        phase = (u + q.flow * (0.18 + 0.07 * s)) % 1;
         wrap = true;
         const k = 1 - phase,
           A = a + phase * 3 + t * 0.15;
@@ -800,7 +1002,7 @@ export function swordCloud(scene) {
         dir.set(-cos(A) * R * 2 - sin(A) * R * k * 3, 11 * k, -sin(A) * R);
         size *= min(1, k * 7, phase * 9) * (0.44 + 1.15 * k);
       } else {
-        phase = (u + t * (0.18 + 0.05 * r)) % 1;
+        phase = (u + q.flow * (0.18 + 0.05 * r)) % 1;
         wrap = true;
         const A = a + t * 0.17 + phase * 0.6;
         const R = (2.3 + f * 6.4) * (1 + tilt * 0.25);
@@ -808,18 +1010,55 @@ export function swordCloud(scene) {
         dir.set(-R * sin(A) * 0.6, R * cos(A) * 0.6, 14);
         size *= 2.2 * min(1, phase * 7, (1 - phase) * 9);
       }
-      if (first || (wrap && phase < q.phase && age > 0.55)) point.copy(pos);
-      else if (idle) {
-        const k = 1 - Math.exp(-dt * (2.2 + 2.8 * f));
-        point.lerp(pos, k);
-        // Arc apart as the last formation dissolves.
-        point.x += sin(a) * dt * 9 * Math.exp(-age * 3);
-        point.y += cos(a) * dt * 9 * Math.exp(-age * 3);
-      } else point.lerp(pos, lag);
+      const reset = first || newPath || (wrap && phase < q.phase);
       q.phase = phase;
-      q.dir.lerp(dir.normalize(), min(1, lag * 1.6)).normalize();
-      q.scale += (size - q.scale) * lag;
-      obj.position.copy(point).multiplyScalar(1 + pulse * 0.19);
+      previous.copy(point);
+      if (reset) {
+        q.goal.copy(pos);
+        q.targetDir.copy(dir).normalize();
+      } else {
+        q.goal.lerp(pos, lag);
+        q.targetDir.lerp(dir.normalize(), min(1, lag * 1.6)).normalize();
+      }
+      if (progress < 1) {
+        const mix = ease(0, 1, progress);
+        const arc = mix * (1 - mix);
+        const drift = age / (1 + age * 3);
+        delta.subVectors(q.goal, q.start);
+        // Bend each path sideways and in depth. Inherit a little momentum,
+        // then align the blade with the tangent before easing into its slot.
+        const dx = -delta.y * q.bend,
+          dy = delta.x * q.bend,
+          dz = sin(a) * 4.8;
+        point
+          .copy(q.start)
+          .addScaledVector(q.departure, drift * (1 - mix))
+          .addScaledVector(delta, mix);
+        point.x += dx * arc;
+        point.y += dy * arc;
+        point.z += dz * arc;
+        tangent
+          .set(
+            delta.x + dx * (1 - 2 * mix),
+            delta.y + dy * (1 - 2 * mix),
+            delta.z + dz * (1 - 2 * mix),
+          )
+          .normalize();
+        q.dir.copy(q.startDir);
+        steer(q.dir, tangent, ease(0, 0.32, progress));
+        steer(q.dir, q.targetDir, ease(0.58, 1, progress));
+        q.scale = T.MathUtils.lerp(q.startSize, size, mix);
+        q.shine = arc * 1.55;
+      } else {
+        point.copy(q.goal);
+        q.dir.copy(q.targetDir);
+        q.scale = reset ? size : q.scale + (size - q.scale) * lag;
+        q.shine = 0;
+      }
+      if (dt > 0 && !reset)
+        q.velocity.subVectors(point, previous).multiplyScalar(1 / dt);
+      else q.velocity.set(0, 0, 0);
+      obj.position.copy(point);
       obj.quaternion.setFromUnitVectors(axis, q.dir);
       obj.rotateY(sin(t * 1.5 + a) * 0.85);
       const length = max(0.0001, q.scale);
@@ -827,8 +1066,15 @@ export function swordCloud(scene) {
       obj.updateMatrix();
       cloud.setMatrixAt(i, obj.matrix);
     }
+    trails.step(dt, forming);
     cloud.instanceMatrix.needsUpdate = true;
     first = false;
   }
-  return { cast, step };
+  return {
+    cast,
+    step,
+    get assembling() {
+      return mode !== -1 && age < finish + 0.45;
+    },
+  };
 }

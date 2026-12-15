@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "bash build.sh",
+    "test:motion": "npm run build && node motion.test.mjs",
     "test": "node casting.test.cjs && node pair.test.cjs"
   }
 }

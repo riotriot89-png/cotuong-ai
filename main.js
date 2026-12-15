@@ -327,7 +327,7 @@ function frame(now) {
     !pointers.size &&
     !$("guide").open &&
     !$("pair").open &&
-    expiry.tick(period * 1000)
+    expiry.tick(period * 1000, cloud.assembling)
   )
     cast(-1);
   if (period > 0.04 && period < 1) slow++;
@@ -354,7 +354,18 @@ function frame(now) {
   speed += ((state.pilot ? 0.22 + 1.65 * state.throttle : rate) - speed) * k;
   if (wind) wind.gain.value = paused ? 0 : 0.08 + 0.12 * speed;
   if (!paused) t += dt * speed;
-  cloud.step(t, dt, cam.aspect, tx, ty, tilt, pitch, cam.position.z, dual);
+  cloud.step(
+    t,
+    paused ? 0 : dt,
+    cam.aspect,
+    tx,
+    ty,
+    tilt,
+    pitch,
+    cam.position.z,
+    dual,
+    rate,
+  );
   renderer.render(scene, cam);
   dirty = false;
 }

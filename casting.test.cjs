@@ -81,6 +81,14 @@ idle.tick(1500);
 idle.drag();
 assert.equal(idle.tick(1000), false);
 assert.equal(idle.tick(810), true);
+// A brief gesture can expire while the last waves are still arriving.
+for (const source of ["camera", "drag"]) {
+  idle.begin(3, source);
+  assert.equal(idle.tick(1900, true), false);
+  assert.equal(idle.tick(800, true), false);
+  assert.equal(idle.tick(16, false), true);
+  assert.equal(idle.tick(16), false);
+}
 const fast = sealTimer();
 assert.equal(fast(3, 0).cast, undefined);
 assert.equal(fast(3, 85).cast, undefined);

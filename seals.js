@@ -132,10 +132,10 @@ function formationTimer() {
       source = "drag";
       remaining = 1800;
     },
-    tick(ms) {
+    tick(ms, assembling = false) {
       if (active === -1) return false;
       remaining -= ms;
-      if (remaining > 0) return false;
+      if (remaining > 0 || assembling) return false;
       active = -1;
       return true;
     },
