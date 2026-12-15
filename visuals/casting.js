@@ -81,20 +81,23 @@ if (typeof document !== "undefined")
       finger = null,
       anchor,
       lastVideo = -1,
-      armed = true;
+      indexLine = null,
+      hold = 0,
+      lostAt = 0;
     function message(s) {
       if (hint.textContent !== s) hint.textContent = s;
     }
     function guide() {
       $("guide").textContent = stream
-        ? "Chỉ ngón trỏ, khép các ngón còn lại. Vẽ rồi giữ yên 0,5 giây. Xòe tay để vẽ tiếp."
+        ? "Đưa cả bàn tay vào hình. Khi thấy vòng xanh ở ngón trỏ, vẽ rồi dừng 0,5 giây. Không cần khép các ngón khác."
         : "Bật camera để vẽ trên không, hoặc vẽ trực tiếp. Chạm tên chiêu để xem thử.";
     }
     function reset() {
       points = [];
       cursor = anchor = null;
       finger = null;
-      armed = true;
+      indexLine = null;
+      hold = lostAt = 0;
       seen = 0;
     }
     function stop() {
@@ -159,6 +162,9 @@ if (typeof document !== "undefined")
           baseOptions: { modelAssetPath: "visuals/hands/hand.task" },
           runningMode: "VIDEO",
           numHands: 1,
+          minHandDetectionConfidence: 0.35,
+          minHandPresenceConfidence: 0.35,
+          minTrackingConfidence: 0.35,
         });
         if (token !== epoch) {
           model.close();
@@ -183,22 +189,20 @@ if (typeof document !== "undefined")
     }
     function cast(i) {
       reset();
-      armed = !stream;
+
       dlg.classList.add("castingNow");
       spell = i;
       since = performance.now();
       message(names[i]);
       buttons.forEach((b, k) => b.classList.toggle("active", i === k));
     }
-    function finishStroke() {
-      const i = readSeal(points, unit * 0.15);
+    function finishStroke(threshold = unit * 0.15) {
+      const i = readSeal(points, threshold);
       if (i >= 0) cast(i);
       else {
         reset();
-        armed = !stream;
-        message(
-          stream ? "Xòe tay rồi thử vẽ nét lớn hơn" : "Thử vẽ một nét lớn hơn",
-        );
+
+        message(stream ? "Vẽ lại một nét lớn hơn" : "Thử vẽ một nét lớn hơn");
       }
     }
     function add(p, t) {
@@ -218,7 +222,7 @@ if (typeof document !== "undefined")
     }
     function track(t) {
       if (
-        t - lastDetect < 58 ||
+        t - lastDetect < 37 ||
         video.readyState < 2 ||
         video.currentTime === lastVideo
       )
@@ -227,53 +231,66 @@ if (typeof document !== "undefined")
       lastVideo = video.currentTime;
       const hand = detector.detectForVideo(video, t).landmarks[0];
       if (!hand) {
-        if (t - seen > 380) {
-          if (points.length > 3) finishStroke();
-          else reset();
-          cursor = null;
-          if (spell < 0) message("Đưa bàn tay vào khung hình");
-        }
+        if (!lostAt) lostAt = t;
+        hold = 0;
+        if (t - lostAt > 600) {
+          reset();
+          message("Đưa cả bàn tay vào hình, lòng bàn tay hướng về camera");
+        } else if (cursor) message("Đang tìm lại tay…");
         return;
       }
       const vw = video.videoWidth,
         vh = video.videoHeight,
         k = min(w / vw, h / vh);
-      const far = (i) =>
-        Math.hypot((hand[i].x - hand[0].x) * vw, (hand[i].y - hand[0].y) * vh);
-      const point =
-        far(8) > far(6) * 1.13 &&
-        [12, 16, 20].filter((i) => far(i) < far(i - 2) * 1.11).length >= 2;
-      if (!point) {
-        if (points.length && t - seen > 155) {
-          if (points.length >= 3) finishStroke();
-          else reset();
-        }
-        if (!points.length) {
-          armed = true;
-          cursor = null;
-          if (spell < 0) message("Giơ riêng ngón trỏ để bắt đầu");
-        }
-        return;
-      }
-      if (!armed) {
-        message("Xòe bàn tay để bắt đầu nét mới");
-        return;
-      }
+      const span = min(vw, vh) * k;
+      const screen = (i) => ({
+        x: w / 2 + (0.5 - hand[i].x) * vw * k,
+        y: h / 2 + (hand[i].y - 0.5) * vh * k,
+      });
+      const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+      const tip = screen(8);
+      // Don't join unrelated strokes after an occlusion or a hand switch.
+      if (cursor && (distance(cursor, tip) > span * 0.52 || t - seen > 720))
+        reset();
+      if (lostAt) lastMove = t;
+      lostAt = 0;
       seen = t;
-      const x = w / 2 + (0.5 - hand[8].x) * vw * k,
-        y = h / 2 + (hand[8].y - 0.5) * vh * k;
-      add(
-        cursor
-          ? { x: 0.68 * x + 0.32 * cursor.x, y: 0.68 * y + 0.32 * cursor.y }
-          : { x, y },
-        t,
-      );
-      message("Đang vẽ · giữ yên để thi triển");
-      if (
-        t - lastMove > 520 &&
-        points.some((p) => Math.hypot(p.x - x, p.y - y) > unit * 0.12)
-      )
-        finishStroke();
+      indexLine = [5, 6, 7].map(screen);
+      // Low gain at rest, fast response through corners and long sweeps.
+      const gain = cursor
+        ? min(0.9, 0.24 + distance(cursor, tip) / (span * 0.085))
+        : 1;
+      cursor = cursor
+        ? {
+            x: cursor.x + gain * (tip.x - cursor.x),
+            y: cursor.y + gain * (tip.y - cursor.y),
+          }
+        : tip;
+      if (!anchor) {
+        anchor = cursor;
+        lastMove = t;
+      }
+      if (!points.length) {
+        message("Đã thấy ngón trỏ · di chuyển để vẽ");
+        if (distance(anchor, cursor) < span * 0.042) return;
+        points.push(anchor);
+      }
+      if (distance(anchor, cursor) > span * 0.036) {
+        anchor = cursor;
+        lastMove = t;
+      }
+      if (distance(points.at(-1), cursor) > span * 0.011) points.push(cursor);
+      const large = points.some((p) => distance(p, points[0]) >= span * 0.135);
+      if ((!large && t - lastMove > 620) || points.length > 420) {
+        points = [];
+        anchor = cursor;
+        lastMove = t;
+        hold = 0;
+        return;
+      }
+      hold = large ? min(1, (t - lastMove) / 520) : 0;
+      message(large ? "Dừng tay để thi triển" : "Vẽ nét lớn hơn một chút");
+      if (hold >= 1) finishStroke(span * 0.115);
     }
     function stroke(path, color, line = 1) {
       c.beginPath();
@@ -491,7 +508,11 @@ if (typeof document !== "undefined")
         dlg.classList.remove("castingNow");
         spell = -1;
         buttons.forEach((b) => b.classList.remove("active"));
-        message(stream ? "Xòe tay để vẽ tiếp" : "Vẽ một nét hoặc chọn chiêu");
+        message(
+          stream
+            ? "Di chuyển ngón trỏ để vẽ tiếp"
+            : "Vẽ một nét hoặc chọn chiêu",
+        );
       }
       if (detector && finger === null)
         try {
@@ -522,7 +543,33 @@ if (typeof document !== "undefined")
         }
         c.restore();
       }
-      if (cursor) flare(c, cursor.x, cursor.y, 22, ice);
+      if (cursor) {
+        c.save();
+        if (indexLine) {
+          c.globalAlpha = lostAt ? 0.4 : 1;
+          const trace = [...indexLine, cursor].map((p) => [p.x, p.y]);
+          stroke(trace, "#001d35aa", 5);
+          stroke(trace, "#71fff0", 2);
+          for (const p of indexLine) {
+            c.fillStyle = "#cdfff9";
+            c.beginPath();
+            c.arc(p.x, p.y, 3, 0, T);
+            c.fill();
+          }
+          c.translate(cursor.x, cursor.y);
+          ring(c, 14, "#022838", 5);
+          ring(c, 14, "#41ffcc", 2.5);
+          if (hold > 0) {
+            c.beginPath();
+            c.arc(0, 0, 20, -PI / 2, T * hold - PI / 2);
+            c.lineWidth = 4;
+            c.strokeStyle = "#ffd673";
+            c.stroke();
+          }
+          flare(c, 0, 0, 12, ice);
+        } else flare(c, cursor.x, cursor.y, 22, ice);
+        c.restore();
+      }
     }
     board.onpointerdown = (e) => {
       if (finger !== null || spell >= 0) return;
