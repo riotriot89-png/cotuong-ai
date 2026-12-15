@@ -259,6 +259,8 @@ function tick() {
       p.energy + Math.floor((t - p.rest) / 5000),
     );
 }
+const noticeXu =
+  '<aside class="xu"><b>Trò chơi miễn phí, phi lợi nhuận</b>Xu chỉ dùng trong Cơ Nghiệp Việt Online. Không thể nạp, rút hay quy đổi Xu và vật phẩm thành tiền thật. Không mua bán bằng tiền thật giữa người chơi.</aside>';
 function go(k, redraw = false) {
   if (k === "use") {
     if (game.near()) go(game.near());
@@ -288,7 +290,8 @@ function go(k, redraw = false) {
         (reg ? "new" : "current") +
         '-password" minlength="10" maxlength="100" placeholder="Mật khẩu từ 10 ký tự">' +
         (reg
-          ? '<label>Màu áo<select name="coat"><option value="0">Xanh ngọc</option><option value="1">Đỏ gạch</option><option value="2">Tím</option><option value="3">Xanh lá</option></select></label><p>Khởi đầu với nhà, một thửa ruộng, cuốc, bình tưới, giống lúa và 35.000 Xu.</p><small>Xu chỉ dùng trong game, không quy đổi ra tiền thật.</small>'
+          ? '<label>Màu áo<select name="coat"><option value="0">Xanh ngọc</option><option value="1">Đỏ gạch</option><option value="2">Tím</option><option value="3">Xanh lá</option></select></label><p>Khởi đầu với nhà, một thửa ruộng, cuốc, bình tưới, giống lúa và 35.000 Xu.</p>' +
+            noticeXu
           : "") +
         "<button>" +
         (reg ? "Vào làng" : "Đăng nhập") +
@@ -330,6 +333,7 @@ function go(k, redraw = false) {
     case "phone":
       html =
         row("Ví Xu", money(p.money)) +
+        noticeXu +
         visit("home") +
         visit("market") +
         "<b>Sổ thu chi gần đây</b>" +
@@ -393,6 +397,7 @@ function go(k, redraw = false) {
           )
           .join("") +
         "<b>Chợ người chơi · Lô 6 kg lúa</b>" +
+        noticeXu +
         btn("reload", "Cập nhật giá và lô hàng") +
         (p.items.paddy >= 6
           ? '<label>Giá lô (Xu)<input id="price" type="number" min="12000" max="60000" value="26000" aria-label="Giá lô lúa"></label>' +

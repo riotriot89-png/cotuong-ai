@@ -490,3 +490,15 @@ dialog {
     min-height: 40px;
   }
 }
+.xu {
+  background: #f2ebc9;
+  border-left: 3px solid #a47b38;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.xu b {
+  display: block;
+  margin-bottom: 3px;
+}

@@ -4,4 +4,4 @@ Người chơi khởi đầu với một căn nhà, ruộng, dụng cụ, một 
 
 Mục tiêu đầu tiên là tự xay gạo, sau đó cân nhắc thuê thợ và thu mua lúa của hàng xóm. Người đi bộ trên đường là NPC. Người chơi khác hiện tương tác qua giao dịch ký gửi.
 
-Hướng mở rộng gồm kênh rạch nối làng với khu công nghiệp, ao nuôi, phương tiện vận tải, kho riêng và hợp Xu tuyển dụng. Mỗi vùng cần đường đi, vùng va chạm, ngân sách texture và thử nghiệm điều khiển riêng.
+Hướng mở rộng gồm kênh rạch nối làng với khu công nghiệp, ao nuôi, phương tiện vận tải, kho riêng và hợp đồng tuyển dụng. Mỗi vùng cần đường đi, vùng va chạm, ngân sách texture và thử nghiệm điều khiển riêng.
