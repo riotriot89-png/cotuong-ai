@@ -1,1 +1,0 @@
-Google MediaPipe Tasks Vision 0.10.22-rc.20250304, Apache 2.0. Hand Landmarker model v1 from https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task

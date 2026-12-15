@@ -4,196 +4,50 @@
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1,viewport-fit=cover"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#000000" />
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 fill=%22%23072131%22/%3E%3Cpath fill=%22%23ffe9b4%22 d=%22M16 1l3 19-3 10-3-10zM3 10l13 14 13-14-13 20z%22/%3E%3C/svg%3E"
+    <title>Cơ Nghiệp Việt Online • Làng An Bình</title>
+    <meta
+      name="description"
+      content="Lập nghiệp miền Tây, trồng lúa, giao hàng và mở xưởng xay xát cùng người chơi khác."
     />
-    <title>Vạn Kiếm · Ngự kiếm bằng cử chỉ</title>
-    <link href="app.css" rel="stylesheet" />
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <canvas id="sky" aria-label="Vạn Kiếm · Kéo để dẫn kiếm"></canvas>
+    <canvas id="world"></canvas>
+    <div id="pins"></div>
     <header>
-      <div class="logo">
-        <svg viewBox="0 0 54 64" aria-hidden="true">
-          <path
-            d="M27 0l3 10-3 30-3-30zM10 14l9 6 5 20-11-17zm34 0-9 6-5 20 11-17zM15 39l12 5 12-5-12 10zm12 11 2 4-2 9-2-9z"
-            stroke="none"
-            fill="currentColor"
-          />
-          <path
-            d="M19 8C-3 16-2 45 21 52M35 8c22 8 21 37-2 44M4 24l2 2m44-2-2 2"
-          />
-        </svg>
-        Vạn Kiếm
-      </div>
-      <div class="tools">
-        <button id="help" aria-label="Hướng dẫn" title="Hướng dẫn">
-          <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3v-.3" />
-          </svg>
-        </button>
+      <button id="profile" data-go="account">
+        <canvas width="96" height="96" id="face"></canvas
+        ><span
+          ><strong id="name">Tạo nhân vật</strong><span id="cash"></span
+          ><span id="energy"></span
+        ></span>
+      </button>
+      <div id="title">Làng An Bình</div>
+      <div id="right">
+        <div id="time"></div>
         <button
-          id="sound"
-          title="Âm thanh"
-          aria-label="Âm thanh"
-          aria-pressed="false"
-        >
-          <svg viewBox="0 0 24 24">
-            <path d="M11 4 5 9H2v6h3l6 5z" />
-            <path id="wave" d="m16 10 5 5m0-5-5 5" />
-          </svg>
-        </button>
-        <button id="full" title="Toàn màn hình" aria-label="Toàn màn hình">
-          <svg viewBox="0 0 24 24">
-            <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
-          </svg>
-        </button>
-        <button
-          id="phone"
-          aria-pressed="false"
-          aria-label="Camera điện thoại"
-          title="Dùng camera điện thoại"
-        >
-          <svg viewBox="0 0 24 24">
-            <rect x="5.5" y="1.5" width="13" height="21" rx="2.5" />
-            <path d="M10 5h4m-3 14h2" />
-          </svg>
-          <span>Điện thoại</span>
-        </button>
-        <button id="cam" class="gold" title="Camera trên thiết bị này">
-          <svg viewBox="0 0 24 24">
-            <rect x="2" y="6" width="13" height="12" rx="2" />
-            <path d="m15 10 6-4v12l-6-4" /></svg
-          ><span>Bật camera</span>
-        </button>
+          data-go="settings"
+          aria-label="Cài đặt"
+          title="Cài đặt"
+          data-icon="Settings"
+        ></button>
       </div>
     </header>
-    <div id="monitor" hidden>
-      <video muted playsinline autoplay hidden></video>
-      <div class="viewfinder">
-        <canvas id="handView"></canvas><canvas id="bones"></canvas>
-      </div>
-      <div id="light"></div>
-      <div class="cameraTools">
-        <select id="background" aria-label="Nền camera">
-          <option value="hands">Chỉ tay</option>
-          <option value="blur">Nền mờ</option>
-          <option value="lines">Nét tay</option>
-        </select>
-        <span id="fromPhone" hidden>Điện thoại</span>
-        <button id="swap">Đảo tay</button>
-      </div>
-      <div id="feedback"></div>
-    </div>
-
-    <div id="notice" role="status"></div>
+    <button id="quest" data-go="guide"></button>
     <footer>
-      <div class="playback">
-        <button
-          id="pause"
-          title="Tạm dừng (Space)"
-          aria-label="Tạm dừng"
-          aria-pressed="false"
-        >
-          <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="10" />
-            <path id="playicon" d="M10 8v8m4-8v8" />
-          </svg>
-        </button>
-        <button
-          id="rate"
-          title="Tốc độ chuyển động"
-          aria-label="Tốc độ chuyển động"
-        >
-          1×
-        </button>
-        <button id="zoom" aria-label="Đổi góc nhìn" title="Đổi góc nhìn (C)">
-          <svg viewBox="0 0 24 24">
-            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-          <span>Xa</span>
-        </button>
-      </div>
-      <nav id="arts" aria-label="Kiếm pháp">
-        <button id="bank" aria-label="Xem thêm thế tay">
-          <svg viewBox="0 0 24 24"><path d="m7 4 8 8-8 8" /></svg
-          ><span>1/2</span>
-        </button>
-      </nav>
-      <button id="hide" aria-label="Ẩn giao diện" title="Ẩn giao diện (H)">
-        <svg viewBox="0 0 24 24">
-          <path d="M2 12q10-15 20 0-10 15-20 0Z" />
-          <circle cx="12" cy="12" r="3.4" />
-          <path d="M3 21 21 3" />
-        </svg>
-      </button>
+      <nav></nav>
+      <button id="use"></button>
     </footer>
-    <button
-      id="reveal"
-      hidden
-      aria-label="Hiện giao diện"
-      title="Hiện giao diện (H)"
-    >
-      <svg viewBox="0 0 24 24">
-        <path d="M2 12q10-15 20 0-10 15-20 0Z" />
-        <circle cx="12" cy="12" r="3.4" />
-      </svg>
-    </button>
-    <dialog id="pair">
-      <button class="close" id="cancelPair" aria-label="Đóng">×</button>
-      <h1>Camera điện thoại</h1>
-      <div id="qr"></div>
-      <p role="status" id="pairStatus"></p>
-      <p>
-        Để hai thiết bị trên cùng Wi-Fi. Kiểm tra mã trên điện thoại trùng với
-        mã ở đây rồi nhấn <b>Phát camera</b>. Chỉ chia sẻ mã với thiết bị của
-        bạn.
-      </p>
-      <small
-        >Điện thoại xử lý nền trước khi gửi hình tay và cử chỉ. Không thu âm hay
-        ghi hình.</small
-      >
+    <div id="stick"><div></div></div>
+    <div id="toast" role="status"></div>
+    <dialog>
+      <button id="close" data-icon="X" aria-label="Đóng"></button>
+      <h2></h2>
+      <section></section>
     </dialog>
-    <dialog id="guide">
-      <button class="close" id="closeGuide" aria-label="Đóng">×</button>
-      <h1>Điều khiển Vạn Kiếm</h1>
-      <p>
-        Chọn <b>Bật camera</b> để dùng thiết bị này, hoặc chọn biểu tượng
-        <b>Điện thoại</b> để ghép đôi bằng mã QR.
-      </p>
-      <h2><span id="spellHand">Tay phải</span> · Kết ấn</h2>
-      <p>
-        Giữ thế tay khoảng nửa giây. Với Song Chỉ, mỗi đầu ngón trỏ điều khiển
-        một vòng kiếm.
-      </p>
-      <div id="seallist"></div>
-      <h2><span id="pilotHand">Tay trái</span> · Chỉnh trận</h2>
-      <p>
-        Nghiêng trận kiếm bằng cách đưa tay sang hai bên, lên hoặc xuống. Xòe
-        bàn tay để tăng tốc, khép để bay chậm. Chọn Đảo tay trong khung camera
-        để đổi vai trò.
-      </p>
-      <h2>Chuột, phím và cảm ứng</h2>
-      <p>
-        Kéo một ngón để dẫn kiếm, hai ngón để dùng Song Chỉ. Chọn chiêu bên dưới
-        hoặc dùng các phím 1–9 và 0. Khi thả tay, kiếm tự tản ra. Chạm lại chiêu
-        đang chọn hoặc nhấn Esc để tản kiếm ngay. Phím cách để tạm dừng, H để ẩn
-        hoặc hiện giao diện. Bấm C hoặc chạm nút góc nhìn để đổi giữa Gần, Xa và
-        Toàn cảnh.
-      </p>
-      <small
-        >Chọn Chỉ tay để che nền, Nền mờ để làm nhòe khung cảnh, hoặc Nét tay để
-        chỉ hiện các khớp. Nếu dùng điện thoại, hãy chọn nền ở đó. Tăng sáng tự
-        động vẫn cần một ít ánh sáng thật.</small
-      >
-    </dialog>
-    <script src="seals.js"></script>
-    <script type="module" src="main.js"></script>
+    <script type="module" src="/src/main.js"></script>
   </body>
 </html>
