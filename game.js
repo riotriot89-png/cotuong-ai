@@ -2995,7 +2995,7 @@ function frame(t) {
   requestAnimationFrame(frame);
   rimLoop(t);
   if (t - last < (quality < 0.9 ? 31 : 15)) return;
-  if (!movie && $("panel").open) return;
+  if (!movie && ($("panel").open || $("casting")?.open)) return;
   const dt = t - last;
   last = t;
   if (dt < 200) {
