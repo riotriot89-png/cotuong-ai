@@ -1,3 +1,25 @@
+// The model sees the original video. Only the preview and landmark coordinates
+// are mirrored, so a Right label still identifies the user's right hand.
+function handRoles(hands, labels, width, swap = false) {
+  const side = (i) => {
+    const label = labels?.[i]?.[0];
+    if (!label || label.score < 0.7) return 0;
+    if (label.categoryName === "Left") return -1;
+    if (label.categoryName === "Right") return 1;
+    return 0;
+  };
+  let left, right;
+  if (hands.length) {
+    const a = side(0),
+      b = hands.length === 2 ? side(1) : 0;
+    // Fall back to the mirrored preview only for missing or conflicting labels.
+    const firstLeft =
+      a !== b ? a < b : hands[0][9].x < (hands[1]?.[9].x ?? width / 2);
+    [left, right] = firstLeft ? hands : [hands[1], hands[0]];
+  }
+  return swap ? [right, left] : [left, right];
+}
+
 // Coordinates are in video pixels so aspect ratio and mirroring don't affect joint angles.
 function sealPose(hands) {
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -71,4 +93,5 @@ function sealTimer() {
     return { progress };
   };
 }
-if (typeof module !== "undefined") module.exports = { sealPose, sealTimer };
+if (typeof module !== "undefined")
+  module.exports = { sealPose, sealTimer, handRoles };

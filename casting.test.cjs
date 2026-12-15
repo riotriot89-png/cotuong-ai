@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { sealPose, sealTimer } = require("./seals");
+const { sealPose, sealTimer, handRoles } = require("./seals");
 function hand(count, x = 0, side = 1) {
   const landmarks = Array.from({ length: 21 }, () => ({ x, y: 0 }));
   for (let i = 0; i < 4; i++) {
@@ -11,6 +11,26 @@ function hand(count, x = 0, side = 1) {
   }
   return landmarks;
 }
+const L = [{ categoryName: "Left", score: 0.96 }],
+  R = [{ categoryName: "Right", score: 0.98 }];
+// Crossed hands, reversed detector order, solo pointing and manual swap.
+const pilot = hand(1, 80),
+  caster = hand(2, 20);
+assert.deepEqual(handRoles([], [], 100), [undefined, undefined]);
+assert.deepEqual(handRoles([pilot], [L], 100), [pilot, undefined]);
+assert.deepEqual(handRoles([caster], [R], 100), [undefined, caster]);
+assert.deepEqual(handRoles([pilot, caster], [L, R], 100), [pilot, caster]);
+assert.deepEqual(handRoles([caster, pilot], [R, L], 100), [pilot, caster]);
+assert.deepEqual(handRoles([pilot], [L], 100, true), [undefined, pilot]);
+assert.deepEqual(handRoles([caster, pilot], [R, L], 100, true), [
+  caster,
+  pilot,
+]);
+assert.deepEqual(handRoles([pilot, caster], [L, L], 100), [caster, pilot]);
+assert.deepEqual(
+  handRoles([pilot], [[{ categoryName: "Left", score: 0.55 }]], 100),
+  [undefined, pilot],
+);
 assert.equal(sealPose([]), -1);
 for (let side of [-1, 1]) {
   for (const [count, expected] of [

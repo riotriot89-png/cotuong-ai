@@ -12,7 +12,6 @@ export function setupHands({ state, cast, announce, names }) {
     model,
     loading = false,
     swap = false,
-    soloUntil = 0,
     steeringFrames = 0,
     rightLast = 0,
     leftLast = 0,
@@ -35,7 +34,7 @@ export function setupHands({ state, cast, announce, names }) {
     state.tracking = false;
     state.turn = state.lift = 0;
     timer = sealTimer();
-    steeringFrames = soloUntil = rightLast = leftLast = 0;
+    steeringFrames = rightLast = leftLast = 0;
     lastTime = -1;
   }
   const clamp = (v) => Math.min(1, Math.max(-1, v));
@@ -66,23 +65,7 @@ export function setupHands({ state, cast, announce, names }) {
     const hands = frame.landmarks.map((hand) =>
       hand.map((q) => ({ x: (1 - q.x) * w, y: q.y * h })),
     );
-    let left, right;
-    if (hands.length === 2)
-      [left, right] = hands.slice().sort((a, b) => a[9].x - b[9].x);
-    else if (hands.length) {
-      // MediaPipe assumes mirrored input. The raw camera frame isn't mirrored.
-      if (frame.handedness[0][0].categoryName === "Right") left = hands[0];
-      else right = hands[0];
-    }
-    if (swap) [left, right] = [right, left];
-    const soloPoint = hands.length === 1 && sealPose(hands) === 3;
-    // A lone pointing hand can guide swords across the whole camera frame.
-    if (hands.length === 2) soloUntil = 0;
-    if (soloPoint) soloUntil = t + 1100;
-    if (hands.length === 1 && t < soloUntil) {
-      right = hands[0];
-      left = null;
-    }
+    const [left, right] = handRoles(hands, frame.handedness, w, swap);
     const center = swap ? 0.73 : 0.27;
     c.lineWidth = w * 0.005;
     c.strokeStyle = "#97fff1a1";
@@ -132,6 +115,7 @@ export function setupHands({ state, cast, announce, names }) {
       state.throttle = 0;
     }
     const pose = both ? 2 : right ? sealPose([right]) : -1;
+    const soloPoint = !left && pose === 3;
     if (right && pose === 3) {
       rightLast = t;
       state.tracking = true;
@@ -177,10 +161,31 @@ export function setupHands({ state, cast, announce, names }) {
             ? " ✓"
             : " " + Math.round(charge.progress * 100) + "%"));
   }
+  try {
+    swap = localStorage.getItem("vanDuSwapHands") === "1";
+  } catch {}
+  const roles = () =>
+    swap ? "Tay phải lái · Tay trái kết ấn" : "Tay trái lái · Tay phải kết ấn";
+  function updateRoles() {
+    $("swap").setAttribute("aria-pressed", String(swap));
+    $("swap").textContent = swap ? "Đặt lại tay" : "Đảo tay";
+    $("pilotHand").textContent = swap ? "Tay phải" : "Tay trái";
+    $("spellHand").textContent = swap ? "Tay trái" : "Tay phải";
+  }
+  updateRoles();
   $("swap").onclick = () => {
     swap = !swap;
+    try {
+      localStorage.setItem("vanDuSwapHands", swap ? "1" : "0");
+    } catch {}
+    updateRoles();
     timer = sealTimer();
-    announce("Đã đảo tay điều khiển");
+    steeringFrames = rightLast = leftLast = 0;
+    state.turn = state.lift = 0;
+    state.tracking = false;
+    if (state.pilot) state.throttle = 0;
+    state.pilot = false;
+    announce(roles());
   };
   camera.onclick = async () => {
     if (loading || stream) {
@@ -238,7 +243,7 @@ export function setupHands({ state, cast, announce, names }) {
       model = recognizer;
       loading = false;
       label.textContent = "Tắt camera";
-      announce("Tay trái lái · Tay phải kết ấn");
+      announce(roles());
       track(id);
     } catch (e) {
       if (id === epoch) {
