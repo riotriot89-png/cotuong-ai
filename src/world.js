@@ -379,7 +379,7 @@ export function scene({ go, getPlayer, refresh, now }) {
       el.style.top =
         clamp(
           (b - top) * scale - 24,
-          h < 500 ? 116 : 176,
+          h < 500 ? 125 : 176,
           h - (w <= 560 ? 202 : 88),
         ) + "px";
       const close = Math.hypot(x - a, y - b) < 90;

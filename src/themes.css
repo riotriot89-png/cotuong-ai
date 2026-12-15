@@ -1,0 +1,776 @@
+body {
+  --ink: #422c1e;
+  --red: #a6331c;
+  --paper: #fff0c9;
+  --wood: #6a3924;
+  --brown: #492a1a;
+  --blue: #1c3960;
+  --font: "Be Vietnam Pro", sans-serif;
+  --serif: "Lora", serif;
+  --grain: repeating-linear-gradient(
+    7deg,
+    transparent 0 2px,
+    #80410509 3px 4px
+  );
+  font: 500 15px var(--font);
+}
+button {
+  font-weight: 500;
+}
+strong,
+b,
+h2,
+#name,
+#use,
+#title,
+#pins button,
+#quest span {
+  font-family: var(--serif);
+  font-weight: 700;
+}
+header,
+footer {
+  align-items: center;
+}
+#right {
+  gap: 8px;
+}
+#title,
+#time,
+#right button,
+nav,
+#profile,
+#quest,
+#use,
+#pins button {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  color: var(--ink);
+}
+#profile,
+#quest,
+#time,
+#right button,
+nav,
+#use,
+#title {
+  background: var(--grain), var(--paper);
+  box-shadow:
+    0 3px 0 var(--wood),
+    0 6px 14px #331b0a50;
+  border: 2px solid var(--brown);
+  border-radius: 6px;
+}
+#title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 28px;
+  gap: 3px;
+  line-height: 1.2;
+}
+#title:before,
+#title:after,
+#pins button:after {
+  display: none;
+}
+#title small,
+#quest small {
+  font: 500 10px var(--font);
+  letter-spacing: 1.5px;
+  color: var(--red);
+}
+#profile {
+  padding: 6px 16px 6px 6px;
+  gap: 12px;
+  font-size: 16px;
+}
+#face {
+  border-radius: 4px;
+  background: #e6c183;
+  border: 1px solid #7a452c;
+  width: 52px;
+  height: 52px;
+}
+#cash,
+#energy {
+  color: var(--red);
+  font-size: 13px;
+  margin-top: 3px;
+}
+#name {
+  display: block;
+  max-width: 170px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#time,
+#right button {
+  font-size: 16px;
+  font-weight: 700;
+  border-radius: 6px;
+}
+#time svg,
+#quest svg,
+#right button svg,
+nav svg {
+  color: var(--red);
+}
+#quest {
+  font-size: 16px;
+  gap: 12px;
+  padding: 15px 18px;
+  bottom: calc(var(--b) + 6px);
+  max-width: 260px;
+}
+#quest small {
+  display: block;
+}
+#quest svg:first-child {
+  display: none;
+}
+#use {
+  background: #b33220;
+  border: 2px solid #541c14;
+  box-shadow:
+    inset 0 0 0 3px #d65d36,
+    0 4px #541c14,
+    0 7px 12px #52230263;
+  color: #fff6d9;
+  font-size: 17px;
+}
+#use kbd {
+  background: #fff0ca;
+  color: #762c1b;
+  font: 700 13px var(--font);
+  border: 0;
+}
+#pins button {
+  padding: 0 6px 10px;
+  flex-direction: column;
+  gap: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  filter: drop-shadow(0 2px 2px #41241485);
+  color: #fff7d7;
+}
+#pins button span {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 4px #432713;
+  text-shadow: 0 2px 2px #432713;
+}
+#pins button .art {
+  width: 45px;
+  height: 45px;
+  filter: drop-shadow(1px 1px #fff0bc) drop-shadow(-1px -1px #fff0bc);
+}
+#pins button:before {
+  content: "";
+  position: absolute;
+  bottom: -3px;
+  border: 6px solid transparent;
+  border-top: 7px solid #fff2ca;
+}
+#pins .near span,
+#pins button:hover span {
+  color: #ffce50;
+}
+#pins button:hover svg {
+  transform: translateY(-5px);
+}
+nav {
+  gap: 0;
+  padding: 4px 7px;
+}
+nav button {
+  min-width: 75px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px 5px;
+  border-radius: 3px;
+  gap: 2px;
+  position: relative;
+}
+nav button:hover {
+  background: #8f5a2520;
+}
+nav svg.art {
+  width: 44px;
+  height: 44px;
+  filter: drop-shadow(0 2px 1px #46190044);
+  transition: transform 0.2s;
+}
+nav button:hover svg {
+  transform: translateY(-5px) rotate(-6deg);
+}
+#stick {
+  background: #4c291b80;
+  border: 2px solid #faebc9;
+}
+#stick div {
+  background: #fff1ce;
+  border-color: #6e4123;
+}
+dialog {
+  background: var(--paper);
+  border: 2px solid var(--wood);
+  border-radius: 9px;
+  padding: 0 22px 24px;
+  box-shadow:
+    0 5px 0 var(--wood),
+    0 15px 50px #22100486;
+}
+dialog h2 {
+  color: var(--red);
+  font: 700 27px var(--serif);
+  border-bottom: 2px solid #a26b3940;
+  margin-bottom: 15px;
+}
+dialog button,
+dialog input,
+dialog select {
+  border-radius: 5px;
+}
+dialog button {
+  background: var(--red);
+}
+dialog button[data-go],
+dialog button[data-visit] {
+  background: #ffffff66;
+  color: var(--ink);
+  border: 1px solid #997b56;
+}
+dialog button[data-visit] {
+  justify-content: flex-start;
+}
+#close {
+  background: transparent;
+  color: var(--ink);
+}
+#toast {
+  background: var(--ink);
+  color: var(--paper);
+  border: 1px solid var(--paper);
+  border-radius: 6px;
+}
+.xu {
+  background: #ffffff66;
+  border-color: var(--red);
+}
+/* A: bound field notebook */
+.a #profile,
+.a #quest {
+  border: 1px solid #895735;
+  outline: 1px dashed #9b693e91;
+  outline-offset: -5px;
+  padding: 10px 18px;
+  transform: rotate(-1.5deg);
+}
+.a #profile:after,
+.a #quest:after {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: 45%;
+  width: 54px;
+  height: 16px;
+  transform: rotate(5deg);
+  background: #e7c17fc9;
+  box-shadow: 0 1px 1px #8b5c3a66;
+}
+.a #face {
+  transform: rotate(-4deg);
+  outline: 3px solid white;
+}
+.a #title {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  color: white;
+  text-shadow: 0 2px 3px #441f0e;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 4px #59301c;
+  font-size: 26px;
+}
+.a #title small {
+  display: none;
+}
+.a #quest {
+  padding: 16px 18px 14px 28px;
+  box-shadow:
+    inset 8px 0 var(--red),
+    0 4px #795537,
+    0 6px 10px #37190e66;
+}
+.a nav {
+  background: repeating-linear-gradient(2deg, #7e4329 0 2px, #80472c 3px 6px);
+  border: 3px solid #472411;
+  gap: 5px;
+  padding: 6px;
+}
+.a nav button {
+  background: var(--grain), #ffebba;
+  border: 1px solid #4d2716;
+  box-shadow: inset 0 -3px #d2a569;
+}
+/* B: white map overlays, vertical utility rail */
+.b {
+  --ink: #142c47;
+  --red: #2458a4;
+  --paper: #f6fafc;
+  --serif: var(--font);
+  --wood: #223853;
+}
+.b #right,
+.c #right {
+  gap: 4px;
+  align-items: stretch;
+}
+.b #title,
+.c #title {
+  position: static;
+  transform: none;
+  justify-content: center;
+  padding: 5px 14px;
+  font-size: 16px;
+}
+.b #title small,
+.c #title small {
+  font-size: 8px;
+}
+.b #profile,
+.b #quest,
+.b nav,
+.b #right,
+.b #use {
+  background: #fffffff5;
+  border: 0;
+  box-shadow: 0 4px 15px #122f492f;
+  border-radius: 16px;
+}
+.b #right {
+  padding: 4px;
+}
+.b #right > * {
+  background: none;
+  box-shadow: none;
+  border: 0;
+}
+.b #time {
+  border-left: 1px solid #c9d5da;
+  border-radius: 0;
+}
+.b #face {
+  border: 0;
+  background: #d3e9f2;
+  border-radius: 12px;
+}
+.b #quest {
+  top: calc(var(--y) + 75px);
+  bottom: auto;
+  padding: 10px 14px;
+  border-left: 5px solid #2259b2;
+  border-radius: 3px 12px 12px 3px;
+  font-size: 14px;
+}
+.b nav {
+  position: fixed;
+  right: var(--x);
+  top: 50%;
+  transform: translateY(-50%);
+  flex-direction: column;
+  padding: 6px;
+  gap: 3px;
+}
+.b nav button {
+  min-width: 62px;
+  font-size: 11px;
+  gap: 4px;
+  padding: 9px 4px;
+}
+.b nav button:hover {
+  background: #dbe9ff;
+}
+.b #pins button {
+  flex-direction: row;
+  gap: 7px;
+  background: #ffffffee;
+  filter: drop-shadow(0 3px 6px #18273430);
+  color: var(--ink);
+  padding: 8px 12px;
+  border-radius: 9px;
+  font: 700 14px var(--font);
+}
+.b #pins button span {
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+.b #pins button:before {
+  bottom: -12px;
+  left: calc(50% - 6px);
+  border-top-color: #fff;
+}
+.b #pins button svg {
+  color: var(--red);
+}
+.b #pins .near,
+.b #use {
+  background: #2155a0;
+  color: white;
+}
+.b #pins .near * {
+  color: white;
+}
+.b #use kbd {
+  background: #fff;
+  color: #2155a0;
+}
+.b dialog {
+  border: 0;
+  border-radius: 18px;
+}
+/* C: retro handheld */
+.c {
+  --ink: #38243a;
+  --red: #9f313b;
+  --paper: #ffe7aa;
+  --wood: #39233b;
+  --brown: #39233b;
+  --serif: var(--font);
+  --grain: linear-gradient(#ffffff10, #d38d3411);
+}
+.c #right > *,
+.c #quest,
+.c #profile,
+.c nav,
+.c #use,
+.c dialog,
+.c dialog button,
+.c #face {
+  border-radius: 0;
+  box-shadow:
+    0 -3px var(--wood),
+    0 3px var(--wood),
+    3px 0 var(--wood),
+    -3px 0 var(--wood),
+    0 7px #38243aa6,
+    inset 0 3px #fff3cf,
+    inset 0 -4px #ad613d;
+  border: 0;
+}
+.c #title small {
+  display: none;
+}
+.c #right {
+  gap: 9px;
+}
+.c #face {
+  background: #efa061;
+}
+.c #profile {
+  padding: 9px 18px 9px 10px;
+}
+.c #quest {
+  background: #473455;
+  color: #fff1bd;
+  bottom: calc(var(--b) + 6px);
+}
+.c #quest small,
+.c #quest svg {
+  color: #f8b349;
+}
+.c nav {
+  padding: 7px;
+  gap: 4px;
+  background: #573c54;
+}
+.c nav button {
+  border-radius: 0;
+  background: #ffdf96;
+  box-shadow:
+    inset 3px 3px #fff2c8,
+    inset -3px -4px #bc7740;
+}
+.c #pins button {
+  flex-direction: row;
+  gap: 4px;
+  padding: 0 7px;
+  background: #422b44;
+  border: 2px solid #ffdda3;
+  box-shadow: 0 0 0 3px #422b44;
+  font-size: 14px;
+}
+.c #pins button span {
+  -webkit-text-stroke: 0;
+}
+.c #pins button .art {
+  width: 32px;
+  height: 32px;
+  filter: none;
+}
+.c #pins button:before {
+  bottom: -14px;
+  left: 50%;
+}
+.c #use {
+  background: #b33841;
+}
+/* D: indigo and gilt signage */
+.d {
+  --ink: #37271d;
+  --wood: #472f21;
+  --paper: #fff3d6;
+  --red: #873522;
+  --navy: #1e253a;
+  --brass: #ffdc8d;
+}
+.d #title,
+.d #profile,
+.d #quest,
+.d #time,
+.d #right button,
+.d nav,
+.d #use {
+  border-radius: 0;
+  background: var(--navy);
+  color: #ffebbf;
+  border: 1px solid #543b22;
+  outline: 1px solid #c99958;
+  outline-offset: -4px;
+  box-shadow: 0 4px 7px #14093572;
+  padding: 12px 20px;
+}
+.d #face {
+  border-radius: 50%;
+  border: 2px solid var(--brass);
+  background: #c49054;
+}
+.d #cash,
+.d #quest small,
+.d #title small,
+.d #right svg,
+.d #quest svg {
+  color: var(--brass);
+}
+.d #title {
+  padding: 10px 44px;
+  clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%);
+}
+.d #title i {
+  display: none;
+}
+.d #pins button {
+  font-size: 17px;
+  letter-spacing: 0.3px;
+}
+.d #pins button span {
+  background: #272637ed;
+  color: #ffeecc;
+  border-block: 1px solid #f4be67;
+  padding: 2px 22px;
+  clip-path: polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%, 8% 50%);
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+.d nav {
+  background: none;
+  outline: 0;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  gap: 12px;
+}
+.d nav button {
+  background: var(--navy);
+  color: #ffebbf;
+  border: 2px solid #e6be72;
+  border-radius: 42px 42px 8px 8px;
+  min-width: 70px;
+  padding: 7px 9px;
+  box-shadow: 0 4px 6px #14093572;
+}
+.d #use {
+  background: #952e24;
+  padding: 16px 28px;
+}
+@media (max-width: 920px), (pointer: coarse) {
+  body #quest {
+    bottom: auto;
+    top: calc(var(--y) + 86px);
+    font-size: 13px;
+    max-width: 230px;
+    padding: 9px 13px;
+  }
+  body #quest small {
+    display: none;
+  }
+  body #title {
+    display: none;
+  }
+  body #pins button {
+    font-size: 14px;
+  }
+  body #pins button .art {
+    width: 37px;
+    height: 37px;
+  }
+  body #use {
+    font-size: 14px;
+    padding: 8px 10px;
+  }
+  body nav button,
+  .d nav button {
+    min-width: 57px;
+    padding: 4px;
+  }
+  body nav svg.art {
+    width: 36px;
+    height: 36px;
+  }
+  body #profile {
+    padding: 6px 12px;
+    font-size: 14px;
+    gap: 8px;
+  }
+  body #face {
+    height: 44px;
+    width: 44px;
+  }
+  body #right button,
+  body #time {
+    padding: 7px 10px;
+    gap: 5px;
+    font-size: 14px;
+  }
+  .b nav {
+    position: static;
+    flex-direction: row;
+    transform: none;
+  }
+}
+@media (max-width: 560px) {
+  body #name {
+    max-width: 110px;
+  }
+  body #quest {
+    top: calc(var(--y) + 76px);
+  }
+  body #use {
+    min-height: 78px;
+    min-width: 78px;
+    border-radius: 50%;
+    font-size: 12px;
+  }
+  body #profile,
+  body.d #profile {
+    padding: 6px 9px;
+    gap: 6px;
+  }
+  body #right button,
+  body #time,
+  body.d #right button,
+  body.d #time {
+    padding: 7px;
+    font-size: 13px;
+  }
+  body #right {
+    gap: 5px;
+  }
+  body #cash {
+    font-size: 11px;
+  }
+  body #pins button span {
+    font-size: 13px;
+  }
+  body.c #pins button,
+  body.b #pins button {
+    padding: 4px;
+    gap: 4px;
+  }
+  body nav button {
+    flex: 1;
+    font-size: 11px;
+  }
+  body.d nav {
+    gap: 4px;
+  }
+  body.d #use {
+    padding: 8px 12px;
+  }
+  body.d #quest,
+  body.b #quest {
+    top: calc(var(--y) + 82px);
+  }
+  body.a #quest {
+    padding-left: 20px;
+  }
+  body #face {
+    width: 40px;
+    height: 40px;
+  }
+}
+@media (max-height: 500px) {
+  body #quest {
+    display: none;
+  }
+  body #profile,
+  body.d #profile {
+    padding: 4px 9px;
+  }
+  body #face {
+    height: 36px;
+    width: 36px;
+  }
+  body nav svg.art {
+    height: 28px;
+    width: 28px;
+  }
+  body #pins button .art {
+    width: 29px;
+    height: 29px;
+  }
+  body.d #use {
+    padding: 10px;
+  }
+}
+@media (min-width: 921px) and (pointer: fine) {
+  .b #use {
+    bottom: 0;
+  }
+}
+@media (max-width: 920px), (pointer: coarse) {
+  body.c #quest {
+    bottom: auto;
+  }
+}
+@media (max-height: 500px) {
+  body #pins button {
+    flex-direction: row;
+    gap: 3px;
+    padding-bottom: 0;
+  }
+  body #pins button .art {
+    width: 22px;
+    height: 22px;
+  }
+  body #pins button span {
+    font-size: 12px;
+  }
+  body #pins button:before {
+    display: none;
+  }
+  body.d #profile,
+  body.d #right button,
+  body.d #time {
+    padding: 5px 10px;
+  }
+  body.d #pins button .art {
+    display: none;
+  }
+  body.d #pins button span {
+    padding: 4px 16px;
+  }
+}
