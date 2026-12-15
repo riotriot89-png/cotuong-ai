@@ -456,14 +456,17 @@ export function swordCloud(scene) {
     aura.material.color.set(color);
     flash.material.color.set(color);
   }
-  function step(t, dt, aspect, x, y, tilt, pitch) {
+  function step(t, dt, aspect, x, y, tilt, pitch, cameraZ) {
     age += dt;
     const pulse = Math.exp(-age * 4),
       lag = first ? 1 : 1 - Math.exp(-dt * (mode === 3 ? 18 : 8));
     const half = 5 * aspect;
     const compact = min(1, aspect * 1.45);
-    const focusX = x * half * 0.97,
-      focusY = y * 4.8;
+    // Keep the fingertip on the z=0 focal plane as the lens pulls back.
+    const distanceRatio = cameraZ / 15;
+    const focusX = x * half * 0.97 * distanceRatio,
+      focusY = y * 4.8 * distanceRatio;
+    const ringDepth = 1 + 3.3 / cameraZ;
     const originY = 0.23;
     const bank = 0.34 + 0.12 * sin(t * 0.27) + tilt * 0.55;
     const ca = cos(bank),
@@ -513,11 +516,12 @@ export function swordCloud(scene) {
     stars.scale.setScalar(radius / 2.54);
     stars.rotation.z = t * 0.082;
     halo.forEach((ring, i) => {
-      const scale = 1.22 * radius * (1 + pulse * 0.6 + 0.012 * sin(2 * t + i));
+      const scale =
+        ringDepth * radius * (1 + pulse * 0.6 + 0.012 * sin(2 * t + i));
       ring.scale.setScalar(scale);
       ring.position.set(
-        (mode === 3 ? focusX : tilt * 0.2) * 1.22,
-        (mode === 3 ? focusY : originY) * 1.22,
+        (mode === 3 ? focusX : tilt * 0.2) * ringDepth,
+        (mode === 3 ? focusY : originY) * ringDepth,
         -3.3,
       );
       ring.rotation.set(
@@ -596,8 +600,11 @@ export function swordCloud(scene) {
         wrap = true;
         const k = 1 - phase,
           angle = a + phase * 5.6 - t * 0.68;
-        const hx = side * half * (1.12 + 0.55 * sin(phase * PI)),
-          hy = (s - 0.5) * 10 + side * 3.6 * sin(phase * PI + t * 0.7);
+        const hx =
+            side * half * distanceRatio * (1.12 + 0.55 * sin(phase * PI)),
+          hy =
+            ((s - 0.5) * 10 + side * 3.6 * sin(phase * PI + t * 0.7)) *
+            distanceRatio;
         const radius = k * (1.22 + 0.96 * r);
         pos.set(
           hx * k + focusX * phase + radius * cos(angle),
@@ -609,7 +616,7 @@ export function swordCloud(scene) {
           focusY -
             hy +
             radius * 5.6 * cos(angle) +
-            side * 3.6 * PI * k * cos(phase * PI + t * 0.7),
+            side * 3.6 * distanceRatio * PI * k * cos(phase * PI + t * 0.7),
           -pos.z,
         );
         size *= (0.4 + 1.36 * k) * min(1, phase * 11, k * 14);

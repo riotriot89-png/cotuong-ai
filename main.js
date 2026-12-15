@@ -129,8 +129,35 @@ $("rate").onclick = () => {
   rate = rate === 1 ? 1.5 : rate === 1.5 ? 2 : rate === 2 ? 0.5 : 1;
   $("rate").textContent = String(rate).replace(".", ",") + "×";
 };
+const views = [
+  { label: "Gần", z: 15 },
+  { label: "Xa", z: 25 },
+  { label: "Toàn cảnh", z: 30 },
+];
+let lens = 1;
+try {
+  const saved = localStorage.getItem("vanKiemView");
+  if (["0", "1", "2"].includes(saved)) lens = Number(saved);
+} catch {}
+function updateView() {
+  $("zoom").querySelector("span").textContent = views[lens].label;
+  $("zoom").setAttribute(
+    "aria-label",
+    "Đổi góc nhìn, hiện tại " + views[lens].label,
+  );
+}
+updateView();
+$("zoom").onclick = () => {
+  lens = (lens + 1) % views.length;
+  updateView();
+  try {
+    localStorage.setItem("vanKiemView", String(lens));
+  } catch {}
+  dirty = true;
+};
 window.addEventListener("keydown", (e) => {
   if (e.repeat || document.querySelector("dialog[open]")) return;
+  if (e.code === "KeyC") $("zoom").click();
   if (e.code === "KeyH") hideUI();
   if (e.code === "Space" && !e.target.matches("button:focus-visible")) {
     e.preventDefault();
@@ -184,7 +211,7 @@ const cam = new T.PerspectiveCamera(
   0.1,
   100,
 );
-cam.position.z = 15;
+cam.position.z = views[lens].z;
 const gl = view.getContext("webgl2", { alpha: false, antialias: true });
 if (!gl) {
   $("notice").textContent = "Hãy mở bằng trình duyệt hỗ trợ WebGL 2.";
@@ -233,6 +260,10 @@ function frame(now) {
   }
   const dt = Math.min(0.075, Math.max(period, 0));
   const k = 1 - Math.exp(-dt * 6);
+  const distance = views[lens].z;
+  cam.position.z = paused
+    ? distance
+    : cam.position.z + (distance - cam.position.z) * k;
   tx += (state.targetX - tx) * (1 - Math.exp(-dt * 20));
   ty += (state.targetY - ty) * (1 - Math.exp(-dt * 20));
   tilt += ((state.pilot ? state.turn : hoverX * 0.3) - tilt) * k;
@@ -240,7 +271,7 @@ function frame(now) {
   speed += ((state.pilot ? 0.22 + 1.65 * state.throttle : rate) - speed) * k;
   if (wind) wind.gain.value = paused ? 0 : 0.08 + 0.12 * speed;
   if (!paused) t += dt * speed;
-  cloud.step(t, dt, cam.aspect, tx, ty, tilt, pitch);
+  cloud.step(t, dt, cam.aspect, tx, ty, tilt, pitch, cam.position.z);
   renderer.render(scene, cam);
   dirty = false;
 }

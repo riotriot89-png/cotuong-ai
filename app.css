@@ -162,8 +162,9 @@ footer {
   display: flex;
   justify-content: center;
   gap: clamp(12px, 2vw, 48px);
-  position: relative;
-  left: -22px;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
 }
 #arts button {
   font:
@@ -274,34 +275,63 @@ footer {
   overflow: hidden;
   z-index: 1;
 }
-#monitor video,
-#bones {
-  width: 100%;
-  display: block;
+
+.viewfinder {
+  position: relative;
+  background: black;
 }
-#monitor video {
+#handView {
+  display: block;
   transform: scaleX(-1);
-  max-height: 32vh;
-  object-fit: fill;
+  width: 100%;
+  max-height: 31vh;
+  object-fit: contain;
 }
 #bones {
   position: absolute;
-  top: 0;
-  left: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.cameraTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  padding: 0 5px;
+  gap: 3px;
+  color: #edce93;
+  border-top: 1px solid #b89c583b;
+}
+.cameraTools select {
+  border: 0;
+  color: inherit;
+  background: #0a0d10;
+  padding: 0;
+  font: inherit;
+  min-height: 34px;
 }
 #feedback {
-  padding: 6px;
-  font: 12px system-ui;
-  min-height: 28px;
+  font-size: 12px;
+  padding: 0 6px 6px;
+  min-height: 22px;
+}
+#light {
+  font-size: 12px;
+  color: #83e4e3;
+}
+#light:empty {
+  display: none;
+}
+#monitor #light {
+  padding: 3px;
+  text-align: center;
+  background: #0d2728;
 }
 #swap {
-  position: absolute;
-  right: 0;
-  top: 0;
-  background: #090909ab;
-  padding: 5px;
-  font-size: 12px;
-  min-height: 32px;
+  font-size: inherit;
+  min-height: 34px;
 }
 dialog {
   background: #0a0d10f7;
@@ -383,19 +413,19 @@ small {
   text-align: center;
   padding: 26px 0;
   display: grid;
-  gap: 15px;
+  gap: 10px;
 }
 .eyebrow {
   font: 13px Song;
   letter-spacing: 0.32em;
 }
-.phone video {
+.phone canvas {
   width: 100%;
   background: #000;
   border-radius: 9px;
   object-fit: contain;
   min-height: 20vh;
-  max-height: 46dvh;
+  max-height: 34dvh;
   box-shadow: 0 0 0 1px #5f523d;
 }
 .phone select {
@@ -412,7 +442,6 @@ small {
 @media (max-width: 820px) {
   #arts {
     gap: 1.6vw;
-    left: 0;
   }
   #arts button {
     min-width: 75px;
@@ -461,6 +490,9 @@ small {
   }
   #arts {
     width: 100%;
+    position: relative;
+    left: 0;
+    transform: none;
     gap: 0;
     justify-content: space-between;
   }
@@ -493,7 +525,7 @@ small {
   }
   #monitor {
     top: max(58px, calc(env(safe-area-inset-top) + 48px));
-    width: 132px;
+    width: 152px;
   }
 }
 @media (max-width: 390px) {
@@ -549,6 +581,52 @@ small {
   }
   #monitor {
     top: 52px;
-    width: 132px;
+    width: 152px;
   }
+}
+
+#zoom {
+  font-size: 13px;
+  gap: 5px;
+  color: var(--ivory);
+  white-space: nowrap;
+}
+#zoom svg {
+  width: 20px;
+  height: 20px;
+}
+@media (min-width: 691px) and (max-width: 980px) {
+  #zoom span {
+    display: none;
+  }
+  #arts button {
+    min-width: 69px;
+  }
+  #arts {
+    gap: 10px;
+  }
+  .playback {
+    gap: 0;
+  }
+}
+
+.phone.lit {
+  background: #fff8ed;
+  color: #292216;
+  color-scheme: light;
+}
+.phone.lit :is(h1, small, #light, #lamp) {
+  color: #563800;
+}
+.phone.lit select {
+  background: white;
+  color: #111;
+}
+.phone #lamp {
+  min-height: 36px;
+  color: #f2d097;
+}
+.phone main {
+  padding-block: max(12px, env(safe-area-inset-top))
+    max(12px, env(safe-area-inset-bottom));
 }

@@ -1,3 +1,4 @@
+import { watchHands, lightHint } from "./vision.js";
 const $ = (id) => document.getElementById(id);
 const delay = (ms) => new Promise((done) => setTimeout(done, ms));
 const text = new TextEncoder();
@@ -106,9 +107,19 @@ function session(ended, ready) {
     pc.close();
     ended(reason);
   }
-  function bind(c) {
+  function bind(c, onFrame) {
     channel = c;
-    c.onmessage = () => close("Đã dừng phát camera.");
+    c.onmessage = ({ data }) => {
+      if (data === "stop") {
+        close("Đã dừng phát camera.");
+        return;
+      }
+      if (!onFrame || typeof data !== "string" || data.length > 8192) return;
+      try {
+        const frame = JSON.parse(data);
+        if (frame && started && !controller.signal.aborted) onFrame(frame);
+      } catch {}
+    };
     c.onclose = () => close("Đã ngắt kết nối.");
   }
   pc.onconnectionstatechange = () => {
@@ -189,7 +200,7 @@ export function setupPairing({ hands, announce }) {
         margin: 20,
         scalable: true,
       });
-      s.pc.ondatachannel = (e) => s.bind(e.channel);
+      s.pc.ondatachannel = (e) => s.bind(e.channel, hands.receive);
       s.pc.ontrack = (e) => {
         if (e.track.kind === "video") s.track = e.track;
       };
@@ -210,11 +221,19 @@ if ($("send")) {
     button = $("send"),
     status = $("status"),
     facing = $("facing"),
-    video = $("feed");
+    video = $("feed"),
+    output = $("out"),
+    style = $("background");
+  $("lamp").onclick = () => {
+    const on = document.body.classList.toggle("lit");
+    $("lamp").setAttribute("aria-pressed", String(on));
+    $("lamp").textContent = on ? "Tắt đèn màn hình" : "Bật đèn màn hình";
+  };
   let active;
   if (
     !joinCode.test(code) ||
     !window.RTCPeerConnection ||
+    !output.captureStream ||
     !navigator.mediaDevices?.getUserMedia ||
     !crypto.subtle
   ) {
@@ -236,6 +255,9 @@ if ($("send")) {
       (reason) => {
         active = null;
         s.stream?.getTracks().forEach((t) => t.stop());
+        s.filtered?.getTracks().forEach((t) => t.stop());
+        output.width = output.width;
+        $("light").textContent = "";
         video.srcObject = null;
         button.disabled = true;
         button.textContent = "Đã dừng";
@@ -252,8 +274,8 @@ if ($("send")) {
       status.textContent = "Đang mở camera…";
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
-          width: { ideal: 960 },
-          height: { ideal: 720 },
+          width: { ideal: 640 },
+          height: { ideal: 480 },
           frameRate: { ideal: 24, max: 30 },
           facingMode: { ideal: facing.value },
         },
@@ -265,13 +287,47 @@ if ($("send")) {
       }
       s.stream = stream;
       video.srcObject = stream;
-      video.style.transform = facing.value === "user" ? "scaleX(-1)" : "none";
+      output.style.transform = facing.value === "user" ? "scaleX(-1)" : "none";
       await video.play();
+      status.textContent = "Đang nhận diện tay trên điện thoại…";
+      stream.getVideoTracks()[0].onended = () => s.close("Camera đã tắt.");
+      const channel = s.pc.createDataChannel("hands");
+      s.bind(channel);
+      await watchHands({
+        video,
+        canvas: output,
+        style,
+        signal: s.signal,
+        update(frame, w, h, light, background) {
+          $("light").textContent = lightHint(light, frame.landmarks.length);
+          if (channel.readyState !== "open" || channel.bufferedAmount > 8192)
+            return;
+          // The receiver uses the detected joints directly, without detecting
+          // hands a second time on the masked video.
+          const landmarks = frame.landmarks.map((hand) =>
+            hand.map((p) => ({ x: +p.x.toFixed(4), y: +p.y.toFixed(4) })),
+          );
+          const handedness = frame.handedness.map(
+            ([{ categoryName, score }]) => [{ categoryName, score }],
+          );
+          channel.send(
+            JSON.stringify({ w, h, light, background, landmarks, handedness }),
+          );
+        },
+        fail() {
+          s.close("Không thể lọc nền camera.");
+        },
+      });
+      if (s.signal.aborted) return;
+      // Deliberately no fallback to the unfiltered camera track.
+      s.filtered = output.captureStream(24);
+      const track = s.filtered.getVideoTracks()[0];
+      track.onended = () => s.close("Đã ngừng lọc nền.");
+      s.pc.addTransceiver(track, {
+        direction: "sendonly",
+        streams: [s.filtered],
+      });
       status.textContent = "Đang kết nối với máy tính…";
-      const track = stream.getVideoTracks()[0];
-      track.onended = () => s.close("Camera đã tắt.");
-      s.pc.addTransceiver(track, { direction: "sendonly", streams: [stream] });
-      s.bind(s.pc.createDataChannel("status"));
       s.arm(30000);
       await publish(s.pc, code, s.signal, await s.pc.createOffer());
       await s.pc.setRemoteDescription(await exchange(code, "answer", s.signal));

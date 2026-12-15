@@ -1,34 +1,41 @@
+import { watchHands, lightHint, traceHand } from "./vision.js";
 export function setupHands({ state, cast, announce, names }) {
   const $ = (id) => document.getElementById(id),
     camera = $("cam"),
     label = camera.querySelector("span"),
     video = document.querySelector("video"),
     screen = $("monitor"),
+    preview = $("handView"),
+    style = $("background"),
+    lightInfo = $("light"),
     bones = $("bones"),
     c = bones.getContext("2d"),
     feedback = $("feedback");
   let epoch = 0,
     stream,
-    model,
+    tracker,
     loading = false,
     swap = false,
     steeringFrames = 0,
     rightLast = 0,
     leftLast = 0,
-    lastTime = -1,
     timer = sealTimer(),
-    scheduled,
+    timeout,
     remoteClosed;
   function stop() {
     epoch++;
     const release = remoteClosed;
     remoteClosed = null;
-    clearTimeout(scheduled);
+    clearTimeout(timeout);
+    tracker?.abort();
+    tracker = null;
+    preview.width = preview.width;
+    bones.width = bones.width;
+    lightInfo.textContent = "";
     stream?.getTracks().forEach((track) => track.stop());
     video.srcObject = null;
     stream = null;
-    model?.close();
-    model = null;
+
     screen.hidden = true;
     loading = false;
     label.textContent = "Bật camera";
@@ -38,33 +45,21 @@ export function setupHands({ state, cast, announce, names }) {
     state.turn = state.lift = 0;
     timer = sealTimer();
     steeringFrames = rightLast = leftLast = 0;
-    lastTime = -1;
+
     release?.();
   }
   const clamp = (v) => Math.min(1, Math.max(-1, v));
   const zone = (x) =>
     (Math.sign(x) * Math.max(0, Math.abs(clamp(x)) - 0.18)) / 0.82;
-  function track(token) {
-    if (token !== epoch) return;
+  function update(frame, w, h, light, background) {
+    preview.style.visibility = background === "lines" ? "hidden" : "visible";
     const t = performance.now();
-    scheduled = setTimeout(() => track(token), state.tracking ? 36 : 52);
-    if (video.readyState < 2 || video.currentTime === lastTime) return;
-    lastTime = video.currentTime;
-    let frame;
-    try {
-      frame = model.detectForVideo(video, t);
-    } catch {
-      stop();
-      announce("Camera bị gián đoạn. Hãy bật lại.");
-      return;
-    }
-    const w = video.videoWidth,
-      h = video.videoHeight;
+    lightInfo.textContent = lightHint(light, frame.landmarks.length);
     if (bones.width !== w || bones.height !== h) {
       bones.width = w;
       bones.height = h;
     }
-    bones.style.height = video.clientHeight + "px";
+
     c.clearRect(0, 0, w, h);
     const hands = frame.landmarks.map((hand) =>
       hand.map((q) => ({ x: (1 - q.x) * w, y: q.y * h })),
@@ -76,21 +71,13 @@ export function setupHands({ state, cast, announce, names }) {
     c.beginPath();
     c.ellipse(w * center, h * 0.49, w * 0.039, h * 0.049, 0, 0, 7);
     c.stroke();
-    for (const hand of hands) {
-      c.strokeStyle = hand === left ? "#70ffeb" : "#ffce6a";
-      for (const ids of [
-        [0, 1, 2, 3, 4],
-        [0, 5, 6, 7, 8],
-        [5, 9, 10, 11, 12],
-        [9, 13, 14, 15, 16],
-        [13, 17, 18, 19, 20],
-        [17, 0],
-      ]) {
-        c.beginPath();
-        for (const i of ids) c.lineTo(hand[i].x, hand[i].y);
-        c.stroke();
-      }
-    }
+    for (const hand of hands)
+      traceHand(
+        c,
+        hand,
+        hand === left ? "#70ffeb" : "#ffce6a",
+        w * (background === "lines" ? 0.007 : 0.004),
+      );
     const both =
       hands.length === 2 &&
       sealPose(hands) === 2 &&
@@ -222,6 +209,8 @@ export function setupHands({ state, cast, announce, names }) {
         return;
       }
       stream = media;
+      style.hidden = !!remote;
+      $("fromPhone").hidden = !remote;
       screen.hidden = false;
       feedback.textContent = "Đang tải nhận diện…";
       media.getVideoTracks()[0].onended = () => {
@@ -229,30 +218,25 @@ export function setupHands({ state, cast, announce, names }) {
       };
       video.srcObject = media;
       await video.play();
-      const { HandLandmarker, FilesetResolver } = await import(
-        "./hands/vision_bundle.mjs"
-      );
-      const files = await FilesetResolver.forVisionTasks(
-        new URL("hands/wasm", document.baseURI).href,
-      );
       if (id !== epoch) return;
-      const recognizer = await HandLandmarker.createFromOptions(files, {
-        baseOptions: { modelAssetPath: "hands/hand.task" },
-        runningMode: "VIDEO",
-        numHands: 2,
-        minHandDetectionConfidence: 0.35,
-        minHandPresenceConfidence: 0.35,
-        minTrackingConfidence: 0.35,
-      });
-      if (id !== epoch) {
-        recognizer.close();
-        return;
+      if (!remote) {
+        tracker = new AbortController();
+        await watchHands({
+          video,
+          canvas: preview,
+          style,
+          signal: tracker.signal,
+          update,
+          fail() {
+            stop();
+            announce("Camera bị gián đoạn. Hãy bật lại.");
+          },
+        });
       }
-      model = recognizer;
+      if (id !== epoch) return;
       loading = false;
       label.textContent = "Tắt camera";
       announce(roles());
-      track(id);
     } catch (e) {
       if (id === epoch) {
         stop();
@@ -267,7 +251,52 @@ export function setupHands({ state, cast, announce, names }) {
   camera.onclick = () => start();
   window.addEventListener("pagehide", stop);
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden && stream) stop();
+    if (document.hidden && (stream || loading)) stop();
   });
-  return { start, stop };
+  function receive({ landmarks, handedness, w, h, light, background }) {
+    if (
+      !remoteClosed ||
+      !stream ||
+      !Array.isArray(landmarks) ||
+      landmarks.length > 2 ||
+      !Number.isInteger(w) ||
+      !Number.isInteger(h) ||
+      w < 1 ||
+      h < 1 ||
+      w > 640 ||
+      h > 640 ||
+      !Array.isArray(handedness) ||
+      !landmarks.every(
+        (hand) =>
+          Array.isArray(hand) &&
+          hand.length === 21 &&
+          hand.every((p) => Number.isFinite(p?.x) && Number.isFinite(p?.y)),
+      )
+    )
+      return;
+    if (preview.width !== w || preview.height !== h) {
+      preview.width = w;
+      preview.height = h;
+    }
+    const ctx = preview.getContext("2d", { alpha: false });
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, w, h);
+    if (
+      video.readyState >= 2 &&
+      (landmarks.length || background === "blur") &&
+      background !== "lines"
+    )
+      ctx.drawImage(video, 0, 0, w, h);
+    update({ landmarks, handedness }, w, h, light, background);
+    clearTimeout(timeout);
+    timeout = setTimeout(() => {
+      preview.width = preview.width;
+      bones.width = bones.width;
+      state.pilot = state.tracking = false;
+      state.turn = state.lift = 0;
+      timer = sealTimer();
+      feedback.textContent = "Đang chờ điện thoại…";
+    }, 900);
+  }
+  return { start, stop, receive };
 }
