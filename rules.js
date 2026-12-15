@@ -549,6 +549,16 @@ const Dao = (() => {
       at: s.at + ticks * 30000,
     };
   }
+  const encounterRates = [55, 28, 13, 4];
+  const huntCost = 5;
+  function encounter(roll) {
+    let threshold = 0;
+    for (let k = 0; k < encounterRates.length; k++) {
+      threshold += encounterRates[k];
+      if (roll < threshold / 100) return k;
+    }
+    throw Error("Tỷ lệ gặp quái không hợp lệ");
+  }
   function foe(zone, k) {
     const art = (zone * 5 + k * 2) % 9;
     const tier = stages.filter((x) => gates[zone] >= x).length - 1;
@@ -558,7 +568,11 @@ const Dao = (() => {
         spirits[art] +
         " · " +
         ["Du đãng", "Canh giữ", "Tinh anh", "Thủ lĩnh"][k],
-      cost: [4, 5, 7, 9][k],
+      cost: huntCost,
+      chance: encounterRates[k],
+      herbRate: [65, 75, 90, 100][k],
+      mineralRate: [75, 85, 95, 100][k],
+      oreRate: [12, 25, 55, 95][k],
       tier,
       herbs: [
         [2, 1],
@@ -713,21 +727,20 @@ const Dao = (() => {
       return { msg: p.sets[r.slot] ? "Đã mặc " + r.name : "Đã tháo " + r.name };
     }
     if (a === "explore") {
-      index(lands.length * 4);
-      const kind = Math.floor(v / lands.length);
-      v = v % lands.length;
+      index(lands.length);
       check(p.lv >= gates[v], "Chưa đủ cảnh giới");
       check(!loc.left && loc.zone === v, "Hãy đến đúng bản đồ trước khi săn");
       check(
         !p.lastHunt || now - p.lastHunt >= 8000,
         "Chờ 8 giây giữa hai trận",
       );
-      const mob = foe(v, kind),
-        state = vital(p, now);
+      const state = vital(p, now);
       check(
-        state.energy >= mob.cost && state.hp >= 15,
+        state.energy >= huntCost && state.hp >= 15,
         "Hãy dùng bình hoặc nghỉ hồi phục",
       );
+      const kind = encounter(rng()),
+        mob = foe(loc.zone, kind);
       const loot = hunt(p, v, now, kind);
       const enemy = {
         ...fresh(mob.name, mob.art % 6, now),
@@ -739,7 +752,7 @@ const Dao = (() => {
       const replay = fight(p, enemy, rng, state.hp);
       replay.land = v;
       replay.monster = mob.art;
-      replay.huntId = v + 30 * kind;
+      replay.kind = kind;
       const life = replay.turns.at(-1).life[0],
         lost = Math.max(0, replay.initial[0] - life);
       state.hp = Math.max(
@@ -759,9 +772,19 @@ const Dao = (() => {
       p.tracks ??= [];
       p.tracks[v] = (p.tracks[v] || 0) | (1 << kind);
       p.herbs ??= [0, 0];
-      mob.herbs.forEach((n, i) => (p.herbs[i] += n));
-      const drops = mob.herbs.map((n, i) => "+" + n + " " + herbs[i]);
-      if (mob.tier >= 0 && (kind === 3 || rng() < [0.15, 0.25, 0.5][kind])) {
+      const drops = [];
+      const rollDrop = (percent) => rng() < percent / 100;
+      mob.herbs.forEach((n, i) => {
+        if (rollDrop(mob.herbRate)) {
+          p.herbs[i] += n;
+          drops.push("+" + n + " " + herbs[i]);
+        }
+      });
+      if (rollDrop(mob.mineralRate)) {
+        mats[v % 3] += loot.amount;
+        drops.push("+" + loot.amount + " " + minerals[v % 3]);
+      }
+      if (mob.tier >= 0 && rollDrop(mob.oreRate)) {
         p.ores ??= [0, 0, 0, 0];
         const tier = mob.tier;
         p.ores[tier]++;
@@ -780,7 +803,7 @@ const Dao = (() => {
       p.tasks.counts[4] += loot.xp;
       if (p.restUntil > now && loot.lv >= p.lv - 1)
         p.restUntil = Math.max(now, p.restUntil - 600000);
-      mats[v % 3] += loot.amount;
+
       today.runs++;
       p.travel = today;
       const fame = loot.bonus ? 2 + loot.lv : 0;
@@ -788,7 +811,7 @@ const Dao = (() => {
       replay.reward = [
         "+" + loot.gold + " ♦",
         "+" + loot.xp.toLocaleString("vi-VN") + " tu vi",
-        "+" + loot.amount + " " + minerals[v % 3],
+
         ...drops,
         ...(fame ? ["+" + fame + " danh vọng"] : []),
       ].join(" · ");
@@ -1248,6 +1271,8 @@ const Dao = (() => {
     position,
     seconds,
     foe,
+    huntCost,
+    encounter,
     ores,
     herbs,
     stages,

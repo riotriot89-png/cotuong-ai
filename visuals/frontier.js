@@ -145,12 +145,12 @@ function visit(i) {
     .map((k) => {
       const m = D.foe(i, k),
         loot = D.hunt(p, i, now(), k);
-      return `<button ${here ? `onclick="send('explore',${i + 30 * k})"` : "disabled"}><i class="monster" style="background-position:${(m.art % 3) * 50}% ${[0, 47, 100][Math.floor(m.art / 3)]}%"></i><b>${p.tracks?.[i] & (1 << k) ? "✓ " : ""}${m.name}</b><small>${num(loot.xp)} tu vi · ${loot.gold} ♦<br>${m.herbs[0]} Hồng thảo · ${m.herbs[1]} Thanh diệp<br>${loot.amount} ${D.minerals[i % 3]}${tier < 0 ? "" : "<br>" + D.ores[tier] + " · " + [15, 25, 50, 100][k] + "%"}</small><em>${here ? "Săn · " : ""}${m.cost} ϟ</em></button>`;
+      return `<section><em>Gặp ${m.chance}%</em><i class="monster" style="background-position:${(m.art % 3) * 50}% ${[0, 47, 100][Math.floor(m.art / 3)]}%"></i><b>${p.tracks?.[i] & (1 << k) ? "✓ " : ""}${m.name}</b><small>${num(loot.xp)} tu vi · ${loot.gold} ♦<br>Hồng thảo ×${m.herbs[0]} · ${m.herbRate}%<br>Thanh diệp ×${m.herbs[1]} · ${m.herbRate}%<br>${D.minerals[i % 3]} ×${loot.amount} · ${m.mineralRate}%${tier < 0 ? "" : "<br>" + D.ores[tier] + " · " + m.oreRate + "%"}</small></section>`;
     })
     .join("");
   panelView(
     D.lands[i],
-    `<div id="sector"><div class="land panorama" ${atlasTile(i)}>${D.realms[D.gates[i]]}</div>${fieldBar()}${transit(pos)}${route} ${btn("Bản đồ", "adventure()")}${row("Viền " + D.goods[176 + i][0] + " · " + progressCount(i) + "/4", titleArt(p.name, i + 26))}<div class="fieldGrid">${cards}</div>${p.completed?.[key] ? "Đã nhận thưởng vùng" : p.cleared?.[key] >= 3 ? btn("Nhận thưởng vùng", "send('commission'," + i + ")") : "Thắng 3 trận để nhận thưởng vùng"} · Cần ≥15% máu</div>`,
+    `<div id="sector"><div class="land panorama" ${atlasTile(i)}>${D.realms[D.gates[i]]}</div>${fieldBar()}${transit(pos)}${here ? btn("Tìm quái · " + D.huntCost + " ϟ", "send('explore'," + i + ")", true) : route} ${btn("Bản đồ", "adventure()")}${row("Viền " + D.goods[176 + i][0] + " · " + progressCount(i) + "/4", titleArt(p.name, i + 26))}<small>Gặp ngẫu nhiên một quái. Khi thắng, từng vật phẩm có cơ hội rơi riêng.</small><div class="fieldGrid">${cards}</div>${p.completed?.[key] ? "Đã nhận thưởng vùng" : p.cleared?.[key] >= 3 ? btn("Nhận thưởng vùng", "send('commission'," + i + ")") : "Thắng 3 trận để nhận thưởng vùng"} · Cần ≥15% máu</div>`,
   );
 }
 function alchemy() {

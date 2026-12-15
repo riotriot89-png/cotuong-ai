@@ -447,8 +447,8 @@ function battleReport(r) {
       (Number.isInteger(r.monster)
         ? fieldBar() +
           btn(
-            "Săn tiếp",
-            "send('explore'," + (r.huntId ?? r.land) + ")",
+            "Tìm quái tiếp · " + D.huntCost + " ϟ",
+            "send('explore'," + r.land + ")",
             true,
           ) +
           " " +

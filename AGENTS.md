@@ -48,7 +48,7 @@ Bản Hồ Trăng đã tích hợp vào main. Khi cập nhật gameplay giữ l�
 - relic giữ phẩm, enhance lưu cường hóa theo ô, socket giữ ngọc. D.upgrade trả chi phí và giới hạn. Kiểm tra trên máy chủ, không cho phân giải xuống dưới mức cường hóa. Khi đổi màn hình giữ selectedSlot và bộ lọc. world.js trả enhance trong hồ sơ công khai.
 
 ## Bản đồ, săn quái và viền cá nhân
-- visuals/frontier.js cần nạp trước game.js để hiển thị viền khi tải nhân vật cũ. atlas.webp có 5 cột 6 hàng. Giữ wild.webp làm 9 mẫu cho 4 loại quái mỗi vùng. Mã explore là vùng + 30 × loại, khác chỉ số hình. D.keys bảo toàn thứ tự thành tích cũ.
+- visuals/frontier.js cần nạp trước game.js để hiển thị viền khi tải nhân vật cũ. atlas.webp có 5 cột 6 hàng. Giữ wild.webp làm 9 mẫu cho 4 loại quái mỗi vùng. Explore chỉ nhận ID vùng đang đứng. Máy chủ chọn loại qua encounter sau khi kiểm tra điều kiện, trả replay.kind. D.foe cung cấp tỷ lệ gặp và tỷ lệ rơi riêng của từng vật phẩm. Săn tiếp dùng replay.land và chọn lại quái. D.keys bảo toàn thứ tự thành tích cũ.
 - D.position và D.vital đọc thời gian máy chủ. trip lưu giờ đến, survival chỉ ảnh hưởng PvE. tracks dùng 4 bit cho mỗi vùng, đủ 15 tặng viền tên nhân vật. Túi 172–175 chứa thuốc, 176–205 là viền 26–55. Chỉ D.basic cho phép bán và chỉnh giá. Không xóa đồ người chơi từng mua.
 - Mã smith và wearSet là bộ × 6 + ô. patterns giữ món đã tạo, sets giữ bộ đang mặc theo ô. Đồng bộ sets trong API hồ sơ. D.recipe, D.rareNeed và D.foe dùng chung cho giao diện và máy chủ. Admin thử bằng visuals/lab.js cục bộ, không ghi tài khoản. Chạy node test.cjs và bash build.sh.
 - Viền cá nhân dùng honorArt trong visuals/frontier.js và frontier.css. ID 26–55 ứng với mẫu 0–29, ID 1–25 ứng với mẫu 30–54. Giữ enamel vì khung avatar vẫn sử dụng.

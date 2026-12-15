@@ -287,7 +287,7 @@ async function call(body, cookie = "", adminKey = "") {
   }
   const recovered = await call(request, two.cookie);
   assert(recovered.value.p.lastHunt);
-  assert(recovered.value.p.travel.runs <= 1);
+  assert((recovered.value.p.travel?.runs ?? 0) <= 1);
   assert.equal(writes, count + 1);
   console.log("Single execution after lost response passed");
   const event = D.raid([], recovered.value.now).key;
@@ -573,6 +573,21 @@ console.log("Enhancement, caps, cost checks and stat gains passed");
   assert.equal(D.lands.length, 30);
   assert.equal(new Set(D.keys).size, 30);
   assert.throws(() => act("move", 3));
+  assert.throws(() => act("explore", 30));
+  const distribution = [0, 0, 0, 0];
+  for (let n = 0; n < 10000; n++) distribution[D.encounter(n / 10000)]++;
+  assert.deepEqual(distribution, [5500, 2800, 1300, 400]);
+  const dry = {
+    ...D.fresh("Dry", 0, t),
+    lv: 11,
+    gear: [40, 40, 40, 40],
+    trip: { to: 8, end: t },
+  };
+  const result = D.act(dry, "explore", 8, t, [dry], () => 0.82).replay;
+  assert(result.win);
+  assert.deepEqual(dry.herbs, [0, 0]);
+  assert.equal(dry.ores, undefined);
+  assert(dry.mats[2] > 0);
   assert.throws(() => act("explore", 120));
   assert.throws(() => act("brew", 1));
   x.lv = 11;
@@ -589,9 +604,14 @@ console.log("Enhancement, caps, cost checks and stat gains passed");
     assert.equal(D.position(JSON.parse(JSON.stringify(x)), clock).zone, i);
     for (let k = 0; k < 4; k++) {
       x.survival = { hp: 100, energy: 100, at: clock };
-      const z = act("explore", i + 30 * k).replay;
+      let first = true;
+      const z = D.act(x, "explore", i, clock, [x], () =>
+        first ? ((first = false), [0, 0.55, 0.83, 0.96][k]) : 0.45,
+      ).replay;
       assert(z.win, "lost " + i + "/" + k);
-      assert.equal(z.huntId, i + 30 * k);
+      assert.equal(z.kind, k);
+      assert.equal(z.land, i);
+      assert.equal(z.monster, D.foe(i, k).art);
       assert.equal(x.survival.energy, 100 - D.foe(i, k).cost);
       assert.equal(x.tracks[i], (2 << k) - 1);
       clock += 8000;

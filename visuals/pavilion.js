@@ -5,11 +5,7 @@ function updateHuntButton() {
   for (const el of $("bodyView").querySelectorAll(
     `button[onclick^="send('explore"]`,
   )) {
-    const id = Number(el.getAttribute("onclick").split(",")[1].split(")")[0]);
-    el.disabled =
-      seconds > 0 ||
-      state.hp < 15 ||
-      state.energy < D.foe(id % 30, Math.floor(id / 30)).cost;
+    el.disabled = seconds > 0 || state.hp < 15 || state.energy < D.huntCost;
     el.dataset.wait = seconds > 0 ? seconds + "s" : "";
   }
 }

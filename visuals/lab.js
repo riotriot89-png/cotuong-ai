@@ -11,12 +11,8 @@
   function show() {
     const loc = D.position(p, clock),
       s = D.vital(p, clock);
-    box.querySelector("div").innerHTML = [0, 1, 2, 3]
-      .map(
-        (k) =>
-          `<button data-a="explore" data-id="${loc.zone + k * 30}">${D.foe(loc.zone, k).name}</button>`,
-      )
-      .join("");
+    box.querySelector("div").innerHTML =
+      `<button data-a="explore" data-id="${loc.zone}" ${loc.left ? "disabled" : ""}>Tìm quái · ${D.huntCost} ϟ</button>`;
     box.querySelector("p:last-of-type").textContent = [
       D.realms[p.lv],
       D.lands[loc.zone],
@@ -60,7 +56,7 @@
           clock,
           [p],
         );
-        report.textContent = r.msg || r.replay.reward;
+        report.textContent = r.msg || r.replay.name + " · " + r.replay.reward;
         if (r.replay) clock += 8000;
       }
     } catch (err) {
