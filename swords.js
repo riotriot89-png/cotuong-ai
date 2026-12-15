@@ -399,6 +399,62 @@ const ease = (a, b, x) => {
   return u * u * (3 - 2 * u);
 };
 
+// A rounded triangle wave crosses the middle at a steady pace, then turns
+// smoothly near either edge. Its derivative gives the blade's projected heading.
+const edge = 0.978;
+const fieldScale = 1 / Math.asin(edge);
+function glideSlope(phase, wave) {
+  return (fieldScale * edge * cos(phase)) / sqrt(1 - wave * wave);
+}
+
+function flightPath(path, slot) {
+  const { a, r, f } = path;
+  const pace = 0.049 + 0.04 * r + 0.032 * f;
+  // Small flights share a route. Followers drift to either side, so they
+  // peel apart and rejoin naturally around turns.
+  const offset = slot ? (slot % 2 ? 1 : -1) * (slot < 3 ? 0.05 : 0.085) : 0;
+  const delay = slot * 0.76;
+  const vx = pace * cos(a),
+    vy = pace * sin(a);
+  return {
+    x: path.u * TAU,
+    y: path.s * TAU,
+    vx,
+    vy,
+    offsetX: -offset * sin(a) - delay * vx,
+    offsetY: offset * cos(a) - delay * vy,
+    delay,
+    a,
+    windRate: 0.21 + f * 0.12,
+    driftRate: 0.14 + r * 0.1,
+  };
+}
+
+function wander(q, field, aspect, cameraZ, tilt, pitch, pos, dir) {
+  const path = q.path;
+  const { vx, vy, windRate, driftRate } = path;
+  const t = field.time - path.delay;
+  const wind = t * windRate + path.a;
+  const drift = t * driftRate + 2 * path.a;
+  const px =
+    path.x + vx * field.x + field.sx * (0.16 * sin(wind) + path.offsetX);
+  const py =
+    path.y + vy * field.y + field.sy * (0.22 * cos(drift) + path.offsetY);
+  const wx = edge * sin(px),
+    wy = edge * sin(py);
+  const dx = fieldScale * Math.asin(wx) + 0.04 * tilt * q.r;
+  const dy = fieldScale * Math.asin(wy) + 0.035 * pitch * q.r;
+  const depth = q.a + field.time * (0.13 + 0.08 * q.f);
+  const z = (q.r - 0.5) * 10 + 1.55 * sin(depth);
+  const plane = (cameraZ - z) / 3;
+  pos.set(plane * aspect * dx, plane * dy, z);
+  dir.set(
+    glideSlope(px, wx) * (vx + 0.16 * windRate * cos(wind)),
+    glideSlope(py, wy) * (vy - 0.22 * driftRate * sin(drift)),
+    0.016 * cos(depth),
+  );
+}
+
 export function swordCloud(scene) {
   const material = new T.MeshBasicMaterial({
     vertexColors: true,
@@ -493,6 +549,13 @@ export function swordCloud(scene) {
       phase: 0,
     };
   });
+  // Forty loose groups of five among a thousand independent paths.
+  particles.forEach((q, i) => {
+    const slot = i % 30 < 5 ? i % 30 : 0;
+    q.path = flightPath(particles[i - slot], slot);
+  });
+  const field = { x: 0, y: 0, time: 0, sx: 1, sy: 1 };
+  let roll = 0;
   // Small glints and drifting fragments of gold around the moving seal.
   const motes = new T.BufferGeometry(),
     drift = [],
@@ -613,6 +676,7 @@ export function swordCloud(scene) {
             : q.a / TAU;
       const wave = 0.76 * band + 0.24 * q.f;
       const lead = guided && i % 8 === 0;
+      q.lead = lead;
       q.delay = lead ? 0.08 * q.f : wave * (idle ? 0.46 : guided ? 0.88 : 1.16);
       q.duration = lead
         ? 0.6 + 0.18 * q.s
@@ -640,6 +704,16 @@ export function swordCloud(scene) {
     const travel = elapsed * (0.18 + 0.82 * settle);
     formationTime += travel;
     const t = formationTime;
+    roll += travel * (idle ? 0.55 : 1.5);
+    if (idle) {
+      // Scale only new travel when the viewport changes. Reapplying the new
+      // aspect ratio to the entire flight would reshuffle the sky on rotation.
+      field.sx = min(1, 1 / aspect);
+      field.sy = min(1, aspect);
+      field.x += travel * field.sx;
+      field.y += travel * field.sy;
+      field.time += travel;
+    }
     const pulse = idle ? 0 : sin(PI * settle) ** 2;
     const lag = first ? 1 : 1 - Math.exp(-dt * (idle ? 3.2 : guided ? 18 : 8));
     const showGate = mode >= 0 && mode < 5;
@@ -771,22 +845,9 @@ export function swordCloud(scene) {
         phase = 0,
         wrap = false;
       if (idle) {
-        // Distribute at every depth in projected space so even tall screens
-        // have a full field of slowly bobbing, individually oriented swords.
-        const breeze = t * (0.22 + f * 0.15) + a;
-        const z = (r - 0.5) * 10 + 1.1 * sin(breeze);
-        const plane = (cameraZ - z) / 3;
-        const dx = (u - 0.5) * 2.11 + 0.041 * sin(breeze) + 0.04 * tilt * r;
-        const dy =
-          (s - 0.5) * 2.11 + 0.053 * cos(breeze * 0.84) + 0.035 * pitch * r;
-        pos.set(plane * aspect * dx, plane * dy, z);
-        const lean =
-          0.85 * sin(3.2 * dx + 2 * dy + t * 0.28) +
-          0.55 * sin(breeze) +
-          0.55 * (f - 0.5);
-        dir.set(sin(lean), cos(lean), 0.3 * cos(breeze));
+        wander(q, field, aspect, cameraZ, tilt, pitch, pos, dir);
         size =
-          (0.17 + 1.06 * pow(r, 4)) * (0.8 + 0.4 * f) * (0.5 + 0.5 * tight);
+          (0.17 + 1.06 * pow(r, 4)) * (0.8 + 0.4 * f) * min(1, sqrt(aspect));
       } else if (mode === 5) {
         // A continuous three-lobed knot with alternating over/under crossings.
         const v = TAU * u + t * 0.63,
@@ -1021,7 +1082,11 @@ export function swordCloud(scene) {
         q.targetDir.lerp(dir.normalize(), min(1, lag * 1.6)).normalize();
       }
       if (progress < 1) {
-        const mix = ease(0, 1, progress);
+        // The fast fingertip group inherits momentum on interruptions. Start
+        // with zero added acceleration so it does not lurch at low frame rates.
+        const mix = q.lead
+          ? T.MathUtils.smootherstep(progress, 0, 1)
+          : ease(0, 1, progress);
         const arc = mix * (1 - mix);
         const drift = age / (1 + age * 3);
         delta.subVectors(q.goal, q.start);
@@ -1060,7 +1125,7 @@ export function swordCloud(scene) {
       else q.velocity.set(0, 0, 0);
       obj.position.copy(point);
       obj.quaternion.setFromUnitVectors(axis, q.dir);
-      obj.rotateY(sin(t * 1.5 + a) * 0.85);
+      obj.rotateY(sin(roll + a) * 0.85);
       const length = max(0.0001, q.scale);
       obj.scale.set(length * 1.18, length, length);
       obj.updateMatrix();

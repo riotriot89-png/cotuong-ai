@@ -46,7 +46,43 @@ for (const [aspect, fps] of [
       assert(distance < dt * 6, "Jump on cast " + id);
     }
   }
-  frame();
+  // Project into screen space at z=25 and measure in units of the short edge.
+  // A stationary bob, a sudden wrap or a drift into one corner should fail.
+  function projected() {
+    return Array.from({ length: mesh.count }, (_, i) => {
+      const j = i * 16;
+      const h = (25 - data[j + 14]) / 3;
+      return [data[j + 12] / (h * aspect), data[j + 13] / h];
+    });
+  }
+  for (let i = 0; i < fps; i++) frame();
+  const initial = projected();
+  let previous = initial;
+  const travel = ([x, y], [x0, y0]) =>
+    Math.hypot((x - x0) * aspect, y - y0) / (2 * Math.min(1, aspect));
+  for (let second = 0; second < 12; second++) {
+    for (let i = 0; i < fps; i++) frame();
+    const points = projected();
+    const cells = Array(12).fill(0);
+    let aligned = 0;
+    points.forEach(([x, y], i) => {
+      const [x0, y0] = previous[i];
+      assert(travel(points[i], previous[i]) < 0.08, "Idle flight too fast");
+      if (Math.abs(x) < 1 && Math.abs(y) < 1)
+        cells[Math.floor((x + 1) * 2) + 4 * Math.floor((y + 1) * 1.5)]++;
+      const dx = data[i * 16 + 4],
+        dy = data[i * 16 + 5];
+      if ((x - x0) * aspect * dx + (y - y0) * dy > 0) aligned++;
+    });
+    assert(Math.min(...cells) > 45, "Empty region during idle flight");
+    assert(aligned > mesh.count * 0.95, "Swords should lead with their tips");
+    previous = points;
+  }
+  assert(
+    previous.filter((p, i) => travel(p, initial[i]) > 0.15).length >
+      mesh.count * 0.8,
+    "Idle field should roam",
+  );
   for (const rate of [1, 0.5]) {
     for (let id = 0; id < 10; id++) {
       start(id, rate);
@@ -71,4 +107,6 @@ for (const [aspect, fps] of [
   }
   start(-1);
 }
-console.log("Assembly timing and interrupted flight passed at 24 and 60 fps");
+console.log(
+  "Idle flight, assembly timing and interruptions passed at 24 and 60 fps",
+);
