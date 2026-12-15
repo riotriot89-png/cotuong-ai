@@ -1,69 +1,48 @@
 const assert = require("node:assert/strict");
-const match = require("./visuals/casting");
-function sample(points) {
-  const line = [];
-  for (let i = 1; i < points.length; i++) {
-    let [x, y] = points[i - 1],
-      [u, v] = points[i];
-    for (let j = 0; j < 20; j++)
-      line.push({
-        x: x + ((u - x) * j) / 20 + Math.sin(j),
-        y: y + ((v - y) * j) / 20 + Math.cos(j),
-      });
+const { sealPose, sealTimer } = require("./visuals/casting");
+function hand(count, x = 0, side = 1) {
+  const landmarks = Array.from({ length: 21 }, () => ({ x, y: 0 }));
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 4; j++)
+      landmarks[5 + i * 4 + j] = {
+        x: x + side * (i - 1) * 2,
+        y: j < 2 || i < count ? 10 + 3 * j : 12 - j,
+      };
   }
-  return line;
+  return landmarks;
 }
-for (const [id, points] of [
-  [
-    0,
-    [
-      [0, 100],
-      [120, 0],
-    ],
-  ],
-  [
-    1,
-    Array.from({ length: 21 }, (_, i) => [
-      50 * Math.cos((i * Math.PI) / 10),
-      50 * Math.sin((i * Math.PI) / 10),
-    ]),
-  ],
-  [
-    2,
-    [
-      [50, 0],
-      [0, 90],
-      [100, 90],
-      [50, 0],
-    ],
-  ],
-  [
-    3,
-    [
-      [0, 0],
-      [100, 0],
-      [0, 100],
-      [100, 100],
-    ],
-  ],
-  [
-    -1,
-    [
-      [0, 0],
-      [6, 8],
-    ],
-  ],
-  [
-    -1,
-    [
-      [0, 0],
-      [80, 80],
-      [0, 0],
-    ],
-  ],
-]) {
-  const stroke = sample(points);
-  assert.equal(match(stroke, 35), id);
-  assert.equal(match(stroke.reverse(), 35), id);
+assert.equal(sealPose([]), -1);
+for (let side of [-1, 1]) {
+  for (const [count, expected] of [
+    [0, -1],
+    [1, 3],
+    [2, 0],
+    [3, -1],
+    [4, 1],
+  ])
+    assert.equal(sealPose([hand(count, 0, side)]), expected);
 }
-console.log("Gesture tests passed");
+assert.equal(sealPose([hand(2), hand(2, 10, -1)]), 2);
+assert.equal(sealPose([hand(4), hand(4, 80)]), -1);
+assert.equal(sealPose([hand(0), hand(4, 10)]), -1);
+const step = sealTimer();
+let shots = [];
+function feed(pose, start, end) {
+  for (let t = start; t <= end; t += 50) {
+    const r = step(pose, t);
+    if (r.cast !== undefined) shots.push(r.cast);
+  }
+}
+feed(0, 0, 450);
+feed(-1, 500, 800);
+feed(0, 850, 1400);
+assert.deepEqual(shots, []);
+feed(0, 1450, 3500);
+assert.deepEqual(shots, [0]);
+feed(-1, 3550, 3850);
+feed(0, 3900, 4900);
+feed(3, 4950, 6200);
+assert.deepEqual(shots, [0, 0, 3]);
+console.log(
+  "Four seals, mirrored poses, interruptions and single cast lock passed",
+);

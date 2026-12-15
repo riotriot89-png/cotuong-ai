@@ -1,56 +1,81 @@
-// Match direction changes in a uniformly sampled stroke, in screen pixels.
-function readSeal(points, minimum) {
-  if (points.length < 2) return -1;
+// Coordinates are in video pixels so aspect ratio and mirroring don't affect joint angles.
+function sealPose(hands) {
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  const [start, end] = [points[0], points.at(-1)];
-  const xs = points.map((p) => p.x),
-    ys = points.map((p) => p.y);
-  const w = Math.max(...xs) - Math.min(...xs),
-    h = Math.max(...ys) - Math.min(...ys),
-    d = Math.max(w, h);
-  if (d < minimum) return -1;
-  const clean = [start];
-  for (const p of points) if (dist(clean.at(-1), p) > d * 0.055) clean.push(p);
-  if (dist(clean.at(-1), end) > 0) clean.push(end);
-  const length = clean.slice(1).reduce((s, p, i) => s + dist(clean[i], p), 0);
-  if (dist(start, end) > length * 0.88) return 0;
-  if (Math.min(w, h) < d * 0.26 || length > d * 5) return -1;
-  if (dist(start, end) < d * 0.38 && length > 2.1 * d) {
-    let area = 0;
-    clean.forEach((p, i) => {
-      const q = clean[(i + 1) % clean.length];
-      area += p.x * q.y - p.y * q.x;
-    });
-    const coverage = Math.abs(area) / (2 * w * h);
-    return coverage > 0.64 ? 1 : coverage > 0.29 ? 2 : -1;
+  const size = (h) => dist(h[0], h[9]);
+  function raised(h, i) {
+    const base = h[i - 3],
+      joint = h[i - 2],
+      tip = h[i];
+    const reach = dist(base, tip) / (dist(base, joint) + dist(joint, tip) || 1);
+    return reach > 0.87 && dist(tip, h[0]) > dist(joint, h[0]) + size(h) * 0.12;
   }
-  let turn = 0,
-    dir = 0,
-    run = 0;
-  for (let i = 1; i < clean.length; i++) {
-    const dx = clean[i].x - clean[i - 1].x;
-    if (!dir) dir = Math.sign(dx);
-    run += dx;
-    if (run * dir < -0.32 * w) {
-      turn++;
-      dir *= -1;
-    }
-    if (run * dir > 0) run = 0;
+  const fingers = hands.map((h) => [8, 12, 16, 20].map((i) => raised(h, i)));
+  if (hands.length === 2) {
+    const [a, b] = hands;
+    const scale = (size(a) + size(b)) / 2;
+    const gap = Math.min(dist(a[8], b[8]), dist(a[12], b[12]));
+    return fingers.every((f) => f[0] && f[1]) &&
+      gap < scale * 1.65 &&
+      dist(a[0], b[0]) > 0.55 * scale
+      ? 2
+      : -1;
   }
-  return turn === 2 && Math.abs(start.y - end.y) > h * 0.6 && length > 1.8 * d
-    ? 3
-    : -1;
+  if (!hands.length) return -1;
+  const [index, middle, ring, little] = fingers[0];
+  if (index && middle && ring && little) return 1;
+  if (index && !ring && !little) return middle ? 0 : 3;
+  return -1;
 }
-if (typeof module !== "undefined") module.exports = readSeal;
+function sealTimer() {
+  let current = -1,
+    elapsed = 0,
+    previous = 0,
+    lastMatch = 0,
+    locked = -1,
+    release = null;
+  return (pose, t) => {
+    const delta = t - previous;
+    previous = t;
+    if (locked >= 0) {
+      if (pose === locked) release = null;
+      else release ??= t;
+      if (release === null || t - release < 230)
+        return { locked: true, progress: 0 };
+      locked = -1;
+      release = null;
+    }
+    if (pose < 0) {
+      if (t - lastMatch > 160) {
+        current = -1;
+        elapsed = 0;
+      }
+      return { progress: 0 };
+    }
+    if (current !== pose || delta > 400) {
+      current = pose;
+      elapsed = 0;
+    } else if (t - lastMatch === delta) elapsed += Math.min(125, delta);
+    lastMatch = t;
+    const progress = Math.min(1, elapsed / 650);
+    if (progress === 1) {
+      locked = pose;
+      current = -1;
+      elapsed = 0;
+      return { cast: pose, progress };
+    }
+    return { progress };
+  };
+}
+if (typeof module !== "undefined") module.exports = { sealPose, sealTimer };
 if (typeof document !== "undefined")
   (() => {
     const names = ["Vạn Kiếm", "Bích Liên", "Trấn Thiên", "Lôi Kiếp"],
-      signs = ["╱", "◯", "△", "Z"],
+      signs = ["Trỏ + giữa", "Xòe một tay", "Hai tay kề nhau", "Một ngón trỏ"],
       colors = ["#69dfff", "#58ffcb", "#ffbc50", "#cc84ff"];
     const dlg = document.createElement("dialog");
     dlg.id = "casting";
     dlg.setAttribute("aria-label", "Luyện thi pháp");
-    dlg.innerHTML = `<div class="crest"><button id="camBtn">Bật camera</button><strong>Thủ Ấn</strong><button id="leave">Thoát ×</button></div>
+    dlg.innerHTML = `<div class="crest"><button id="camBtn">Bật camera</button><strong>Kết Ấn</strong><button id="leave">Thoát ×</button></div>
 <div class="field"><video autoplay playsinline muted></video><canvas></canvas><div class="hint"><span role="status"></span></div></div>
 <footer><small>Phòng luyện • Camera chỉ xử lý trên máy • Không ghi hình</small><div id="guide"></div>
 <div class="arts">${names.map((n, i) => "<button><b>" + signs[i] + "</b>" + n + "</button>").join("")}</div></footer>`;
@@ -71,34 +96,28 @@ if (typeof document !== "undefined")
       w,
       h,
       unit,
-      points = [],
-      cursor,
-      lastMove = 0,
-      seen = 0,
+      hands = [],
+      identified = -1,
+      advance = sealTimer(),
       lastDetect = 0,
       spell = -1,
       since = 0,
-      finger = null,
-      anchor,
       lastVideo = -1,
-      indexLine = null,
-      hold = 0,
-      lostAt = 0;
+      hold = 0;
     function message(s) {
       if (hint.textContent !== s) hint.textContent = s;
     }
     function guide() {
       $("guide").textContent = stream
-        ? "Đưa cả bàn tay vào hình. Khi thấy vòng xanh ở ngón trỏ, vẽ rồi dừng 0,5 giây. Không cần khép các ngón khác."
-        : "Bật camera để vẽ trên không, hoặc vẽ trực tiếp. Chạm tên chiêu để xem thử.";
+        ? "Giữ ấn 0,65 giây. Với Trấn Thiên, đưa hai tay cạnh nhau, duỗi ngón trỏ và giữa. Đổi thế hoặc hạ tay để lặp lại."
+        : "Bật camera để kết ấn bằng tay. Chạm tên chiêu để xem thử.";
     }
     function reset() {
-      points = [];
-      cursor = anchor = null;
-      finger = null;
-      indexLine = null;
-      hold = lostAt = 0;
-      seen = 0;
+      hands = [];
+      identified = -1;
+      advance = sealTimer();
+      hold = 0;
+      buttons.forEach((b) => b.classList.remove("charging"));
     }
     function stop() {
       epoch++;
@@ -120,7 +139,9 @@ if (typeof document !== "undefined")
         return;
       }
       if (!navigator.mediaDevices?.getUserMedia) {
-        message("Camera cần HTTPS và trình duyệt hỗ trợ. Có thể vẽ bằng tay.");
+        message(
+          "Camera cần HTTPS và trình duyệt hỗ trợ. Chạm tên chiêu để xem thử.",
+        );
         return;
       }
       const token = ++epoch;
@@ -161,7 +182,7 @@ if (typeof document !== "undefined")
         const model = await HandLandmarker.createFromOptions(fs, {
           baseOptions: { modelAssetPath: "visuals/hands/hand.task" },
           runningMode: "VIDEO",
-          numHands: 1,
+          numHands: 2,
           minHandDetectionConfidence: 0.35,
           minHandPresenceConfidence: 0.35,
           minTrackingConfidence: 0.35,
@@ -181,44 +202,21 @@ if (typeof document !== "undefined")
           stop();
           message(
             e.name === "NotAllowedError"
-              ? "Chưa được cấp quyền camera. Bạn vẫn có thể vẽ trên màn hình."
-              : "Không mở được camera hoặc bộ nhận diện. Thử lại hoặc vẽ trực tiếp.",
+              ? "Chưa được cấp quyền camera. Chạm tên chiêu để xem thử."
+              : "Không mở được camera hoặc bộ nhận diện. Thử lại hoặc xem thử chiêu.",
           );
         }
       }
     }
-    function cast(i) {
-      reset();
+    function cast(i, auto = false) {
+      if (!auto) reset();
+      buttons.forEach((b) => b.classList.remove("charging"));
 
       dlg.classList.add("castingNow");
       spell = i;
       since = performance.now();
       message(names[i]);
       buttons.forEach((b, k) => b.classList.toggle("active", i === k));
-    }
-    function finishStroke(threshold = unit * 0.15) {
-      const i = readSeal(points, threshold);
-      if (i >= 0) cast(i);
-      else {
-        reset();
-
-        message(stream ? "Vẽ lại một nét lớn hơn" : "Thử vẽ một nét lớn hơn");
-      }
-    }
-    function add(p, t) {
-      cursor = p;
-      if (
-        !anchor ||
-        Math.hypot(p.x - anchor.x, p.y - anchor.y) > unit * 0.028
-      ) {
-        anchor = p;
-        lastMove = t;
-      }
-      if (points.length > 420) {
-        reset();
-        return;
-      }
-      points.push(p);
     }
     function track(t) {
       if (
@@ -229,68 +227,77 @@ if (typeof document !== "undefined")
         return;
       lastDetect = t;
       lastVideo = video.currentTime;
-      const hand = detector.detectForVideo(video, t).landmarks[0];
-      if (!hand) {
-        if (!lostAt) lostAt = t;
-        hold = 0;
-        if (t - lostAt > 600) {
-          reset();
-          message("Đưa cả bàn tay vào hình, lòng bàn tay hướng về camera");
-        } else if (cursor) message("Đang tìm lại tay…");
-        return;
-      }
       const vw = video.videoWidth,
         vh = video.videoHeight,
         k = min(w / vw, h / vh);
-      const span = min(vw, vh) * k;
-      const screen = (i) => ({
-        x: w / 2 + (0.5 - hand[i].x) * vw * k,
-        y: h / 2 + (hand[i].y - 0.5) * vh * k,
-      });
-      const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-      const tip = screen(8);
-      // Don't join unrelated strokes after an occlusion or a hand switch.
-      if (cursor && (distance(cursor, tip) > span * 0.52 || t - seen > 720))
-        reset();
-      if (lostAt) lastMove = t;
-      lostAt = 0;
-      seen = t;
-      indexLine = [5, 6, 7].map(screen);
-      // Low gain at rest, fast response through corners and long sweeps.
-      const gain = cursor
-        ? min(0.9, 0.24 + distance(cursor, tip) / (span * 0.085))
-        : 1;
-      cursor = cursor
-        ? {
-            x: cursor.x + gain * (tip.x - cursor.x),
-            y: cursor.y + gain * (tip.y - cursor.y),
-          }
-        : tip;
-      if (!anchor) {
-        anchor = cursor;
-        lastMove = t;
-      }
-      if (!points.length) {
-        message("Đã thấy ngón trỏ · di chuyển để vẽ");
-        if (distance(anchor, cursor) < span * 0.042) return;
-        points.push(anchor);
-      }
-      if (distance(anchor, cursor) > span * 0.036) {
-        anchor = cursor;
-        lastMove = t;
-      }
-      if (distance(points.at(-1), cursor) > span * 0.011) points.push(cursor);
-      const large = points.some((p) => distance(p, points[0]) >= span * 0.135);
-      if ((!large && t - lastMove > 620) || points.length > 420) {
-        points = [];
-        anchor = cursor;
-        lastMove = t;
-        hold = 0;
+      hands = detector
+        .detectForVideo(video, t)
+        .landmarks.map((hand) =>
+          hand.map((pt) => ({
+            x: w / 2 + (0.5 - pt.x) * vw * k,
+            y: h / 2 + (pt.y - 0.5) * vh * k,
+          })),
+        );
+      const pose = sealPose(hands);
+      const state = advance(pose, t);
+      hold = state.progress;
+      identified = pose;
+      buttons.forEach((b, i) =>
+        b.classList.toggle("charging", i === pose && !state.locked),
+      );
+      if (state.cast !== undefined) {
+        cast(state.cast, true);
         return;
       }
-      hold = large ? min(1, (t - lastMove) / 520) : 0;
-      message(large ? "Dừng tay để thi triển" : "Vẽ nét lớn hơn một chút");
-      if (hold >= 1) finishStroke(span * 0.115);
+      if (state.locked) message("Hạ tay hoặc đổi ấn để thi triển tiếp");
+      else if (pose >= 0)
+        message(names[pose] + " · Giữ ấn " + Math.floor(100 * hold) + "%");
+      else if (hands.length === 2)
+        message("Đưa hai đầu ngón trỏ gần nhau, duỗi cả ngón giữa");
+      else if (hands.length)
+        message("Đã thấy tay · giữ một trong bốn thế bên dưới");
+      else message("Đưa cả bàn tay vào khung hình");
+    }
+    function showHands(t) {
+      if (!hands.length) return;
+      const hue = identified < 0 ? "#88f7ee" : colors[identified];
+      c.save();
+      c.lineJoin = c.lineCap = "round";
+      for (const hand of hands) {
+        for (const chain of [
+          [0, 1, 2, 3, 4],
+          [0, 5, 6, 7, 8],
+          [5, 9, 10, 11, 12],
+          [9, 13, 14, 15, 16],
+          [13, 17, 18, 19, 20],
+          [17, 0],
+        ]) {
+          const path = chain.map((i) => [hand[i].x, hand[i].y]);
+          stroke(path, "#072431a8", 4);
+          stroke(path, hue, 1.6);
+        }
+        for (const i of [4, 8, 12, 16, 20]) {
+          const pt = hand[i];
+          flare(c, pt.x, pt.y, 11, ice);
+        }
+      }
+      if (identified >= 0) {
+        const radius = unit * 0.17;
+        c.translate(
+          hands.reduce((a, v) => a + (v[0].x + v[9].x) / 2, 0) / hands.length,
+          hands.reduce((a, v) => a + (v[0].y + v[9].y) / 2, 0) / hands.length,
+        );
+        ring(c, radius, "#031522aa", 7);
+        c.beginPath();
+        c.arc(0, 0, radius, -PI / 2, T * hold - PI / 2);
+        c.strokeStyle = hue;
+        c.lineWidth = 4;
+        c.stroke();
+        around(c, 12, reduced ? 0 : t * 0.001, () =>
+          gem(c, 0, -radius - 8, 3 + hold * 3, hue),
+        );
+      }
+      c.restore();
     }
     function stroke(path, color, line = 1) {
       c.beginPath();
@@ -510,92 +517,32 @@ if (typeof document !== "undefined")
         buttons.forEach((b) => b.classList.remove("active"));
         message(
           stream
-            ? "Di chuyển ngón trỏ để vẽ tiếp"
-            : "Vẽ một nét hoặc chọn chiêu",
+            ? "Đổi thế hoặc hạ tay để kết ấn tiếp"
+            : "Chọn chiêu để xem thử",
         );
       }
-      if (detector && finger === null)
+      if (detector)
         try {
           track(t);
         } catch {
           stop();
-          message("Mất nhận diện. Bật lại camera hoặc vẽ trực tiếp.");
+          message("Mất nhận diện. Bật lại camera hoặc xem thử chiêu.");
         }
-      if (!stream && !points.length) {
+      if (!stream) {
         c.save();
         c.translate(w / 2, h * 0.54);
         c.globalCompositeOperation = "lighter";
         drawEmblem(c, worn(p), reduced ? 0 : t * 0.00023, unit * 0.32);
         c.restore();
       }
-      if (points.length) {
-        c.save();
-        c.globalCompositeOperation = "lighter";
-        c.lineCap = c.lineJoin = "round";
-        beam(
-          points.map((q) => [q.x, q.y]),
-          "#47defb",
-          2.6,
-        );
-        for (let i = 0; i < points.length; i += 4) {
-          let q = points[i];
-          flare(c, q.x, q.y, 7 + 4 * sin(i + t * 0.006), amber);
-        }
-        c.restore();
-      }
-      if (cursor) {
-        c.save();
-        if (indexLine) {
-          c.globalAlpha = lostAt ? 0.4 : 1;
-          const trace = [...indexLine, cursor].map((p) => [p.x, p.y]);
-          stroke(trace, "#001d35aa", 5);
-          stroke(trace, "#71fff0", 2);
-          for (const p of indexLine) {
-            c.fillStyle = "#cdfff9";
-            c.beginPath();
-            c.arc(p.x, p.y, 3, 0, T);
-            c.fill();
-          }
-          c.translate(cursor.x, cursor.y);
-          ring(c, 14, "#022838", 5);
-          ring(c, 14, "#41ffcc", 2.5);
-          if (hold > 0) {
-            c.beginPath();
-            c.arc(0, 0, 20, -PI / 2, T * hold - PI / 2);
-            c.lineWidth = 4;
-            c.strokeStyle = "#ffd673";
-            c.stroke();
-          }
-          flare(c, 0, 0, 12, ice);
-        } else flare(c, cursor.x, cursor.y, 22, ice);
-        c.restore();
-      }
+      if (detector && spell < 0) showHands(t);
     }
-    board.onpointerdown = (e) => {
-      if (finger !== null || spell >= 0) return;
-      reset();
-      finger = e.pointerId;
-      board.setPointerCapture(finger);
-      add({ x: e.offsetX, y: e.offsetY }, performance.now());
-      message("Thả tay để thi pháp");
-    };
-    board.onpointermove = (e) => {
-      if (finger === e.pointerId)
-        add({ x: e.offsetX, y: e.offsetY }, performance.now());
-    };
-    board.onpointerup = (e) => {
-      if (finger === e.pointerId) {
-        add({ x: e.offsetX, y: e.offsetY }, performance.now());
-        finishStroke();
-      }
-    };
-    board.onpointercancel = reset;
     buttons.forEach((b, k) => (b.onclick = () => cast(k)));
     cam.onclick = start;
     $("magicOpen").onclick = () => {
       dlg.showModal();
       guide();
-      message("Vẽ một nét hoặc chọn chiêu để xem thử");
+      message("Giữ đúng thế tay để tụ lực");
       raf = requestAnimationFrame(loop);
     };
     $("leave").onclick = () => dlg.close();
