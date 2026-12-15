@@ -260,6 +260,36 @@ async function call(body, cookie = "", adminKey = "") {
   console.log(
     "Admin, market, inventory, chat appearance and task tests passed",
   );
+  const request = {
+    a: "explore",
+    val: 0,
+    op: require("node:crypto").randomUUID(),
+  };
+  const count = writes;
+  uncertain = true;
+  const log = console.error;
+  try {
+    console.error = () => {};
+    assert.equal((await call(request, two.cookie)).code, 503);
+  } finally {
+    uncertain = false;
+    console.error = log;
+  }
+  const recovered = await call(request, two.cookie);
+  assert.equal(recovered.value.p.travel.runs, 1);
+  assert.equal(writes, count + 1);
+  console.log("Single execution after lost response passed");
+  const event = D.raid([], recovered.value.now).key;
+  const attack = await call({ a: "raid", val: event }, two.cookie);
+  assert(attack.value.result.replay.boss);
+  const observer = await call({ a: "state" }, both[1].cookie);
+  assert.equal(
+    D.raid(observer.value.all, observer.value.now).hp,
+    3000 - attack.value.p.raid.dmg,
+  );
+  const school = await call({ ...reg, name: "Vân Mộng", path: 5 });
+  assert.equal(school.value.p.path, 5);
+  console.log("Shared raid state and sixth school registration passed");
   console.log("Passed progression, ranked duels and two-account API tests");
 })();
 
@@ -423,3 +453,57 @@ assert.equal(collector.skin, 15);
 assert.equal(collector.title, 25);
 assert.equal(collector.pet, 20);
 assert.equal(D.goods.length, 172);
+const starters = Array.from({ length: 10 }, (_, i) =>
+  D.fresh("Đạo nhân " + i, i % 6, t),
+);
+const [chief, member, rival] = starters;
+const doIt = (o, a, v) => D.act(o, a, v, t, starters, () => 0.45);
+for (const user of starters) {
+  user.g = 20000;
+  user.mats = [500, 500, 500];
+}
+assert.throws(() => doIt(chief, "explore", 1));
+assert.throws(() => doIt(chief, "explore", -1));
+for (let i = 0; i < 6; i++) assert(doIt(chief, "explore", 0).replay.reward);
+assert.throws(() => doIt(chief, "explore", 0));
+const basePower = D.info(chief).power;
+for (let i = 0; i < 6; i++) {
+  doIt(chief, "forge", i);
+  doIt(chief, "forge", i);
+  doIt(chief, "socket", i * 3);
+  doIt(chief, "salvage", i);
+  assert.equal(chief.socket[i], 0);
+}
+assert(D.info(chief).power > basePower);
+doIt(chief, "ward", 0);
+assert.throws(() => doIt(chief, "ward", 0));
+doIt(chief, "school", 5);
+assert.equal(chief.path, 5);
+doIt(chief, "found", 0);
+doIt(rival, "found", 0);
+for (const u of starters.slice(3, 7)) {
+  doIt(u, "join", chief.name);
+  doIt(u, "donate", 1);
+  assert.throws(() => doIt(u, "donate", 1));
+}
+assert.equal(chief.vault, 12);
+doIt(chief, "manual", 0);
+assert.equal(chief.vault, 0);
+doIt(chief, "study", 1);
+doIt(member, "join", chief.name);
+assert.throws(() => doIt(chief, "leave", 0));
+assert.throws(() => doIt(member, "war", chief.name));
+doIt(member, "war", rival.name);
+assert.throws(() => doIt(member, "war", rival.name));
+assert(chief.campaign.score > 0);
+const raidKey = D.raid(starters, t).key;
+for (const o of starters)
+  for (let i = 0; i < 3 && D.raid(starters, t).hp; i++)
+    doIt(o, "raid", raidKey);
+assert.equal(D.raid(starters, t).hp, 0);
+doIt(chief, "raidGift", raidKey);
+assert.throws(() => doIt(chief, "raidGift", raidKey));
+assert.equal(D.raid(starters, t + 28800000).hp, 3000);
+console.log(
+  "Exploration, crafting, sockets, schools, guilds, war and shared boss passed",
+);

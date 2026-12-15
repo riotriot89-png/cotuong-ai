@@ -811,3 +811,156 @@ body span.edict.e4,
 #panel .feed .edict {
   font-size: 11px;
 }
+#panel .travelTabs {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+#panel .journey button {
+  border-radius: 9px;
+  padding: 7px 9px;
+  font-size: 12px;
+  min-height: 36px;
+}
+#panel .travelTabs button {
+  flex: auto;
+}
+.ore {
+  display: flex;
+  justify-content: space-around;
+  gap: 4px;
+  margin: 10px 0;
+  padding: 9px 0;
+  font-size: 11px;
+  background: #123548;
+  color: #bbedeb;
+  border-radius: 8px;
+}
+.ore b,
+.travelLine b {
+  color: #ffe6a1;
+}
+.landGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(46%, 150px), 1fr));
+  gap: 9px;
+  margin-top: 12px;
+}
+#panel .journey button.land,
+.panorama,
+.fiend {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 12px;
+  aspect-ratio: 1.53;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: flex-end;
+  line-height: 1.45;
+  text-align: left;
+  color: white;
+  text-shadow: 0 2px 3px #000;
+  background: #072131;
+  border: 1px solid #c79b56;
+}
+#panel .land:before,
+.fiend:before {
+  display: block;
+  border: none;
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(transparent 32%, #031025fa),
+    url(lands.webp) var(--u) var(--v) / 302% 302%;
+  transition: transform 0.4s;
+}
+#panel button.land:hover:before {
+  transform: scale(1.08);
+}
+#panel .journey button.land:disabled {
+  opacity: 0.72;
+  filter: saturate(0.42);
+}
+#panel .land small {
+  color: #ffdf9c;
+  font-size: 11px;
+}
+#panel .panorama:before {
+  background-image: url(lands.webp);
+}
+.fiend {
+  --u: 0%;
+  --v: 50%;
+  padding: 16px;
+  font-size: 16px;
+}
+.fiend meter {
+  width: 100%;
+  accent-color: #ed8259;
+}
+.travelLine {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border-bottom: 1px solid #a4d7eb30;
+  padding: 10px 0;
+  font-size: 13px;
+}
+.travelLine div {
+  flex: 1;
+}
+.travelLine small {
+  display: block;
+  color: #90c8cf;
+}
+.results {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  padding: 24px 0;
+  background: radial-gradient(ellipse, #234662, transparent);
+}
+#panel .travelLine {
+  flex-wrap: wrap;
+}
+#panel .travelLine > div {
+  min-width: 85px;
+}
+#panel .travelTabs button.gold {
+  color: #392502;
+  background: linear-gradient(#ffeeb9, #d9a454);
+}
+.quick #daily {
+  position: relative;
+}
+#panel .journey button.land:before {
+  box-shadow: none;
+  opacity: 1;
+}
+#panel .journey button.land b {
+  white-space: normal;
+  font: 700 13px Noto;
+}
+#panel .travelTabs {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+#panel .travelTabs button {
+  grid-column: span 2;
+  padding-inline: 2px;
+}
+#panel .travelTabs button:nth-child(n + 4) {
+  grid-column: span 3;
+}
+#panel .journey .travelLine:has(button:nth-of-type(3)) div {
+  flex-basis: 100%;
+}
+#panel .journey .travelLine:has(button:nth-of-type(3)) button {
+  flex: auto;
+}

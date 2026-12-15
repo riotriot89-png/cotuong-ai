@@ -65,10 +65,10 @@
             <path d="M4 8h16l1 12H3zM8 9V6a4 4 0 0 1 8 0v3M10 14h4" /></svg
           >Túi đồ
         </button>
-        <button onclick="missions()">
+        <button onclick="missions()" id="daily">
           <svg viewBox="0 0 24 24">
             <path d="M3 5h18v16H3zM7 2v6M17 2v6M3 10h18M8 15l3 3 5-5" /></svg
-          >Điểm danh
+          >Nhiệm vụ
         </button>
         <button id="pose" onclick="changePose(!standing)">Đứng</button>
       </div>
@@ -80,12 +80,12 @@
             /></svg
           >Động phủ
         </button>
-        <button onclick="missions()" id="daily">
+        <button onclick="adventure()" id="worldTab">
           <svg aria-hidden="true" viewBox="0 0 40 40">
             <path
-              d="M10 6H32Q37 6 35 12H30 M29 10V29Q29 34 25 34H5Q2 31 5 27H24Q21 32 25 34 M8 26V10Q8 6 12 6 M13 13H23 M13 18H21 M13 22H18"
+              d="M3 30L14 10L20 21L26 14L37 30Z M9 19L14 21L17 16 M22 20L27 23L31 21 M26 9A4 4 0 1 0 26 1A4 4 0 1 0 26 9 M5 35H35"
             /></svg
-          >Nhiệm vụ
+          >Thế giới
         </button>
         <button onclick="arena()">
           <svg aria-hidden="true" viewBox="0 0 40 40">
@@ -167,6 +167,7 @@
     </dialog>
     <script src="rules.js"></script>
     <script src="game.js"></script>
+    <script src="visuals/journey.js"></script>
     <script src="visuals/lake.js"></script>
   </body>
 </html>

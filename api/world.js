@@ -212,7 +212,8 @@ module.exports = async (req, res) => {
       u = users.find((x) => x.p.name.toLowerCase() === name.toLowerCase());
       if (a === "register") {
         if (u) return fail("Đạo danh đã tồn tại");
-        if (![0, 1, 2].includes(path)) return fail("Chọn hệ tu luyện");
+        if (!Number.isInteger(path) || path < 0 || path >= D.paths.length)
+          return fail("Chọn hệ tu luyện");
         u = { p: D.fresh(name, path, now), salt: crypto.randomUUID() };
         users.push(u);
         all.push(u.p);
@@ -259,8 +260,16 @@ module.exports = async (req, res) => {
       }
       return res.json({ messages });
     }
-    let result = {};
-    if (!["state", "login", "register"].includes(a)) {
+    // A lost HTTP response must not turn one purchase into two.
+    const op =
+      /^[a-f0-9-]{36}$/.test(String(req.body.op)) &&
+      typeof req.body.op === "string" &&
+      !["state", "login", "register"].includes(a)
+        ? req.body.op
+        : null;
+    const seen = op && u.receipts?.includes(op);
+    let result = seen ? { msg: "Thao tác đã được lưu. Đã đồng bộ lại." } : {};
+    if (!seen && !["state", "login", "register"].includes(a)) {
       try {
         result = D.act(
           u.p,
@@ -276,7 +285,8 @@ module.exports = async (req, res) => {
         return fail(e.message);
       }
     }
-    if (a !== "state") {
+    if (!seen && a !== "state") {
+      if (op) u.receipts = [...(u.receipts || []), op].slice(-16);
       await save();
       if (["register", "login"].includes(a)) cookie(token);
     }
@@ -290,6 +300,14 @@ module.exports = async (req, res) => {
           path,
           lv,
           gear,
+          relic,
+          talent,
+          sect,
+          merit,
+          raid,
+          socket,
+          campaign,
+          vault,
           score,
           wins,
           g,
@@ -306,6 +324,14 @@ module.exports = async (req, res) => {
           path,
           lv,
           gear,
+          relic,
+          talent,
+          sect,
+          merit,
+          raid,
+          socket,
+          campaign,
+          vault,
           mount,
           pet,
           skin,

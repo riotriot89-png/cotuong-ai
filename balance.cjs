@@ -29,8 +29,8 @@ for (const [lv, level] of [
       D.paths[p.path],
       players.map((q) => {
         let wins = 0;
-        for (let i = 0; i < 2000; i++) wins += D.fight(p, q, rng).win;
-        return (wins / 20).toFixed(1);
+        for (let i = 0; i < 10000; i++) wins += D.fight(p, q, rng).win;
+        return (wins / 100).toFixed(1);
       }),
     );
   }

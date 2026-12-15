@@ -86,7 +86,23 @@
     const turns = m.r.turns,
       k = (m.t / m.duration) * turns.length;
     const hit = turns[Math.floor(k)];
-    if (hit)
+    if (hit?.spell && m.r.paths?.[hit.i] === 5) {
+      const id = 18 + (m.r.pets?.[hit.i] || 1),
+        z = k % 1;
+      if (z < 0.68 && sheet(id)?.naturalWidth) {
+        ctx.save();
+        ctx.globalAlpha = Math.sin((Math.PI * z) / 0.68);
+        ctx.translate(
+          w * (hit.i ? 0.74 : 0.26) +
+            (hit.i ? -1 : 1) * w * 0.48 * Math.min(1, z / 0.48),
+          h * 0.55,
+        );
+        if (hit.i) ctx.scale(-1, 1);
+        spirit(ctx, id, 0, 0, min(w * 0.34, h * 0.26));
+        ctx.restore();
+      }
+    }
+    if (hit && !hit.dodge)
       scatter(
         w * (hit.i ? 0.26 : 0.74),
         h * 0.61,
@@ -244,6 +260,7 @@
     const cy = y + r * 0.033 * sin(s * 1.65);
     const base = cy + r * 0.83;
     ctx.save();
+    skySigns(w, h, x, y, r, s);
     glow(darkInk, x, y, r * 1.85, 0.94);
     if (paired) {
       const d = min(unit * 2.36, span * (compact ? 0.56 : 0.44));

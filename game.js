@@ -135,12 +135,23 @@ async function send(a, val, extra = {}) {
   try {
     let result = {};
     if (online || ["register", "login", "state"].includes(a)) {
-      let res = await fetch("/api/world", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ a, val, ...extra }),
-        signal: AbortSignal.timeout(12000),
-      });
+      const op = !["state", "login", "logout", "register"].includes(a)
+        ? globalThis.crypto?.randomUUID?.()
+        : undefined;
+      const request = () =>
+        fetch("/api/world", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ a, val, ...extra, op }),
+          signal: AbortSignal.timeout(12000),
+        });
+      let res;
+      try {
+        res = await request();
+      } catch (err) {
+        if (!op) throw err;
+      }
+      if (op && (!res || res.status === 503)) res = await request();
       if (res.status === 401 || (a === "logout" && res.ok)) {
         p = guest;
         online = false;
@@ -160,10 +171,15 @@ async function send(a, val, extra = {}) {
       offset = data.now - Date.now();
       result = data.result;
     } else {
-      result = D.act(p, a, val, now(), [], Math.random, {}, extra.quote);
+      result = D.act(p, a, val, now(), [p], Math.random, {}, extra.quote);
       localStorage.daoGuest = JSON.stringify(p);
     }
     render();
+    if (D.journeys.includes(a) && !result.replay) {
+      adventure(travelPage);
+      $("error").textContent = result.msg;
+      return;
+    }
     if (
       a === "claim" &&
       $("panel").open &&
@@ -233,7 +249,7 @@ function accountView(register = false) {
     `<form onsubmit="event.preventDefault();auth('${register ? "register" : "login"}')">
  <label>Đạo danh<input required id="username" maxlength="18" minlength="2" autocomplete="username" value="${esc(name)}" placeholder="Tên nhân vật"></label>
  <label>Mật khẩu<input required id="pass" type="password" minlength="8" maxlength="100" autocomplete="${register ? "new-password" : "current-password"}" placeholder="Tối thiểu 8 ký tự"></label>
- ${register ? '<label>Hệ tu luyện<select id="path"><option>Kiếm Tu · Bạo kích</option><option>Thể Tu · Sinh lực</option><option>Pháp Tu · Xuyên giáp</option></select></label>' : ""}
+ ${register ? '<label>Hệ tu luyện<select id="path"><option>Kiếm Tu · Bạo kích</option><option>Thể Tu · Sinh lực</option><option>Pháp Tu · Xuyên giáp</option><option>Ma Tu · Hút sinh lực</option><option>Đan Tu · Hồi phục</option><option>Ngự Thú · Gọi thú</option></select></label>' : ""}
  <button class="gold">${register ? "Tạo nhân vật" : "Đăng nhập"}</button>
  <button type="button" class="link" onclick="accountView(${!register})">${register ? "Đã có tài khoản? Đăng nhập" : "Chưa có tài khoản? Đăng ký"}</button>
  </form><small>${register ? "Nhân vật online bắt đầu từ Phàm Nhân. Tiến độ chơi khách được giữ riêng trên thiết bị này." : "Đăng nhập để lưu nhân vật online, xem xếp hạng và tham gia PK."}</small>`,
@@ -789,6 +805,10 @@ function prepare() {
         s.storm.waves + " đợt sét",
         gate ? "Dùng đan " + chance + "%" : "Thành công " + s.chance + "%",
       ) +
+      (p.pet ? row("Linh thú hộ pháp", "+2%") : "") +
+      (p.merit >= 9
+        ? row("Công đức", "+" + Math.min(3, Math.floor(p.merit / 9)) + "%")
+        : "") +
       (s.settle ? row("Ổn định sau đột phá", waitText(s.settle)) : "") +
       "<p><small>Đạt Viên mãn mới được độ kiếp. Từ Anh Biến cần Lôi Ấn hoặc dùng đan. Thất bại mất " +
       num(s.penalty) +
@@ -797,6 +817,7 @@ function prepare() {
       "% mốc Viên mãn), cộng 8 điểm phần trăm cho lần sau.</small></p>" +
       '<div class="trialTools">' +
       item +
+      (p.ward ? "Hộ trận +5%" : btn("Lập hộ trận", "adventure(2)")) +
       btn("Xem thử thiên kiếp", "preview()") +
       "</div>" +
       '<div class="trialTools">' +
@@ -856,7 +877,7 @@ function arena() {
     "Đấu trường",
     row("Điểm PK", p.score) +
       row("Trận thắng", p.wins) +
-      "<p>Chọn tên trong bảng xếp hạng để xem chỉ số và khiêu chiến, kể cả khi đối thủ đang offline.</p><p><small>10 lượt mỗi ngày · Nghỉ 30 giây giữa hai trận. Thắng nhận 8 ♦ và điểm PK, thua mất 10 điểm.</small></p>" +
+      "<p>Chọn tên trong bảng xếp hạng để xem chỉ số và khiêu chiến, kể cả khi đối thủ đang offline.</p><p><small>10 lượt mỗi ngày · Nghỉ 30 giây giữa hai trận. Thắng nhận 8 ♦ và 3 danh vọng và điểm PK, thua mất 10 điểm.</small></p>" +
       btn(online ? "Tìm đối thủ" : "Đăng nhập PK", "board(1)", true) +
       " " +
       btn("Đấu tập", "practice()") +
@@ -965,14 +986,8 @@ function finish() {
   movie = null;
   $("scene").classList.remove("watch");
   $("film").hidden = true;
-  say(
-    r
-      ? (r.win ? "Chiến thắng" : "Thất bại") +
-          (r.delta
-            ? " • " + (r.delta > 0 ? "+" : "") + r.delta + " điểm"
-            : " • Đấu tập")
-      : result.msg,
-  );
+  if (r) return battleReport(r);
+  say(result.msg);
 }
 function sprite(img, n, cols, x, y, size, flip = false) {
   if (img === monk && drawSkin(ctx, p.skin, x, y, size * 0.94)) return;
@@ -2532,7 +2547,8 @@ function exchange(m, w, h, hit, v, sz) {
     feet = y + sz * 0.52,
     tx = target + d * kick * w * (hit.crit ? 0.16 : 0.1);
   const striking = v > 0.265 && v < 0.66;
-  const tint = hit.spell ? "#c399ff" : side ? "#ff9954" : "#54efff";
+  const school = m.r.paths?.[side] ?? 2;
+  const tint = hit.spell ? elements[school] : side ? "#ff9954" : "#54efff";
   ctx.save();
   function ring(cx, cy, r, ry, opacity) {
     ctx.save();
@@ -2548,10 +2564,25 @@ function exchange(m, w, h, hit, v, sz) {
   }
   for (const px of [base, target]) ring(px, feet, sz * 0.34, sz * 0.055, 0.68);
   function draw(id, px, py, a, dir) {
-    if (!actor(id, px, py, sz, a, dir))
+    const body = m.r.boss && dir < 0 ? sz * 1.22 : sz;
+    if (!actor(id, px, py, body, a, dir))
       sprite(fighter, a ? 7 : 1, 4, px, py - sz * 0.5, sz, dir < 0);
   }
-  draw(skins[1 - side], tx, feet - kick * sz * 0.16, false, -d);
+  arts(school, x, y, tx, sz, v, d, hit);
+  ctx.save();
+  if (hit.life[1 - side] === 0 && v > 0.55) {
+    const fade = ease((v - 0.55) / 0.43);
+    ctx.globalAlpha = 1 - fade;
+    ctx.translate(0, fade * sz * 0.14);
+  }
+  draw(
+    skins[1 - side],
+    tx,
+    feet - kick * sz * (hit.dodge ? 0.62 : 0.16),
+    false,
+    -d,
+  );
+  ctx.restore();
   const lift = hit.spell
     ? sz * 0.105 * Math.sin(Math.PI * v)
     : sz * 0.055 * Math.sin(Math.PI * rush);
@@ -2622,7 +2653,9 @@ function exchange(m, w, h, hit, v, sz) {
     ctx.lineWidth = 4;
     ctx.strokeStyle = "#101229";
     ctx.fillStyle = hit.crit ? "#ffd255" : "white";
-    const label = "−" + hit.damage,
+    const label = hit.dodge
+        ? "Né"
+        : (hit.block ? "Đỡ " : "") + "−" + hit.damage,
       top = y - sz * (0.38 + 0.26 * impact);
     ctx.strokeText(label, target, top);
     ctx.fillText(label, target, top);
@@ -2636,9 +2669,18 @@ function duel(m, w, h) {
     v = k - n,
     hit = r.turns[n],
     life = v < 0.48 ? (n ? r.turns[n - 1].life : r.max) : hit.life;
+  if (Number.isInteger(r.land)) backdrop(r.land, w, h);
   let size = Math.min(h * 0.45, w * 0.55);
   for (let i = 0; i < 2; i++) {
     let x = w * (i ? 0.74 : 0.26);
+    const fury =
+      (Math.floor((n + (v > 0.48 ? 1 : 0) + (i === r.turns[0].i ? 1 : 0)) / 2) %
+        3) /
+      2;
+    ctx.fillStyle = "#24334a";
+    ctx.fillRect(x - w * 0.18, h * 0.61 - size * 0.65 + 10, w * 0.36, 3);
+    ctx.fillStyle = "#ffcf60";
+    ctx.fillRect(x - w * 0.18, h * 0.61 - size * 0.65 + 10, w * 0.36 * fury, 3);
     ctx.fillStyle = "#171824";
     ctx.fillRect(x - w * 0.18, h * 0.61 - size * 0.65, w * 0.36, 8);
     ctx.fillStyle = i ? "#ff7863" : "#72ffec";
@@ -2649,11 +2691,42 @@ function duel(m, w, h) {
       8,
     );
   }
+  ctx.save();
+  if (!reduced && m.t < 220) ctx.globalAlpha = 0.15 + (0.85 * m.t) / 220;
+  if (!reduced && hit.crit && v > 0.48 && v < 0.63)
+    ctx.translate(Math.sin(v * 134) * 3, Math.cos(v * 96) * 2);
   exchange(m, w, h, hit, v, size);
+  ctx.restore();
+  if (hit.spell) {
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.font = "bold " + Math.min(24, w * 0.051) + "px Noto";
+    ctx.fillStyle = elements[r.paths?.[hit.i] ?? 2];
+    ctx.shadowColor = "#000";
+    ctx.shadowBlur = 6;
+    ctx.fillText(
+      D.ultimates[r.paths?.[hit.i] ?? 2],
+      w / 2,
+      h * 0.61 - size * 0.78,
+    );
+    ctx.restore();
+  }
   let text =
     life[0] +
     " HP   •   " +
-    (hit.crit ? "Bạo kích" : hit.spell ? "Lôi chưởng" : "Chưởng") +
+    (hit.dodge
+      ? "Né"
+      : hit.block
+        ? "Đỡ"
+        : hit.heal
+          ? "Hồi +" + hit.heal
+          : hit.reflect
+            ? "Phản " + hit.reflect
+            : hit.crit
+              ? "Bạo kích"
+              : hit.spell
+                ? "Tuyệt kỹ"
+                : "Chưởng") +
     "   •   " +
     life[1] +
     " HP";
@@ -3005,7 +3078,7 @@ function meditate(t, w, h) {
 }
 let last = 0,
   slowFrames = 0,
-  quality = 1;
+  quality = localStorage.daoLite === "1" ? 0.75 : 1;
 function frame(t) {
   requestAnimationFrame(frame);
   rimLoop(t);

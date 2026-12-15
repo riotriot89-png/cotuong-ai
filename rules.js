@@ -3,7 +3,7 @@ const Dao = (() => {
     "Phàm Nhân|Luyện Khí|Trúc Cơ|Kết Đan|Nguyên Anh|Hóa Thần|Anh Biến|Vấn Đỉnh|Khuy Niết|Tịnh Niết|Toái Niết|Chân Tiên".split(
       "|",
     );
-  const paths = ["Kiếm Tu", "Thể Tu", "Pháp Tu"];
+  const paths = ["Kiếm Tu", "Thể Tu", "Pháp Tu", "Ma Tu", "Đan Tu", "Ngự Thú"];
   const mountBonus = [
     0, 5, 10, 15, 6, 7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22,
   ];
@@ -35,10 +35,31 @@ const Dao = (() => {
     const [a, b, c, d] = p.gear,
       scale = 1.72 ** p.lv,
       k = p.path;
-    let atk = Math.round((24 + 5 * a) * scale * (k === 0 ? 1.2 : 1)),
-      hp = Math.round((220 + 41 * b) * scale * (k === 1 ? 1.32 : 1)),
+    let atk = Math.round(
+        (24 + 5 * a) * scale * [1.16, 1, 1.125, 1.14, 1.13, 1.145][k],
+      ),
+      hp = Math.round((220 + 41 * b) * scale * (k === 1 ? 1.23 : 1)),
       def = Math.round((4 + 2 * b) * scale),
       crit = k === 0 ? 0.24 : 0.13;
+    const relic = p.relic || [];
+    atk = Math.round(
+      atk *
+        (1 +
+          0.015 * ((relic[0] || 0) + (relic[2] || 0)) +
+          0.012 * (p.talent?.[0] || 0)),
+    );
+    hp = Math.round(
+      hp *
+        (1 +
+          0.015 * ((relic[1] || 0) + (relic[3] || 0)) +
+          0.012 * (p.talent?.[1] || 0)),
+    );
+    def = Math.round(def * (1 + 0.04 * (relic[4] || 0)));
+    crit += 0.005 * (relic[5] || 0) + 0.006 * (p.talent?.[2] || 0);
+    const stones = p.socket || [];
+    atk = Math.round(atk * (1 + 0.01 * stones.filter((v) => v === 1).length));
+    hp = Math.round(hp * (1 + 0.01 * stones.filter((v) => v === 2).length));
+    crit += 0.004 * stones.filter((v) => v === 3).length;
     const need = [
       2400, 14400, 54000, 162000, 400000, 900000, 1800000, 3400000, 6000000,
       10000000, 16000000, 16000000,
@@ -48,7 +69,13 @@ const Dao = (() => {
     const level = Math.min(p.lv, 10);
     const storm = { level, waves: 3 + Math.floor(level * 0.6) };
     let power = Math.round(
-      atk * 5 + hp * 0.6 + def * 4 + (k === 2 ? 36 * scale : 0) + d * 8,
+      atk * 5 +
+        hp * 0.6 +
+        def * 4 +
+        (k === 2 ? 36 * scale : 0) +
+        d * 8 +
+        4 * (p.relic?.[5] || 0) +
+        4 * (p.talent?.[2] || 0),
     );
     return {
       atk,
@@ -76,6 +103,9 @@ const Dao = (() => {
           Math.min(16, d * 2) +
           Math.min(6, a + b) +
           (p.seal ? 15 : 0) +
+          (p.ward ? 5 : 0) +
+          (p.pet ? 2 : 0) +
+          Math.min(3, Math.floor((p.merit || 0) / 9)) +
           (p.loss || 0) * 8,
       ),
       cost: p.gear.map((v, i) =>
@@ -109,41 +139,88 @@ const Dao = (() => {
       boosted,
     };
   }
-  function fight(p, q, rng) {
-    const stats = [info(p), info(q)],
+  const prey = [4, 0, 1, 5, 3, 2];
+  const ultimates = [
+    "Vạn Kiếm Quy Tông",
+    "Kim Cang Bất Hoại",
+    "Cửu Thiên Thần Lôi",
+    "Huyết Nguyệt Ma Công",
+    "Thần Nông Hồi Thiên",
+    "Vạn Thú Triều Tông",
+  ];
+  function fight(p, q, rng = Math.random) {
+    const heroes = [p, q],
+      stats = heroes.map(info),
       life = stats.map((x) => x.hp),
       turns = [];
+    const first = rng() < 0.5 ? 0 : 1;
     for (let n = 0; n < 60; n++) {
-      let i = n % 2,
+      const i = (first + n) % 2,
         j = 1 - i,
         s = stats[i],
-        crit = rng() < s.crit,
-        spell = n % 6 >= 4;
-      let damage = Math.max(
-        1,
+        k = heroes[i].path,
+        enemy = heroes[j].path;
+      const round = Math.floor(n / 2),
+        spell = round % 3 === 2,
+        crit = rng() < s.crit;
+      const dodge = !spell && rng() < 0.05,
+        block = !dodge && rng() < 0.12;
+      const mult = [1.6, 1.6, 1.85, 1.6, 1.6, 1.98][k];
+      const armor = stats[j].def * (k === 2 ? 0.61 : 0.85);
+      const advantage =
+        prey[k] === enemy ? 1.012 : prey[enemy] === k ? 0.988 : 1;
+      let damage = dodge
+        ? 0
+        : Math.max(
+            1,
+            Math.round(
+              (s.atk *
+                advantage *
+                (0.88 + 0.24 * rng()) *
+                (spell ? mult : 1) *
+                (crit ? 1.65 : 1) *
+                (block ? 0.65 : 1) *
+                s.atk) /
+                (s.atk + armor),
+            ),
+          );
+      damage = Math.min(life[j], damage);
+      life[j] -= damage;
+      const heal = Math.min(
+        s.hp - life[i],
         Math.round(
-          s.atk *
-            (0.88 + 0.24 * rng()) *
-            (spell ? 1.6 : 1) *
-            (crit ? 1.65 : 1) *
-            (s.atk /
-              (s.atk + stats[j].def * ([p, q][i].path === 2 ? 0.12 : 0.85))),
+          k === 3 ? damage * 0.13 : k === 4 && spell ? s.hp * 0.055 : 0,
         ),
       );
-      life[j] = Math.max(0, life[j] - damage);
-      turns.push({ i, damage, spell, crit, life: [...life] });
+      life[i] += heal;
+      const reflect =
+        enemy === 1 ? Math.min(life[i] - 1, Math.round(damage * 0.045)) : 0;
+      life[i] -= reflect;
+      turns.push({
+        i,
+        damage,
+        spell,
+        crit: crit && !dodge,
+        dodge,
+        block,
+        heal,
+        reflect,
+        life: [...life],
+      });
       if (!life[j]) break;
     }
+    const diff = life[0] / stats[0].hp - life[1] / stats[1].hp;
     return {
       name: q.name,
-      skins: [p.skin || 0, q.skin || 0],
       at: 0,
+      pets: heroes.map((x) => x.pet || 0),
+      skins: heroes.map((x) => x.skin || 0),
+      paths: heroes.map((x) => x.path),
       turns,
       max: stats.map((x) => x.hp),
-      win: life[0] / stats[0].hp > life[1] / stats[1].hp,
+      win: diff === 0 ? rng() < 0.5 : diff > 0,
     };
   }
-
   const goods = [
     ["Tụ Khí Đan", "Nhận ngay 60 tu vi", 300, "orb"],
     ["Lôi Ấn", "Cộng 15 điểm phần trăm cho lần độ kiếp kế tiếp", 500, "bolt"],
@@ -363,6 +440,306 @@ const Dao = (() => {
       taken: old?.taken || [],
     };
   }
+  const lands = [
+    "Thanh Vân Sơn",
+    "Linh Thú Cốc",
+    "Vạn Kiếm Sơn",
+    "Huyết Ma Động",
+    "Cổ Tiên Di Tích",
+    "Thiên Ngoại Thiên",
+    "Hư Không Chi Hải",
+    "Cửu Trùng Thiên",
+    "Thần Giới",
+  ];
+  const gates = [0, 1, 2, 3, 4, 5, 6, 7, 11];
+  const spirits = [
+    "Sơn Quân",
+    "Bạch Lộc",
+    "Hàn Linh",
+    "Hỏa Ma",
+    "Kim Thần",
+    "Nguyệt Tiên",
+    "Hư Ảnh",
+    "Chu Tước",
+    "Thiên Đế",
+  ];
+  const slots = [
+    "Pháp bảo",
+    "Đạo bào",
+    "Nhẫn",
+    "Dây chuyền",
+    "Ngọc bội",
+    "Giày",
+  ];
+  const grades = [
+    "Chưa tạo",
+    "Phàm",
+    "Hạ",
+    "Trung",
+    "Thượng",
+    "Cực",
+    "Tiên",
+    "Thần",
+    "Hỗn Độn",
+  ];
+  const minerals = ["Tinh thiết", "Ngọc thạch", "Linh sa"];
+  function season(now) {
+    return Math.floor((now + 7 * 3600000) / 28800000);
+  }
+  function raid(players, now) {
+    const key = season(now);
+    const ranks = players
+      .filter((o) => o.raid?.key === key)
+      .map((o) => ({ name: o.name, dmg: o.raid.dmg }))
+      .sort((a, b) => b.dmg - a.dmg);
+    return {
+      key,
+      ranks,
+      hp: Math.max(0, 3000 - ranks.reduce((s, o) => s + o.dmg, 0)),
+    };
+  }
+  function journey(p, a, v, now, players, rng, check, spend) {
+    const day = Math.floor((now + 7 * 3600000) / 86400000);
+    const today = p.travel?.day === day ? p.travel : { day, runs: 0 };
+    const mats = (p.mats ??= [0, 0, 0]),
+      relic = (p.relic ??= Array(6).fill(0)),
+      talent = (p.talent ??= [0, 0, 0]);
+    const index = (n) =>
+      check(Number.isInteger(v) && v >= 0 && v < n, "Mục không tồn tại");
+    function pay(i, c) {
+      check(mats[i] >= c, "Thiếu " + minerals[i]);
+      mats[i] -= c;
+    }
+    if (a === "explore") {
+      index(lands.length);
+      check(p.lv >= gates[v], "Chưa đủ cảnh giới");
+      check(today.runs < 6, "Hết lượt khám phá hôm nay");
+      const enemy = {
+        ...fresh(spirits[v], v % 6, now),
+        lv: gates[v],
+        skin: [11, 8, 2, 1, 3, 12, 5, 15, 13][v],
+        gear: Array(4).fill(v * 2),
+      };
+      const replay = fight(p, enemy, rng);
+      replay.land = v;
+      if (replay.win) {
+        p.cleared ??= [];
+        p.cleared[v] = (p.cleared[v] || 0) + 1;
+      }
+      const amount = replay.win ? 3 + v : 1;
+      mats[v % 3] += amount;
+      today.runs++;
+      p.travel = today;
+      const fame = replay.win ? 2 + v : 0;
+      p.fame = (p.fame || 0) + fame;
+      replay.reward =
+        "+" + amount + " " + minerals[v % 3] + " · +" + fame + " danh vọng";
+      return { replay };
+    }
+    if (a === "forge") {
+      index(6);
+      const n = relic[v];
+      check(n < 8, "Đã đạt Hỗn Độn");
+      pay(v % 3, 4 * (n + 1));
+      relic[v]++;
+      return { msg: slots[v] + " · " + grades[n + 1] + " phẩm" };
+    }
+    if (a === "salvage") {
+      index(6);
+      check(relic[v] > 0, "Chưa chế tạo");
+      mats[v % 3] += 2 * relic[v]--;
+      if (relic[v] < 2 && p.socket) p.socket[v] = 0;
+      return { msg: "Hạ một phẩm, thu hồi nửa nguyên liệu" };
+    }
+    if (a === "socket") {
+      index(18);
+      const slot = Math.floor(v / 3),
+        stone = v % 3;
+      check(relic[slot] >= 2, "Cần trang bị từ Hạ phẩm");
+      check(p.socket?.[slot] !== stone + 1, "Đã khảm loại này");
+      pay(stone, 10);
+      p.socket ??= Array(6).fill(0);
+      p.socket[slot] = stone + 1;
+      return { msg: "Đã khảm " + slots[slot] };
+    }
+    if (a === "ward") {
+      check(!p.ward && p.lv < 11, "Không thể lập thêm trận");
+      pay(0, 8);
+      p.ward = true;
+      return { msg: "Hộ trận tăng 5 điểm phần trăm cho lần độ kiếp tới" };
+    }
+    if (a === "school") {
+      index(6);
+      check(p.path !== v, "Đang tu hệ này");
+      spend(4500);
+      p.path = v;
+      return { msg: "Đã nhập " + paths[v] };
+    }
+    if (a === "study") {
+      index(3);
+      check(
+        talent[v] < 5 && talent.reduce((s, n) => s + n, 0) < 10,
+        "Đã đủ điểm",
+      );
+      check((p.fame || 0) >= 15, "Thiếu danh vọng");
+      p.fame -= 15;
+      talent[v]++;
+      return { msg: "Đã lĩnh ngộ" };
+    }
+    if (a === "commission") {
+      index(9);
+      check(
+        p.lv >= gates[v] && p.cleared?.[v] >= 3 && !p.completed?.[v],
+        "Cần thắng 3 lần và chưa nhận thưởng",
+      );
+      p.completed ??= [];
+      p.completed[v] = true;
+      p.fame = (p.fame || 0) + 15;
+      mats[v % 3] += 6;
+      return { msg: "+15 danh vọng · +6 " + minerals[v % 3] };
+    }
+    if (a === "raid") {
+      const boss = raid(players, now);
+      check(v === boss.key, "Boss đã đổi, hãy làm mới");
+      check(boss.hp > 0, "Boss đã bị đánh bại");
+      const run =
+        p.raid?.key === boss.key ? p.raid : { key: boss.key, dmg: 0, hits: 0 };
+      check(run.hits < 3, "Hết lượt trong đợt này");
+      const wrath = boss.hp <= 1500;
+      const monster = {
+        ...fresh(
+          wrath ? "Huyết Ma · Cuồng nộ" : "Huyết Ma Vương",
+          wrath ? 0 : 3,
+          now,
+        ),
+        lv: p.lv,
+        gear: [...p.gear],
+        skin: wrath ? 15 : 1,
+      };
+      const replay = fight(p, monster, rng);
+      replay.land = 3;
+      replay.boss = true;
+      const dmg = Math.min(
+        boss.hp,
+        Math.round(
+          (80 + p.lv * 12 + Math.log2(info(p).power) * 5) *
+            (replay.win ? 1.5 : 1),
+        ),
+      );
+      run.hits++;
+      run.dmg += dmg;
+      p.raid = run;
+      const n = 1 + Math.floor(dmg / 100);
+      mats[boss.key % 3] += n;
+      p.fame = (p.fame || 0) + 3;
+      replay.reward =
+        dmg +
+        " sát thương · +" +
+        n +
+        " " +
+        minerals[boss.key % 3] +
+        " · +3 danh vọng";
+      return { replay };
+    }
+    if (a === "raidGift") {
+      const boss = raid(players, now);
+      check(
+        v === boss.key && !boss.hp && p.raid?.key === v && !p.raid.taken,
+        "Không có quà để nhận",
+      );
+      p.raid.taken = true;
+      const gift = 10 + Math.floor(p.raid.dmg / 50);
+      p.fame = (p.fame || 0) + gift;
+      return { msg: "+" + gift + " danh vọng" };
+    }
+    if (a === "found" || a === "join") {
+      check(!p.sect, "Bạn đã có tông môn");
+      const leader = players.find((o) => o.name === v && o.sect === o.name);
+      if (a === "found") {
+        spend(2000);
+        p.sect = p.name;
+      } else {
+        check(leader, "Tông môn không tồn tại");
+        p.sect = leader.name;
+      }
+      p.merit = 0;
+      return { msg: "Đã gia nhập " + p.sect + " Các" };
+    }
+    check(p.sect, "Chưa gia nhập tông môn");
+    const group = players.filter((o) => o.sect === p.sect);
+    const leader = group.find((o) => o.name === p.sect);
+    const week = Math.floor((day + 3) / 7);
+    if (a === "war") {
+      const opponent = players.find(
+        (o) => o.name === v && o.sect && o.sect !== p.sect,
+      );
+      check(opponent && leader, "Đối thủ không hợp lệ");
+      check(p.warDay !== day, "Đã tham chiến hôm nay");
+      const replay = fight(p, opponent, rng);
+      if (leader.campaign?.week !== week) leader.campaign = { week, score: 0 };
+      const points = replay.win ? 3 : 1;
+      leader.campaign.score += points;
+      p.warDay = day;
+      replay.war = true;
+      replay.reward = "+" + points + " điểm tông chiến";
+      return { replay };
+    }
+    if (a === "manual") {
+      check(leader?.vault >= 12, "Kho cần 12 nguyên liệu");
+      check(p.manualWeek !== week, "Đã học tuần này");
+      leader.vault -= 12;
+      p.manualWeek = week;
+      p.fame = (p.fame || 0) + 25;
+      return { msg: "Học Tâm pháp · +25 danh vọng" };
+    }
+    if (a === "leave") {
+      check(
+        p.sect !== p.name || group.length === 1,
+        "Tông chủ chỉ được rời khi không còn thành viên",
+      );
+      p.sect = null;
+      p.merit = 0;
+      p.vault = 0;
+      return { msg: "Đã rời tông môn" };
+    }
+    if (a === "donate") {
+      index(3);
+      check(p.gave !== day, "Hôm nay đã cống hiến");
+      check(leader, "Thiếu tông chủ");
+      pay(v, 3);
+      leader.vault = (leader.vault || 0) + 3;
+      p.gave = day;
+      p.merit = (p.merit || 0) + 3;
+      p.credit = (p.credit || 0) + 3;
+      return { msg: "+3 cống hiến" };
+    }
+    if (a === "teach") {
+      check((p.credit || 0) >= 6, "Cần 6 cống hiến");
+      p.credit -= 6;
+      p.fame = (p.fame || 0) + 12;
+      return { msg: "+12 danh vọng" };
+    }
+    throw Error("Thao tác không hợp lệ");
+  }
+  const journeys = [
+    "commission",
+    "socket",
+    "manual",
+    "war",
+    "explore",
+    "raid",
+    "raidGift",
+    "forge",
+    "salvage",
+    "school",
+    "study",
+    "ward",
+    "found",
+    "join",
+    "leave",
+    "donate",
+    "teach",
+  ];
   function act(p, a, val, now, players, rng = Math.random, offers = {}, quote) {
     const s = info(p),
       b = bank(p, now),
@@ -375,6 +752,8 @@ const Dao = (() => {
       p.g -= n;
     }
 
+    if (journeys.includes(a))
+      return journey(p, a, val, now, players, rng, check, spend);
     let tasks = (p.tasks = daily(p, now));
     function settle() {
       tasks.counts[1] += b.g;
@@ -495,6 +874,7 @@ const Dao = (() => {
       if (val === true) spend(s.trialCost);
       tasks.counts[3]++;
       p.seal = false;
+      p.ward = false;
       let ok = rng() * 100 < s.chance + (val === true ? 10 : 0);
       if (ok) {
         settle();
@@ -537,6 +917,7 @@ const Dao = (() => {
       if (replay.win) {
         p.wins++;
         p.g += 8;
+        p.fame = (p.fame || 0) + 3;
       }
       replay.delta = delta;
       p.log = [replay, ...p.log].slice(0, 3);
@@ -559,6 +940,16 @@ const Dao = (() => {
     realms,
     skills,
     paths,
+    prey,
+    ultimates,
+    lands,
+    gates,
+    spirits,
+    slots,
+    grades,
+    minerals,
+    journeys,
+    raid,
   };
 })();
 if (typeof module !== "undefined") module.exports = Dao;
