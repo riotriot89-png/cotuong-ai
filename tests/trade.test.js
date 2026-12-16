@@ -85,7 +85,7 @@ test("individual buyer limits reset at session boundary, prices are shared", () 
   act(w, p, { ...deal(t, 2, "tomato"), quantity }, t);
   assert.equal(quote().quotes.tomato[2].remaining, 0);
   assert.deepEqual(quote().quotes.tomato[0], before.quotes.tomato[0]);
-  assert.deepEqual(market({}, prices(w, t), t), before);
+  assert.deepEqual(market({}, prices(w, t), t).quotes, before.quotes);
   assert.throws(
     () => act(w, p, deal(t + 500, 2, "tomato"), t + 500),
     /vượt mức/,

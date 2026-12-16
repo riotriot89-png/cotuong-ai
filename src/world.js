@@ -1,3 +1,5 @@
+import { season } from "../shared/seasons";
+import { storm, pest } from "./seasons";
 import { centerOf, edge, unit } from "../shared/land";
 import {
   drawTool,
@@ -338,6 +340,7 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
     const sprites = [];
     if (estate.active) {
       const current = estate.draw(c, t, clock, x, y, fx, sprites, {
+        effects: settings.weather ?? q > 1,
         left,
         top,
         width: w / scale,
@@ -446,6 +449,30 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
     for (const [a, b, size, k, f, d, prop] of sprites.sort(
       (a, b) => a[1] - b[1],
     )) {
+      if (prop?.helper) {
+        const worker = asset("staff/walk" + prop.id);
+        if (worker.naturalWidth) {
+          c.save();
+          c.translate(a, b);
+          c.fillStyle = "#5031215c";
+          c.beginPath();
+          c.ellipse(0, 0, 23, 6, 0, 0, 7);
+          c.fill();
+          c.scale(prop.d < 0 ? -1 : 1, 1);
+          const step = prop.moving
+            ? Math.sin(t / 98)
+            : Math.sin(t / 455) * 0.25;
+          c.rotate(step * 0.046);
+          const width = (worker.naturalWidth * 85) / worker.naturalHeight;
+          c.drawImage(worker, -width / 2, -85 - 4 * Math.abs(step), width, 85);
+          c.restore();
+        }
+        continue;
+      }
+      if (prop?.infested) {
+        pest(c, a, b, t, prop.idx, prop.safe);
+        continue;
+      }
       if (prop?.piece) {
         c.globalAlpha =
           b > py && b - py < 145 && Math.abs(a - px) < 87 ? 0.55 : 1;
@@ -606,16 +633,13 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
         ")";
       c.fillRect(left, top, w / scale + 2, h / scale + 2);
     }
-    if ((settings.weather ?? q > 1) && Math.floor(clock / 90000) % 7 === 0) {
-      c.fillStyle = "#deefff99";
-      for (let i = 0; i < 350; i++)
-        c.fillRect(
-          left + ((i * 163) % (w / scale)),
-          top + ((i * 113 + t * 0.6) % (h / scale)),
-          1,
-          13,
-        );
-    }
+    const sky = season(clock);
+    if (
+      (settings.weather ?? q > 1) &&
+      sky.phase === "active" &&
+      sky.event.id === "storm"
+    )
+      storm(c, t, left, top, w / scale, h / scale, scale);
   }
   function syncDisplay() {
     cancelAnimationFrame(animation);

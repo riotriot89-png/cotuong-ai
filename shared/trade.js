@@ -1,3 +1,4 @@
+import { fishStock } from "./orchard.js";
 import { crops } from "./rice.js";
 // The same 90-second session applies to every account. Quantities are per farm.
 export const period = 90000;
@@ -13,6 +14,7 @@ export const buyers = [
     title: "Ghe chài",
     likes: [
       "fish",
+      ...Object.keys(fishStock),
       "eggs",
       "milk",
       "compost",
@@ -64,6 +66,9 @@ export const goods = {
   bread: ["Bánh mì", "ổ"],
   jam: ["Mứt dâu", "hũ"],
   soup: ["Súp rau củ", "bát"],
+  ...Object.fromEntries(
+    Object.entries(fishStock).map(([k, v]) => [k, [v[0], "con"]]),
+  ),
 };
 export const items = Object.keys(goods);
 export function shareOfCost(p, item, quantity) {

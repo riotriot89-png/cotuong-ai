@@ -17,8 +17,8 @@ Trên điện thoại, xoay ngang để chơi. Nếu vẫn thấy thông báo, h
 Đăng nhập để tới nông trại. Dùng **Về làng** để đến chợ và bến đò. Nút **Nông trại** đưa bạn trở lại. Nếu vào từ một địa điểm trong làng, trò chơi giữ ngữ cảnh đó. Làng có chợ quê, chợ người chơi, bến giao hàng và bếp làng phía đông. Mọi luống, kể cả sáu luống cũ, đều thuộc nông trại riêng. Mở Bản đồ để về nhà, chăm vật nuôi hoặc câu cá. Chạm ảnh đại diện để đổi nhân vật nam, nữ và màu áo.
 
 - Chọn **Xây**, chọn công trình rồi chạm đất trống. Kéo bản đồ để xem khu vực khác. Kiểm tra giá và hướng trước khi chọn **Đặt**. Vùng đỏ là vị trí không thể xây.
-- Trong **Xây**, chọn **Dời, xoay hoặc cất đồ**, chạm nền của vật thể và chọn thao tác. Có thể đặt lại miễn phí từ danh sách mua. Không cất nhà, luống hay công trình còn sản phẩm. Có thể dời luống khi cây đang lớn.
-- Chọn **Mở đất** để tăng chiều dài và chiều rộng thêm bốn ô. Từ 24 × 24 lên tối đa 64 × 64. Giữ đường tới nhà và các công trình sản xuất.
+- Trong **Xây**, chọn **Dời, xoay hoặc cất đồ**, chạm nền của vật thể và chọn thao tác. Có thể đặt lại miễn phí từ danh sách mua. Không cất nhà, kho nông sản, luống hay công trình còn sản phẩm. Có thể dời luống khi cây đang lớn.
+- Chọn **Mở đất** để tăng chiều dài và chiều rộng thêm bốn ô. Từ 24 × 24 lên tối đa 96 × 96. Giữ đường tới nhà và các công trình sản xuất.
 - **Làm ruộng** cho phép quét tối đa 12 luống cùng trạng thái. Chọn dụng cụ hoặc hạt giống, quét hoặc chạm từng luống rồi chọn **Làm**. Nếu thiếu thể lực, giống hoặc Xu, cả lượt được giữ nguyên.
 - Chạm cây lâu năm để chăm, ao hoặc chuồng để cho ăn. Chạm lại sau khi hết giờ để thu. Bán sản phẩm tại chợ. Giếng giảm thể lực tưới từ 6 xuống 3. Phân hữu cơ từ chuồng heo rút ngắn vụ đang lớn 12 giây, mỗi vụ một lần.
 
@@ -36,3 +36,10 @@ Mỗi phiên kéo dài 90 giây. Có thể chia hàng cho nhiều người mua h
 - Ba nút bên trái đưa về làng, mở xây dựng và làm ruộng theo nhóm. Chọn hình túi giống trong thanh dụng cụ để đổi cây. Khi gieo từng luống, bảng giống cho biết chi phí, số giây và sản lượng.
 - Chạm bản đồ rồi chọn hình con vật để tự đi tới chuồng. Vịt ăn bắp, thỏ ăn cà rốt, dê ăn bắp cải. Chăm ong để lấy mật. Mở mục xây dựng bằng nút búa để đặt thêm chuồng.
 - Chọn Bếp làng trên bản đồ. Chọn món khi đủ nguyên liệu, trở lại sau khi nấu xong để nhận. Mở ba lô để ăn hồi thể lực hoặc bán ở chợ.
+
+## Chăm trại
+
+- Mở **Xây** để đào ao, dựng nhà vườn, chọn cây cảnh hoặc trang trí. Chạm ao trống để chọn giống và xem thức ăn cần cho một mẻ.
+- Mở **Kho & túi đồ** để xem số chỗ còn trống, xây kho hoặc nâng cấp. Khi đầy, bán bớt hàng rồi quay lại thu. Mẻ đã chín vẫn đợi trên trại.
+- Chạm đồng hồ để xem dự báo. Trong thời gian cảnh báo hoặc thiên tai, dùng 6 thể lực để phòng tránh cho cả trại đến hết đợt.
+- Mở **Điện thoại** hoặc nhấn P để giao đơn, thuê người và xem sổ thu chi. Chạm giao hàng để xem giá vốn và lãi lỗ trước khi xác nhận. Người làm giúp rút ngắn thời gian của mẻ mới trong ca. Bạn vẫn chọn việc và thu sản phẩm.

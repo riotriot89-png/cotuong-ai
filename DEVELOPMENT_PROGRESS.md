@@ -35,6 +35,12 @@ Chưa mô phỏng sức khỏe và sinh sản của từng con. Đất riêng ch
 
 ## Làng mở rộng và bếp
 
-Bản đồ nông trại hiện mở từ 24 × 24 đến 64 × 64. Làng nối thêm khu phía đông có Bếp làng. Giao diện dùng hình cho địa điểm, công cụ, ba lô, bảng giống và danh sách hàng ở chợ. Nút la bàn đưa khung hình về nhân vật. Có 11 giống cây theo luống, 25 loại hàng, 4 chuồng hoặc tổ mới và 3 món ăn. Bản đồ có lối tắt tới các chuồng đang đặt trên trại.
+Bản trước mở từ 24 × 24 đến 64 × 64. Làng nối thêm khu phía đông có Bếp làng. Giao diện dùng hình cho địa điểm, công cụ, ba lô, bảng giống và danh sách hàng ở chợ. Nút la bàn đưa khung hình về nhân vật. Có 11 giống cây theo luống, 25 loại hàng, 4 chuồng hoặc tổ mới và 3 món ăn. Bản đồ có lối tắt tới các chuồng đang đặt trên trại.
 
 Trên Chromium cục bộ đã thử gieo dâu, tưới, chọn bí đỏ trong thanh làm ruộng, thu bắp, cho vịt ăn, thu lúa mì, nấu bánh, tải lại, nhận món và ăn. Cũng đã thử giao dịch bằng cảm ứng mô phỏng ở 844 × 390 và 568 × 320. Bộ kiểm thử máy chủ bao gồm bố cục cũ ở từng cấp mở đất, thức ăn từng loài, giá vốn, ăn và bán món. Chưa đo tốc độ khung hình trên thiết bị di động thật.
+
+## Ao cá và điện thoại
+
+Trại mới bắt đầu với 24 × 24 ô, mở rộng tối đa 96 × 96. Trại cũ giữ diện tích. Có 35 loại hàng, 10 giống thủy sản mới, kho theo cấp, nhà vườn và nhà lầu, 16 cây cảnh và đồ trang trí, 4 loại thiên tai, 8 người làm theo ca. Điện thoại có đơn hàng theo phiên, thuê người và sổ thu chi. Thông báo về tiền thật chỉ hiện khi đăng nhập.
+
+Đã chạy 38 kiểm thử và thử trên Chromium cục bộ với tài khoản mới, tải lại sau khi xây, thả cá, xem kho trên màn hình nhỏ. Đồng hồ mô phỏng dùng để thử phòng sâu, giao đơn, thuê người và đặt cây. Giá thuê, sức chứa và chu kỳ thiên tai là các mức thử nghiệm, cần đối chiếu với dữ liệu chơi thực tế.

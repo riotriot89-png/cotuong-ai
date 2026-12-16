@@ -1,3 +1,9 @@
+import { phone } from "./phone";
+import { timing } from "../shared/workers";
+import { clockFace, weatherPanel, storePanel } from "./seasons";
+import { season, protection, storage } from "../shared/seasons";
+import { shareOfCost } from "../shared/trade";
+import "./seasons.css";
 import { items as produce, goods, dishes } from "../shared/trade";
 import { previewOutfit } from "./characters";
 import { trading, itemImage } from "./trade";
@@ -100,6 +106,7 @@ $("#pins").innerHTML = Object.entries(sites)
   )
   .join("");
 illustrate();
+let pending = null;
 let p = null,
   prices,
   offers = [],
@@ -113,8 +120,16 @@ let p = null,
 const dialog = $("dialog"),
   now = () => Date.now() + offset,
   money = (n) => n.toLocaleString("vi-VN") + " Xu";
+const mobile = phone({ send: call, now, go });
 const trade = trading({ send: call, go, now, toast });
-const estate = createEstate({ player: () => p, now, go, send: call, toast });
+const estate = createEstate({
+  player: () => p,
+  getOffers: () => offers,
+  now,
+  go,
+  send: call,
+  toast,
+});
 const game = scene({ estate, go, getPlayer: () => p, refresh, now });
 function toast(s) {
   (dialog.open ? dialog : document.body).append($("#toast"));
@@ -211,6 +226,10 @@ function refresh(near = game.near()) {
       Math.min(100, p.energy + Math.floor((now() - p.rest) / 5000)) +
       '"></meter>'
     : "";
+  const bag = document.querySelector('nav [data-go="bag"]');
+  const stock = p && storage(p, offers);
+  bag.classList.toggle("crowded", !!p && stock.free < 10);
+  bag.title = p ? "Kho · " + stock.used + " / " + stock.limit : "Túi đồ";
   const [destination, label] = goal(),
     quest = $("#quest");
   quest.innerHTML = img(p ? destination : "guide") + icon("ChevronRight");
@@ -225,6 +244,18 @@ function refresh(near = game.near()) {
 }
 async function call(action, extra = {}) {
   if (busy) return;
+  const s = season(now());
+  if (
+    p &&
+    s.phase === "active" &&
+    !protection(p, s) &&
+    s.event.action === (action === "sweep" ? extra.task : action) &&
+    extra.ack !== s.turn
+  ) {
+    pending = { action, extra, version: p.version, turn: s.turn };
+    go("sky");
+    return;
+  }
   busy = true;
   clearTimeout(retry);
   try {
@@ -271,8 +302,13 @@ async function call(action, extra = {}) {
     if (action !== "state" || entered || !p || oldVersion !== p.version)
       estate.sync(p, action);
     trade.sync(p, data.market, prices);
+    mobile.sync(p, data.market);
     if (!p && entered) dialog.close();
     if (p && entered && !returnTo) estate.switchMap(true);
+    if (action === "guard") {
+      pending = null;
+      dialog.close();
+    }
     if (action === "expand" || action === "appearance") dialog.close();
     refresh();
     if (data.msg) {
@@ -324,20 +360,16 @@ function timer(t, a, s) {
 }
 function tick() {
   trade.tick();
+  mobile.tick();
   updateFarm();
   const t = now(),
     m = Math.floor(t / 500) % 1440;
-  $("#time").innerHTML =
-    icon(
-      Math.floor(t / 90000) % 7 === 0
-        ? "CloudRain"
-        : m < 360 || m > 1080
-          ? "Moon"
-          : "Sun",
-    ) +
+  const normalTime =
+    icon(m < 360 || m > 1080 ? "Moon" : "Sun") +
     String(Math.floor(m / 60)).padStart(2, 0) +
     ":" +
     String(m % 60).padStart(2, 0);
+  clockFace(p, t, normalTime, go, screen, dialog.open);
   for (const e of document.querySelectorAll("[data-end]")) {
     const n = Math.ceil((e.dataset.end - t) / 1000);
     e.disabled = n > 0;
@@ -408,7 +440,7 @@ function go(k, redraw = false) {
     returnTo = k;
     k = "register";
   }
-  if (!p && ["bag", "phone", "account"].includes(k)) k = "register";
+  if (!p && ["bag", "sky", "phone", "account"].includes(k)) k = "register";
   if (k === "full") {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen?.();
@@ -448,10 +480,8 @@ function go(k, redraw = false) {
           (reg ? "new" : "current") +
           '-password" minlength="10" maxlength="100" placeholder="Mật khẩu từ 10 ký tự">' +
           (reg
-            ? wardrobe() +
-              "<p>35.000 Xu · 6 luống · Thu bắp ở ô 2</p>" +
-              noticeXu
-            : "") +
+            ? wardrobe() + "<p>35.000 Xu · 6 luống · Thu bắp ở ô 2</p>"
+            : noticeXu) +
           "<button>" +
           (reg ? "Vào nông trại" : "Đăng nhập") +
           "</button></form>" +
@@ -503,12 +533,18 @@ function go(k, redraw = false) {
         html =
           "<p>Chọn nhãn địa điểm để đi đến đó. Dùng cần ảo hoặc WASD và phím mũi tên để đi bộ. Chụm hai ngón hoặc dùng − và + để thu phóng. La bàn đưa bạn về nhân vật.</p><p>Vào Bếp làng để nấu. Chọn món trong Túi đồ để ăn hoặc mang ra chợ bán. Thỏ ăn cà rốt, dê ăn bắp cải, vịt ăn bắp. Chạm thùng ong để lấy mật. Giá vốn không tính công sức và phí xây dựng.</p>" +
           btn(goal()[0], goal()[1], "Navigation", "visit") +
+          "<p>Điện thoại nhận đơn theo phiên 90 giây. Chọn người làm theo chuyên môn. Ca tính theo giờ thực và không tự gia hạn. Giảm thời gian cho các lượt bắt đầu trong ca, tối đa 50%. Nhà vườn thêm một chỗ, nhà lầu thêm hai chỗ.</p><p>Mở ba lô để xem sức chứa. Mỗi kg, lít, vật phẩm hoặc túi giống dùng một chỗ. Lúa ký gửi vẫn giữ chỗ. Đầy kho thì bán bớt hoặc xây và nâng cấp kho. Sản phẩm chưa nhận vẫn chờ tại nơi sản xuất.</p><p>Chạm đồng hồ để xem thiên tai. Bốn luống thu đầu được miễn. Từ lúc có cảnh báo, dùng 6 thể lực để bảo vệ cả đợt hoặc chờ qua 90 giây. Không mất hàng khi vắng mặt.</p>" +
           "<p>Trong nông trại, chọn Xây để đặt vật thể. Kéo bản đồ để tìm đất trống. Chạm công trình rồi chọn Dời, Xoay hoặc Cất. Chọn Làm ruộng để quét nhiều luống cùng lúc, sau đó nhấn Làm.</p>" +
           "<p>Chạm một luống đất để tới gần. Chạm lại hoặc nhấn nút tương tác để cuốc, gieo, tưới và thu hoạch. Dùng 2 kg bắp cho đàn vật nuôi ăn để thu sữa và trứng. Trong lúc đợi lúa chín, hãy đến bến đò nhận hàng và giao cho chợ. Bán lúa để dành 165.000 Xu mở xưởng tại nhà.</p><p>Mở bảng Giá chợ để xem giá của ba thương lái. Mỗi 90 giây chợ đổi giá và hạn mức. Nút Canh giá báo khi giá tốt nhất tăng trong lúc chơi. Chạm Ra chợ bán để gặp thương lái. Chọn người mua và số lượng, kiểm tra lãi lỗ rồi xác nhận. Giá lúa và gạo giảm khi nhiều người bán. Bạn có thể giữ hàng hoặc ký gửi cho người chơi khác.</p>";
         break;
+      case "sky":
+        [title, html] = weatherPanel(p, now(), pending);
+        break;
       case "bag": {
+        title = "Kho & túi đồ";
         const owned = ["seed", ...produce].filter((k) => p.items[k]);
         html =
+          storePanel(p, offers) +
           '<div class="baggrid">' +
           owned
             .map((k) => {
@@ -519,6 +555,12 @@ function go(k, redraw = false) {
             .join("") +
           "</div>" +
           (owned.length ? "" : "<p>Túi trống</p>") +
+          (p.items.seed && storage(p, offers).free < 10
+            ? act(
+                "returnSeed",
+                "Trả 1 túi giống · +" + money(shareOfCost(p, "seed", 1) ?? 0),
+              )
+            : "") +
           btn("quotes", "So giá", "Coins") +
           visit("market");
         break;
@@ -534,7 +576,7 @@ function go(k, redraw = false) {
                 const missing = Object.entries(r.inputs).some(
                   ([k, v]) => !(p.items[k] >= v),
                 );
-                return `<article><strong>${goods[id][0]} · +${r.energy} ⚡</strong>${recipe(r.inputs, id, r.qty, r.seconds, p)}<button data-act="cook:${id}" ${missing ? "disabled" : ""}>Nấu</button></article>`;
+                return `<article><strong>${goods[id][0]} · +${r.energy} ⚡</strong>${recipe(r.inputs, id, r.qty, timing(p, now(), r.seconds * 1000, "kitchen") / 1000, p)}<button data-act="cook:${id}" ${missing ? "disabled" : ""}>Nấu</button></article>`;
               })
               .join("") +
             "</div>";
@@ -542,13 +584,7 @@ function go(k, redraw = false) {
         break;
       }
       case "phone":
-        html =
-          row("Ví Xu", money(p.money)) +
-          noticeXu +
-          visit("home") +
-          visit("market") +
-          "<b>Sổ thu chi gần đây</b>" +
-          p.history.map((h) => row(h.msg, money(h.delta))).join("");
+        html = mobile.render(redraw);
         break;
       case "home":
         html =
@@ -562,7 +598,11 @@ function go(k, redraw = false) {
                 : act(
                     "mill",
                     "Xay 6 kg lúa · " +
-                      (p.staff ? "9.000 Xu / 12 giây" : "5.000 Xu / 42 giây"),
+                      (p.staff ? "9.000" : "5.000") +
+                      " Xu / " +
+                      timing(p, now(), p.staff ? 12000 : 42000, "grain") /
+                        1000 +
+                      " giây",
                   ) +
                   (!p.staff
                     ? act("hire", "Thuê thợ · 25.000 Xu + 4.000 Xu/mẻ")
@@ -577,7 +617,7 @@ function go(k, redraw = false) {
           img("coins") +
           money(p.money) +
           "</div>" +
-          seedTray(p) +
+          seedTray(p, false, now()) +
           (!p.items.seed ? visit("market") : "");
         break;
       case "pen":
@@ -589,7 +629,9 @@ function go(k, redraw = false) {
           img("milk") +
           "×2 + " +
           img("eggs") +
-          "×4 ◷ 60s</div>" +
+          "×4 ◷ " +
+          timing(p, now(), 60000, "pen") / 1000 +
+          "s</div>" +
           (p.fed
             ? timer(p.fed, "gather", "Thu sữa và trứng")
             : p.items.corn >= 2
@@ -601,7 +643,11 @@ function go(k, redraw = false) {
           ? p.shift.type === "fish"
             ? timer(p.shift.end, "catch", "Kéo lưới")
             : visit("market")
-          : act("fish", "Thả lưới · 18 giây", "Fish");
+          : act(
+              "fish",
+              "Thả lưới · " + timing(p, now(), 18000, "dock") / 1000 + " giây",
+              "Fish",
+            );
         break;
       case "dock":
         html = p.shift
@@ -627,7 +673,6 @@ function go(k, redraw = false) {
       case "exchange":
         html =
           "<b>Ký gửi · Lô 6 kg lúa</b>" +
-          noticeXu +
           btn("reload", "Cập nhật giá và lô hàng") +
           (p.items.paddy >= 6
             ? '<label>Giá lô (Xu)<input id="price" type="number" min="12000" max="60000" value="26000" aria-label="Giá lô lúa"></label>' +
@@ -703,7 +748,7 @@ function go(k, redraw = false) {
           Object.entries({
             shadow: "Bóng đổ",
             light: "Ánh sáng",
-            weather: "Mưa",
+            weather: "Hiệu ứng thiên tai",
             water: "Mặt nước",
             dust: "Hạt sáng",
           })
@@ -735,7 +780,10 @@ function go(k, redraw = false) {
   $("h2").textContent = title;
   const previous = redraw &&
     $(".goods") && [$(".goods").scrollLeft, $(".goods").scrollTop];
+  const position = redraw ? $("#mobile .stream")?.scrollTop : 0;
   $("section").innerHTML = html;
+  if (position && $("#mobile:not(.entering) .stream"))
+    $("#mobile .stream").scrollTop = position;
   tick();
   if (!dialog.open) dialog.showModal();
   if (!redraw) dialog.scrollTop = 0;
@@ -760,6 +808,7 @@ function direct(k) {
   else go(k);
 }
 dialog.oncancel = () => {
+  pending = null;
   if (screen === "catalog") estate.dispatch("done");
 };
 dialog.onclose = () => {
@@ -769,6 +818,18 @@ document.onclick = (e) => {
   const el = e.target.closest("button");
   if (!el) return;
   const { go: k, visit: v, act: a } = el.dataset;
+  if (el.dataset.mobile)
+    return !busy && mobile.select(el.dataset.mobile, Number(el.dataset.id));
+  if (el.dataset.accept) {
+    const job = pending;
+    pending = null;
+    dialog.close();
+    if (!job || job.version !== p.version || job.turn !== season(now()).turn)
+      return toast("Đợt đã đổi · chọn lại thao tác");
+    call(job.action, { ...job.extra, ack: job.turn });
+    return;
+  }
+  if (k === "sky" || el.id === "close") pending = null;
   if (el.dataset.trade)
     return !busy && trade.select(el.dataset.trade, el.dataset.key, screen);
   if (el.dataset.plan) {
@@ -787,15 +848,17 @@ document.onclick = (e) => {
     const [action, value] = a.split(":");
     call(
       action,
-      action === "cook" || action === "eat"
-        ? { item: value }
-        : action === "pickup"
-          ? { id: Number(value) }
-          : action === "sow"
-            ? { crop: value, cell: game.cell() }
-            : action === "list"
-              ? { price: Number($("#price").value) }
-              : { id: value },
+      action === "guard"
+        ? { turn: Number(value) }
+        : action === "cook" || action === "eat"
+          ? { item: value }
+          : action === "pickup"
+            ? { id: Number(value) }
+            : action === "sow"
+              ? { crop: value, cell: game.cell() }
+              : action === "list"
+                ? { price: Number($("#price").value) }
+                : { id: value },
     );
   }
 };

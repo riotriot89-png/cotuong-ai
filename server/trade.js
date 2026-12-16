@@ -1,3 +1,4 @@
+import { fishStock } from "../shared/orchard.js";
 import { buyers, goods, items, period, shareOfCost } from "../shared/trade.js";
 // A shared cycle of lean and busy sessions, with independent bids per buyer.
 // Each product has a different phase. No mutable timer or background job.
@@ -27,7 +28,12 @@ export function market(p, prices, t) {
       return { unit, remaining: limit - (sold[k + id] || 0) };
     });
   }
-  return { turn, until: (turn + 1) * period, quotes };
+  return {
+    turn,
+    until: (turn + 1) * period,
+    quotes,
+    orders: requests(p, turn, quotes),
+  };
 }
 export function sell(w, p, b, t, prices, check, need) {
   const { item, quantity, buyer } = b;
@@ -100,4 +106,92 @@ export function consume(p, item, n) {
   p.items[item] -= n;
   if (cost !== null) p.basis[item] -= cost;
   return cost;
+}
+
+// Each farm receives a stable basket for one session, independent of refreshes
+// or inventory changes. The server recomputes the payout at delivery time.
+function requests(p, turn, quotes) {
+  let seed = turn;
+  for (const ch of p.id || "") seed = hash(seed ^ ch.charCodeAt(0));
+  const next = (n) => hash(++seed) % n;
+  const pools = [
+    ["paddy", "corn", "tomato", "carrot", "wheat"],
+    ["paddy", "corn", "tomato", "carrot", "wheat"],
+    ["fish", ...Object.keys(fishStock)],
+    [
+      "milk",
+      "eggs",
+      "mango",
+      "goatmilk",
+      "duckegg",
+      "honey",
+      "wool",
+      "coconut",
+      "compost",
+    ],
+    ["bread", "jam", "soup", "rice"],
+    ["pumpkin", "cabbage", "eggplant", "potato", "strawberry", "watermelon"],
+  ];
+  const chosen = new Set();
+  return pools.map((pool, index) => {
+    const available = pool.filter((k) => !chosen.has(k)),
+      item = available[next(available.length)];
+    chosen.add(item);
+    const quantity =
+      1 +
+      next(
+        index === 2 || index === 4 || ["honey", "coconut"].includes(item)
+          ? 2
+          : 3,
+      );
+    const ref = Math.max(...quotes[item].map((q) => q.unit));
+    const bonus = next(5) ? 6 + next(10) : 0;
+    // A supply change can move a live bid. Keep the actual paid price on the receipt.
+    const paid = p.filled?.turn === turn ? p.filled.units[index] : undefined;
+    const done = paid !== undefined;
+    const unit = paid ?? Math.round((ref * (100 + bonus)) / 100);
+    return { index, item, quantity, bonus, ref, unit, done, customer: next(8) };
+  });
+}
+export function fulfill(p, b, w, t, rates, check, need) {
+  const { turn, orders } = market(p, rates, t);
+  check(
+    b.turn === turn && Number.isInteger(b.index) && orders[b.index],
+    "Đơn đã đổi",
+  );
+  const { item, quantity, unit, done } = orders[b.index];
+  check(!done, "Đơn đã giao");
+  check(
+    b.item === item && b.quantity === quantity && b.unit === unit,
+    "Giá đơn đã thay đổi",
+  );
+  check(p.items[item] >= quantity, "Chưa đủ hàng");
+  const cost = shareOfCost(p, item, quantity);
+  const total = unit * quantity;
+  check(
+    cost == null || cost <= total || b.acceptLoss === true,
+    "Cần xác nhận bán lỗ",
+  );
+  need(item, quantity);
+  p.money += total;
+  if (p.filled?.turn !== turn) p.filled = { turn, units: {} };
+  p.filled.units[b.index] = unit;
+  if (item === "paddy" || item === "rice") {
+    w.supply = rates.stock + quantity;
+    w.last = t;
+  }
+  return (
+    "Giao " +
+    quantity +
+    " " +
+    goods[item][1] +
+    " " +
+    goods[item][0].toLowerCase() +
+    " · " +
+    (cost == null
+      ? "chưa rõ vốn"
+      : (total < cost ? "lỗ " : "lãi ") +
+        Math.abs(total - cost).toLocaleString("vi-VN") +
+        " Xu")
+  );
 }

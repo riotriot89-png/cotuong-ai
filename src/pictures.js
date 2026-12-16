@@ -1,3 +1,4 @@
+import { timing, cropJobs } from "../shared/workers";
 import { goods } from "../shared/trade";
 import { crops } from "../shared/rice";
 const paths = {
@@ -20,17 +21,18 @@ export const img = (id) =>
 export function pictureButton(key, command, id, label) {
   return `<button data-${key}="${command}" title="${label}" aria-label="${label}">${img(id)}</button>`;
 }
-export function seedTray(p, multi = false) {
+export function seedTray(p, multi = false, clock = Date.now()) {
   return (
     '<div class="seedtray">' +
     Object.entries(crops)
       .map(([k, c]) => {
-        const seed = k === "paddy";
+        const seed = k === "paddy",
+          sec = timing(p, clock, c.ms, ...cropJobs(k)) / 1000;
         const missing = seed ? !p.items.seed : p.money < c.cost;
         const action = multi
           ? 'data-plan="task-' + k + '"'
           : 'data-act="sow:' + k + '"';
-        return `<button ${action} ${missing ? "disabled" : ""} title="${c.name} · ${c.ms / 1000}s · ${c.yield} kg">${img(k)}<b>${c.name}</b><span>${seed ? img("seed") + "×1" : img("coins") + c.cost.toLocaleString("vi-VN")}</span><small>◷ ${c.ms / 1000}s · ${c.yield}kg</small></button>`;
+        return `<button ${action} ${missing ? "disabled" : ""} title="${c.name} · ${sec}s · ${c.yield} kg">${img(k)}<b>${c.name}</b><span>${seed ? img("seed") + "×1" : img("coins") + c.cost.toLocaleString("vi-VN")}</span><small>◷ ${sec}s · ${c.yield}kg</small></button>`;
       })
       .join("") +
     "</div>"

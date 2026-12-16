@@ -8,11 +8,15 @@ Giới hạn hiện tại là một tài liệu cho cả làng, tối đa 300 h�
 
 ## Bản đồ cá nhân
 
-shared/land.js định nghĩa lưới 64 × 64, vật thể, giá mua và phép tìm đường theo chiều rộng từ lối vào. Nông trại mới rộng 24 × 24, mở rộng đồng tâm. Máy chủ tính lại phần đất chiếm chỗ và kiểm tra đường tới từng công trình khi đặt hoặc dời. server/land.js cập nhật nông trại của tài khoản trong cùng giao dịch với ví. Khi thao tác hàng loạt, server/economy.js áp dụng từng bước lên bản sao rồi mới ghi cả lượt nếu mọi bước thành công. Tài khoản cũ dùng bố cục mặc định cho đến lần thay đổi đầu tiên. ID luống tham chiếu trực tiếp vào mảng plots của người chơi để không nhân đôi cây trồng.
+shared/land.js định nghĩa lưới 96 × 96, vật thể, giá mua và phép tìm đường theo chiều rộng từ lối vào. Nông trại mới rộng 24 × 24, mở rộng đồng tâm. Máy chủ tính lại phần đất chiếm chỗ và kiểm tra đường tới từng công trình khi đặt hoặc dời. server/land.js cập nhật nông trại của tài khoản trong cùng giao dịch với ví. Khi thao tác hàng loạt, server/economy.js áp dụng từng bước lên bản sao rồi mới ghi cả lượt nếu mọi bước thành công. Tài khoản cũ dùng bố cục mặc định cho đến lần thay đổi đầu tiên. ID luống tham chiếu trực tiếp vào mảng plots của người chơi để không nhân đôi cây trồng.
 
 src/estate.js dựng bản đồ cá nhân qua cùng camera, nhân vật, vòng vẽ và điều khiển của src/world.js. Chuồng vật nuôi và vườn cây lưu mốc thu hoạch tuyệt đối. Không có vòng lặp sản xuất nền. Hiện trạng sử dụng một tài liệu Blob riêng tư, cần chuyển sang cơ sở dữ liệu giao dịch trước khi tăng quy mô.
 
 
-Khi đọc tài khoản có lưới 40 × 40, API gọi widen để dời cả bố cục thêm 12 ô theo hai trục và tăng mỗi chiều đất mở thêm 8 ô. ID vật thể, chỉ số luống, công trình trong kho và mốc sản xuất được giữ nguyên. Trường land.edge ngăn dời lặp. Lệnh đọc trạng thái chỉ dựng bản mới trong bộ nhớ, giao dịch ghi tiếp theo mới lưu thay đổi. Nhà vịt, chuồng thỏ và thùng ong được đặt trên dải đất tặng nếu còn chỗ trong giới hạn 400 vật thể.
+Khi đọc tài khoản, API gọi widen để căn giữa bố cục cũ. Lưới 40 × 40 dời 28 ô trên mỗi trục, lưới 64 × 64 dời 16 ô. Giữ nguyên diện tích đã mở, ID vật thể, chỉ số luống, công trình trong kho và mốc sản xuất. Trường land.edge ngăn dời lặp. Lệnh đọc chỉ dựng bản mới trong bộ nhớ, giao dịch ghi tiếp theo mới lưu thay đổi.
 
 Bếp dùng một mẻ theo tài khoản, lưu món, vốn và thời điểm hoàn thành trong cooking. Giao dịch cook trừ nguyên liệu, serve nhập kho khi đủ giờ và eat trừ một phần ăn. Tất cả dùng chung kiểm tra phiên bản với thu hoạch và bán hàng.
+
+shared/seasons.js xác định hạn mức kho, dự báo và miễn trừ theo giờ máy chủ. Máy chủ thử nhập hàng trên bản sao cho cả mẻ, giữ nguyên nguyên liệu và công sức khi hết chỗ. shared/workers.js tính thời lượng lúc bắt đầu từng việc. Ca hết hạn sau đó không làm đổi mốc thu hoạch đã lưu.
+
+server/trade.js tạo sáu đơn dựa vào ID trại và phiên. Máy chủ tính lại giá và đối chiếu phiên bản, mặt hàng, số lượng cùng đơn giá trước khi giao. filled lưu đơn giá đã nhận trong phiên hiện tại để ngăn giao trùng và giữ đúng biên nhận. src/phone.js dùng chung lịch đổi giá với chợ.

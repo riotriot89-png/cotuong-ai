@@ -18,13 +18,13 @@ Mỗi ô có một lượt riêng. Lúa dùng giống trong kho. Bắp tốn 7.0
 
 ## Đất và sản xuất riêng
 
-Mở rộng từ 24 đến 64, mỗi lượt thêm 4 ô mỗi chiều. Lượt thứ n tốn 15.000 × n² Xu. Giá đặt mới và kích thước nằm trong shared/land.js. Tối đa 48 luống, 400 vật thể tính cả kho. Dời, đổi hướng và cất không mất phí. Không bán lại công trình.
+Mở rộng từ 24 đến 96, mỗi lượt thêm 4 ô mỗi chiều. Lượt thứ n tốn 15.000 × n² Xu. Giá đặt mới và kích thước nằm trong shared/land.js. Tối đa 96 luống, 1.200 vật thể tính cả đồ đã cất. Nếu đạt giới hạn vật thể, người chơi vẫn có thể xây kho lần đầu. Dời, đổi hướng và cất không mất phí. Không bán lại công trình.
 
 | Nguồn | Bắp mỗi lượt | Giây | Sản phẩm |
 |---|---:|---:|---|
 | Xoài | 0 | 120 | 3 xoài |
 | Dừa | 0 | 150 | 2 dừa |
-| Ao | 1 | 100 | 3 cá |
+| Ao cũ đang nuôi | 1 | 100 | 3 cá |
 | Gà | 1 | 60 | 5 trứng |
 | Bò | 2 | 100 | 4 sữa |
 | Heo | 1 | 80 | 3 phân hữu cơ |
@@ -35,7 +35,7 @@ Mỗi lượt dùng 5 thể lực. Nâng cấp một lần với giá bằng gi�
 
 ## Thu mua theo phiên
 
-Mỗi 90 giây, ba thương lái báo giá cho 25 loại hàng. Dì Sáu chuộng ngũ cốc, Chú Bảy chuộng cá và hàng chăn nuôi, Chị Đào chuộng rau quả. Giá từng mặt hàng lên xuống theo chu kỳ, lệch pha với nhau. Người chuyên mua thường trả cao hơn và mua 12–21 đơn vị, người khác mua 5–14. Đơn giá được làm tròn tới 50 Xu. Giá chuẩn lúa, gạo và cá có thể thay đổi trong phiên. Máy chủ kiểm tra lại giá, phiên, phiên bản dữ liệu, lượng tồn và hạn mức riêng của từng nông trại trước khi chốt.
+Mỗi 90 giây, ba thương lái báo giá cho 35 loại hàng. Dì Sáu chuộng ngũ cốc, Chú Bảy chuộng cá và hàng chăn nuôi, Chị Đào chuộng rau quả. Giá từng mặt hàng lên xuống theo chu kỳ, lệch pha với nhau. Người chuyên mua thường trả cao hơn và mua 12–21 đơn vị, người khác mua 5–14. Đơn giá được làm tròn tới 50 Xu. Giá chuẩn lúa, gạo và cá có thể thay đổi trong phiên. Máy chủ kiểm tra lại giá, phiên, phiên bản dữ liệu, lượng tồn và hạn mức riêng của từng nông trại trước khi chốt.
 
 Vốn lưu bằng số Xu nguyên cho tổng lượng tồn từng mặt hàng. Mỗi lần xuất kho lấy phần chi phí tương ứng theo giá vốn bình quân, giữ phần chênh lệch làm tròn trong kho. Lãi hoặc lỗ bằng tiền bán trừ vốn của lượng đã bán. Không tính công lao động, mua đất và xây dựng. Giống tặng và bốn luống tặng có vốn bằng 0.
 
@@ -55,3 +55,24 @@ Có 11 loại cây trồng theo luống. Xem shared/rice.js để tra giá gieo,
 | Súp rau củ | 1 kg mỗi loại cà rốt, khoai tây và bắp cải | 2 bát | 35 | 22 |
 
 Mỗi mẻ dùng 4 thể lực. Vốn món ăn bằng tổng vốn nguyên liệu, giữ trạng thái chưa rõ nếu có nguyên liệu chưa rõ vốn. Món có thể bán theo giá thương lái hoặc dùng để hồi thể lực đến tối đa 100.
+
+## Ao, kho và nhà
+
+Ao giá 14.000 Xu. Mỗi mẻ chọn một trong tám loại cá, tôm càng hoặc cua đồng. Xem shared/orchard.js để tra thức ăn, sản lượng, thời gian và giá chuẩn từng giống. Hàng mang vốn thức ăn như chăn nuôi.
+
+Kho tại nhà có 48 chỗ. Xây và nâng kho lần lượt lên 96, 160, 256, 384, 576 chỗ với phí 22.000, 48.000, 100.000, 190.000, 320.000 Xu. Mỗi đơn vị hàng hoặc giống chiếm một chỗ. Lô ký gửi giữ chỗ cho 6 kg. Tài khoản cũ vượt hạn mức vẫn giữ hàng và có thể bán. Vật trang trí cất riêng.
+
+Nhà vườn giá 38.000 Xu, nâng lên nhà lầu thêm 85.000 Xu. Số người có thể thuê cùng lúc tăng từ 1 lên 2 rồi 3. Một ca dài 15 phút thực và tốn 6.800–11.000 Xu. Chuyên môn rút ngắn 22–40% thời gian, điểm yếu kéo dài 10%. Cộng các tỷ lệ rồi giới hạn mức giảm ở 50%, làm tròn theo giây. Hạnh còn giảm thể lực gặt lúa và lúa mì từ 10 xuống 5.
+
+Điện thoại có 6 đơn mỗi phiên 90 giây. Khoảng 80% số đơn cộng 6–15% so với giá cao nhất của ba thương lái, còn lại ngang giá. Mỗi đơn giao một lần tại trại, độc lập với hạn mức thương lái. Giá đơn lúa và gạo chịu ảnh hưởng của cung như giá chợ.
+
+## Thời tiết
+
+Trong mỗi chu kỳ 10 phút, cảnh báo trước 60 giây rồi sự kiện kéo dài 90 giây. Bốn lượt thu hoạch đầu từ khi áp dụng tính năng được miễn. Người chơi có thể đợi hoặc dùng 6 thể lực phòng tránh cả đợt. Không mất hàng trong kho hoặc mất cây do vắng mặt.
+
+| Đợt | Tác động khi thao tác | Phòng tránh lâu dài |
+|---|---|---|
+| Bão | Tưới làm chậm chín 20 giây | Nhà vườn hoặc nhà lầu |
+| Ngập | Cuốc tốn thêm 4 thể lực | Nhà lầu |
+| Hạn | Tưới tốn thêm 5 thể lực | Giếng |
+| Sâu | Thu ít hơn 1 kg mỗi luống | Thả bọ rùa từng đợt |

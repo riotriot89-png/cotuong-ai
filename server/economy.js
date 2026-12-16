@@ -1,5 +1,21 @@
+import {
+  workers,
+  timing,
+  present,
+  contract,
+  slots,
+  cropJobs,
+} from "../shared/workers.js";
+import { fishStock } from "../shared/orchard.js";
+import {
+  storage,
+  season,
+  protection,
+  guardCost,
+  risk,
+} from "../shared/seasons.js";
 import { goods, dishes } from "../shared/trade.js";
-import { sell, receive, consume } from "./trade.js";
+import { sell, receive, consume, fulfill } from "./trade.js";
 import { manage, landActions } from "./land.js";
 import { initialLand } from "../shared/land.js";
 import { plots, crops } from "../shared/rice.js";
@@ -35,6 +51,9 @@ export function player(name, coat, now, model = "f") {
     history: [],
   };
 }
+const pondPrices = Object.fromEntries(
+  Object.entries(fishStock).map(([k, v]) => [k, v[5]]),
+);
 export function prices(w, t) {
   const stock = Math.max(0, w.supply - Math.floor((t - w.last) / 60000));
   return {
@@ -47,6 +66,7 @@ export function prices(w, t) {
     mango: 3800,
     coconut: 3600,
     compost: 1800,
+    ...pondPrices,
     fish: 7200 + (Math.floor(t / 120000) % 5) * 400,
     carrot: 2900,
     cabbage: 3450,
@@ -71,7 +91,7 @@ export function stamina(p, t) {
 }
 const places = {
   kitchen: ["cook", "serve"],
-  estate: [...landActions, "eat"],
+  estate: ["recruit", "order", ...landActions, "eat", "guard", "returnSeed"],
   home: ["sleep", "open", "hire", "mill", "collect"],
   field: ["hoe", "sow", "water", "harvest"],
   pen: ["feed", "gather"],
@@ -83,7 +103,26 @@ function log(p, t, msg, delta) {
   p.history.length = Math.min(p.history.length, 20);
   p.version++;
 }
+// Receipts can fail for lack of space. Commit the whole action only after
+// every item fits, including combined milk/egg and multi-plot receipts.
+const receipts = new Set([
+  "collect",
+  "serve",
+  "pickup",
+  "catch",
+  "seed",
+  "harvest",
+  "gather",
+]);
 export function act(w, p, b, t) {
+  if (!receipts.has(b.action)) return perform(w, p, b, t);
+  const draft = structuredClone(p);
+  const result = perform(w, draft, b, t);
+  for (const key of Object.keys(p)) if (!(key in draft)) delete p[key];
+  Object.assign(p, draft);
+  return result;
+}
+function perform(w, p, b, t, weather = risk(p, t)) {
   const a = b.action,
     start = p.money,
     price = prices(w, t);
@@ -117,11 +156,18 @@ export function act(w, p, b, t) {
     const draft = structuredClone(p),
       local = { ...w, ledger: [] };
     for (const cell of b.cells) {
-      act(
+      perform(
         local,
         draft,
-        { action: b.task, cell, crop: b.crop, version: draft.version },
+        {
+          action: b.task,
+          cell,
+          crop: b.crop,
+          version: draft.version,
+          ack: b.ack,
+        },
         t,
+        weather,
       );
       draft.at = t - 350;
     }
@@ -142,6 +188,8 @@ export function act(w, p, b, t) {
   );
   let cell;
   if (site === "field") {
+    if (weather && season(t).event.action === a)
+      check(b.ack === season(t).turn, "Thời tiết vừa đổi · hãy xem dự báo");
     const n = b.cell === undefined ? 0 : b.cell;
     check(
       Number.isInteger(n) && n >= 0 && n < plots(p).length,
@@ -166,8 +214,44 @@ export function act(w, p, b, t) {
     check(p.items[item] >= n, "Thiếu nguyên liệu");
     return consume(p, item, n);
   }
+  function room(n) {
+    const { free } = storage(p, w.offers);
+    check(
+      free >= n,
+      "Kho thiếu " + (n - free) + " chỗ · Bán hàng hoặc mở rộng kho",
+    );
+  }
+  function put(item, n, cost) {
+    room(n);
+    receive(p, item, n, cost);
+  }
   let msg = "";
-  if (a === "eat") {
+  if (a === "order") {
+    msg = fulfill(p, b, w, t, price, check, need);
+  } else if (a === "recruit") {
+    const crew = present(p, t);
+    check(
+      Number.isInteger(b.worker) && workers[b.worker],
+      "Người làm không hợp lệ",
+    );
+    check(!crew.some((o) => o.id === b.worker), "Đang trong ca");
+    check(crew.length < slots(p), "Đã đủ người trong ca");
+    const [name, , , , salary] = workers[b.worker];
+    pay(salary);
+    p.crew = [...crew, { id: b.worker, until: t + contract }];
+    msg = "Thuê " + name + " · 15 phút";
+  } else if (a === "guard") {
+    const s = season(t);
+    check(b.turn === s.turn && s.phase !== "calm", "Chưa tới lúc phòng tránh");
+    check(!protection(p, s), "Nông trại đã được bảo vệ");
+    work(guardCost);
+    p.guarded = s.turn;
+    msg = s.event.protect + " · bảo vệ hết đợt";
+  } else if (a === "returnSeed") {
+    const refund = need("seed", 1) ?? 0;
+    p.money += refund;
+    msg = "Trả giống · " + refund.toLocaleString("vi-VN") + " Xu";
+  } else if (a === "eat") {
     check(
       typeof b.item === "string" && Object.hasOwn(dishes, b.item),
       "Món ăn không hợp lệ",
@@ -177,7 +261,8 @@ export function act(w, p, b, t) {
     const restored = Math.min(100 - p.energy, dishes[b.item].energy);
     p.energy += restored;
     msg = goods[b.item][0] + " · +" + restored + " TL";
-  } else if (site === "estate") msg = manage(p, b, t, check, pay, work, need);
+  } else if (site === "estate")
+    msg = manage(p, b, t, check, pay, work, need, put);
   else
     switch (a) {
       case "cook": {
@@ -194,7 +279,7 @@ export function act(w, p, b, t) {
         const costs = inputs.map(([k, n]) => need(k, n));
         p.cooking = {
           item: b.item,
-          until: t + recipe.seconds * 1000,
+          until: t + timing(p, t, recipe.seconds * 1000, "kitchen"),
           cost: costs.includes(null) ? null : costs.reduce((a, b) => a + b, 0),
         };
         msg = "Đang nấu " + goods[b.item][0].toLowerCase();
@@ -203,7 +288,7 @@ export function act(w, p, b, t) {
       case "serve": {
         check(p.cooking && t >= p.cooking.until, "Món chưa xong");
         const { item, cost } = p.cooking;
-        receive(p, item, dishes[item].qty, cost);
+        put(item, dishes[item].qty, cost);
         msg = "Nhận " + dishes[item].qty + " " + goods[item][0].toLowerCase();
         delete p.cooking;
         break;
@@ -213,15 +298,15 @@ export function act(w, p, b, t) {
         check(p.items.corn >= 2, "Cần 2 kg bắp");
         work(6);
         p.feedCost = need("corn", 2);
-        p.fed = t + 60000;
+        p.fed = t + timing(p, t, 60000, "pen");
         msg = "Đã cho đàn vật nuôi ăn";
         break;
       case "gather":
         check(p.fed && t >= p.fed, "Chưa đến giờ thu sản phẩm");
         p.fed = 0;
         const milk = p.feedCost == null ? null : Math.round(p.feedCost / 2);
-        receive(p, "milk", 2, milk);
-        receive(p, "eggs", 4, milk == null ? null : p.feedCost - milk);
+        put("milk", 2, milk);
+        put("eggs", 4, milk == null ? null : p.feedCost - milk);
         delete p.feedCost;
         msg = "Thu 2 lít sữa và 4 quả trứng";
         break;
@@ -234,7 +319,10 @@ export function act(w, p, b, t) {
       case "fish":
         check(!p.shift, "Đang có việc dở dang");
         work(12);
-        p.shift = { type: a, end: t + (a === "fish" ? 18000 : 9000) };
+        p.shift = {
+          type: a,
+          end: t + timing(p, t, a === "fish" ? 18000 : 9000, "dock"),
+        };
         msg = a === "fish" ? "Thả lưới" : "Nhận kiện hàng ở bến";
         break;
       case "catch":
@@ -246,7 +334,7 @@ export function act(w, p, b, t) {
         );
         p.shift = null;
         if (a === "catch") {
-          receive(p, "fish", 2, 0);
+          put("fish", 2, 0);
           msg = "Kéo lưới được 2 cá";
         } else {
           p.money += 12500;
@@ -255,12 +343,12 @@ export function act(w, p, b, t) {
         break;
       case "seed":
         pay(9000);
-        receive(p, "seed", 1, 9000);
+        put("seed", 1, 9000);
         msg = "Mua giống lúa";
         break;
       case "hoe":
         check(!cell.stage, "Đất đã cuốc");
-        work(8);
+        work(weather === "flood" ? 12 : 8);
         cell.stage = 1;
         msg = "Cuốc đất";
         break;
@@ -284,23 +372,39 @@ export function act(w, p, b, t) {
       case "water":
         check(cell.stage === 2, "Cần gieo hạt");
         work(
-          p.land?.pieces.some((o) => o.kind === "well" && !o.stored) ? 3 : 6,
+          p.land?.pieces.some((o) => o.kind === "well" && !o.stored)
+            ? 3
+            : weather === "drought"
+              ? 11
+              : 6,
         );
         cell.stage = 3;
-        cell.ready = t + crops[cell.crop ?? "paddy"].ms;
+        const crop = cell.crop ?? "paddy";
+        cell.duration =
+          timing(p, t, crops[crop].ms, ...cropJobs(crop)) +
+          (weather === "storm" ? 20000 : 0);
+        cell.ready = t + cell.duration;
         msg = "Tưới ruộng";
         break;
       case "harvest":
         check(cell.stage === 3 && t >= cell.ready, "Cây chưa chín");
-        work(10);
+        work(
+          ["paddy", "wheat"].includes(cell.crop ?? "paddy") &&
+            present(p, t).some((o) => o.id === 0)
+            ? 5
+            : 10,
+        );
         cell.stage = cell.ready = 0;
         {
           const k = cell.crop ?? "paddy";
           const n =
-            crops[k].yield +
+            crops[k].yield -
+            (weather === "pests" ? 1 : 0) +
             (k === "paddy" ? Math.min(3, Math.floor(p.harvests++ / 5)) : 0);
-          receive(p, k, n, cell.cost);
+          put(k, n, cell.cost);
+          p.seasons = (p.seasons || 0) + 1;
           delete cell.cost;
+          delete cell.duration;
           delete cell.crop;
           delete cell.fertilized;
           msg = "Thu " + n + " kg " + crops[k].name;
@@ -325,12 +429,12 @@ export function act(w, p, b, t) {
         pay(fee);
         p.batchCost = grain == null ? null : grain + fee;
         work(p.staff ? 0 : 14);
-        p.batch = t + (p.staff ? 12000 : 42000);
+        p.batch = t + timing(p, t, p.staff ? 12000 : 42000, "grain");
         msg = "Bắt đầu xay 6 kg lúa";
         break;
       case "collect":
         check(p.batch && t >= p.batch, "Chưa xay xong");
-        receive(p, "rice", 4, p.batchCost);
+        put("rice", 4, p.batchCost);
         delete p.batchCost;
         p.batch = 0;
         msg = "Nhập kho 4 kg gạo";
@@ -363,6 +467,7 @@ export function act(w, p, b, t) {
           msg = "Rút lô lúa";
         } else {
           check(o.owner !== p.id, "Không thể mua lô của mình");
+          room(6);
           pay(o.price);
           const seller = w.users.find((x) => x.p.id === o.owner).p;
           seller.money += o.price;

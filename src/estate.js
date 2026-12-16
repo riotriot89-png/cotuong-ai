@@ -1,3 +1,13 @@
+import { decor } from "../shared/orchard";
+import { timing, jobAt, present } from "../shared/workers";
+import {
+  pondRecipe,
+  fishTypes,
+  villaPrice,
+  season,
+  protection,
+} from "../shared/seasons";
+import { groundWeather, storePanel } from "./seasons";
 import { img, pictureButton, recipe as diagram, seedTray } from "./pictures";
 import {
   unit as U,
@@ -143,6 +153,8 @@ function illustration(c, o, x, y, t, clock) {
     palm: [126, 159],
     mango: [147, 151],
     house: [309, 226],
+    cottage: o.upgraded ? [255, 249] : [249, 212],
+    warehouse: o.level >= 3 ? [176, 176] : [178, 145],
     coop: [165, 143],
     barn: [222, 165],
     sty: [167, 123],
@@ -155,15 +167,22 @@ function illustration(c, o, x, y, t, clock) {
     fence: [76, 48],
   };
   if (kind !== "pond" && kind !== "path") {
-    const [width, height] = sizes[kind];
+    const [width, height] = decor[kind]?.slice(4) || sizes[kind];
     c.save();
     c.translate(x, y);
     if (turn) c.scale(-1, 1);
+    if (["peach", "apricot", "bamboo", "bougain", "orchid"].includes(kind))
+      c.transform(1, 0, 0.028 * Math.sin(t / 900 + x), 1, 0, 0);
     if (kind === "fence") c.transform(1.42, 0.83, 0, 1, 0, 0);
     drawProp(
       c,
       {
-        id: kind,
+        id:
+          kind === "warehouse" && o.level >= 3
+            ? "granary"
+            : kind === "cottage" && o.upgraded
+              ? "villa"
+              : kind,
         x: 0,
         y: kind === "fence" ? 8 : Math.min(w, h) * 16,
         w: width,
@@ -171,7 +190,57 @@ function illustration(c, o, x, y, t, clock) {
       },
       t,
     );
+    if (kind === "lantern") {
+      const g = c.createRadialGradient(0, -45, 2, 0, -45, 65);
+      g.addColorStop(0, "#ffb327aa");
+      g.addColorStop(1, "#ffd15100");
+      c.fillStyle = g;
+      c.fillRect(-65, -110, 130, 130);
+    }
+    if (["peach", "apricot", "fountain"].includes(kind)) {
+      c.fillStyle =
+        kind === "peach"
+          ? "#ffbad4"
+          : kind === "apricot"
+            ? "#ffe268"
+            : "#dbffff";
+      for (let j = 0; j < 6; j++) {
+        const f = (t / 3100 + j * 0.17) % 1;
+        c.beginPath();
+        c.ellipse(
+          Math.sin(j * 29 + f * 4) * 44,
+          kind === "fountain" ? -15 - Math.sin(f * Math.PI) * 30 : -74 + 96 * f,
+          3,
+          1.9,
+          j + f * 8,
+          0,
+          7,
+        );
+        c.fill();
+      }
+    }
     c.restore();
+  }
+  if (kind === "pond") {
+    const pier = asset("pier");
+    if (pier.naturalWidth) c.drawImage(pier, x - 95, y - 87, 95, 87);
+    const fish = asset("goods/" + (o.species || "fish"));
+    if (o.until && fish.naturalWidth)
+      for (let i = 0; i < 3; i++) {
+        const angle = t / 1440 + i * 2.1;
+        c.save();
+        c.translate(x + 17 + Math.sin(angle) * 60, y + Math.cos(angle) * 23);
+        c.scale(Math.cos(angle) > 0 ? -1 : 1, 1);
+        c.rotate(Math.sin(t / 170 + i) * 0.14);
+        c.globalAlpha = 0.88;
+        c.drawImage(fish, -19, -13, 38, 26);
+        c.strokeStyle = "#c4fffb";
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.ellipse(15, 6, 9 + Math.sin(angle) * 4, 3, 0, 0, 7);
+        c.stroke();
+        c.restore();
+      }
   }
   const animal = {
     coop: "hen",
@@ -258,7 +327,7 @@ function illustration(c, o, x, y, t, clock) {
       }
   }
   if (o.until) {
-    const [item, , seconds] = production[kind],
+    const [item, , seconds] = pondRecipe(o) || production[kind],
       done = clock >= o.until;
     c.save();
     c.translate(
@@ -283,7 +352,9 @@ function illustration(c, o, x, y, t, clock) {
       22,
       -Math.PI / 2,
       -Math.PI / 2 +
-        Math.PI * 2 * Math.min(1, 1 - (o.until - clock) / (seconds * 1000)),
+        Math.PI *
+          2 *
+          Math.min(1, 1 - (o.until - clock) / (o.duration ?? seconds * 1000)),
     );
     c.stroke();
     c.restore();
@@ -292,9 +363,11 @@ function illustration(c, o, x, y, t, clock) {
 function button(cmd, label) {
   return '<button data-plan="' + cmd + '">' + label + "</button>";
 }
-export function createEstate({ player, now, go, send, toast }) {
+export function createEstate({ player, getOffers, now, go, send, toast }) {
   let land,
     cells,
+    category = 0,
+    crewPaths = [],
     owner,
     active = false,
     mode = "",
@@ -345,7 +418,7 @@ export function createEstate({ player, now, go, send, toast }) {
           ? button("rotate", "Xoay") +
             (focus && !draft
               ? button("move", "Dời") +
-                (!["house", "bed"].includes(focus.kind)
+                (!["house", "bed", "cottage", "warehouse"].includes(focus.kind)
                   ? button("store", "Cất")
                   : "")
               : "")
@@ -407,6 +480,33 @@ export function createEstate({ player, now, go, send, toast }) {
     cells = grid(land);
     linked = flood(land.size, cells);
     landmarks = land.pieces.filter((o) => !o.stored);
+    crewPaths = present(p, now()).map((person) => {
+      const wish = [
+        "bed",
+        "pond",
+        "bed",
+        "coop",
+        "mango",
+        "bed",
+        "house",
+        "warehouse",
+      ][person.id];
+      const matches = landmarks.filter((o) => o.kind === wish);
+      const target =
+        matches[person.id % matches.length] ||
+        landmarks.find((o) => o.kind === "house");
+      const ends = footprint(target)
+        .flatMap(neighbors)
+        .filter((n) => linked[n] >= 0 && n !== gate);
+      let tile = ends[person.id % ends.length] ?? gate;
+      const points = [];
+      while (tile !== gate) {
+        points.push(project(...textAt(tile)));
+        tile = linked[tile];
+      }
+      points.push(project(...textAt(gate)));
+      return { ...person, points };
+    });
     if (["build", "relocate", "store", "expand"].includes(action)) {
       draft = focus = null;
       selection = null;
@@ -498,7 +598,12 @@ export function createEstate({ player, now, go, send, toast }) {
       (a) => Math.abs(a.u - u) < a.w && v <= a.v && v > a.v - a.h,
     )?.o;
     const picked = o && !passable(o) ? o : hit;
-    if (picked && !["flowers", "fence", "path"].includes(picked.kind)) {
+    if (picked && decor[picked.kind] && !passable(picked)) return;
+    if (
+      picked &&
+      !decor[picked.kind] &&
+      !["flowers", "fence", "path"].includes(picked.kind)
+    ) {
       approach(picked);
       return;
     }
@@ -566,6 +671,7 @@ export function createEstate({ player, now, go, send, toast }) {
     if (cmd === "build" || cmd === "brush") {
       controller.stop();
       mode = cmd === "build" ? "edit" : "brush";
+      category = 0;
       brush = "hoe";
       chosen.clear();
       draft = focus = null;
@@ -605,7 +711,7 @@ export function createEstate({ player, now, go, send, toast }) {
     renderUI();
   }
   function menu(k) {
-    if (k === "seeds") return ["Chọn giống", seedTray(player(), true)];
+    if (k === "seeds") return ["Chọn giống", seedTray(player(), true, now())];
     if (k === "catalog") {
       const stored = land.pieces.filter((o) => o.stored);
       return [
@@ -616,9 +722,32 @@ export function createEstate({ player, now, go, send, toast }) {
           land.size +
           " ô · " +
           cost(player().money) +
-          '</p><div class="blueprints">' +
+          '</p><div class="shelves">' +
+          ["Xây dựng", "Cây cảnh", "Trang trí"]
+            .map(
+              (n, i) =>
+                '<button data-plan="shelf-' +
+                i +
+                '" aria-pressed="' +
+                (i === category) +
+                '">' +
+                n +
+                "</button>",
+            )
+            .join("") +
+          '</div><div class="blueprints">' +
           Object.entries(catalog)
-            .filter(([, a]) => a[3])
+            .filter(
+              ([k]) =>
+                category ===
+                (decor[k] ? (Object.keys(decor).indexOf(k) < 8 ? 1 : 2) : 0),
+            )
+            .filter(
+              ([id, a]) =>
+                a[3] &&
+                (!["cottage", "warehouse"].includes(id) ||
+                  !landmarks.some((o) => o.kind === id)),
+            )
             .map(([id, [name, w, h, price]]) =>
               button(
                 "buy-" + id,
@@ -654,7 +783,7 @@ export function createEstate({ player, now, go, send, toast }) {
       return [
         "Mở đất",
         land.size === edge
-          ? "<p>Bạn đã mở hết 4.096 ô.</p>"
+          ? "<p>Bạn đã mở hết 9.216 ô.</p>"
           : "<p>Mở rộng từ " +
             land.size +
             " × " +
@@ -669,7 +798,56 @@ export function createEstate({ player, now, go, send, toast }) {
     if (k === "produce" && nearObj) {
       const o = land.pieces.find((p) => p.id === nearObj.id);
       if (!o) return;
-      const recipe = production[o.kind];
+      if (o.kind === "warehouse")
+        return [
+          "Kho nông sản",
+          storePanel(player(), getOffers()) +
+            '<button data-go="bag">Túi đồ</button>',
+        ];
+      if (o.kind === "cottage")
+        return [
+          o.upgraded ? "Nhà lầu" : "Nhà vườn",
+          `<div class="production"><img src="/${o.upgraded ? "villa" : "cottage"}.webp" alt=""><b>✓ Chống bão ${o.upgraded ? "và ngập" : ""}</b></div>
+        <button data-act="sleep">Nghỉ ngơi · 100 ⚡</button>` +
+            (o.upgraded
+              ? ""
+              : button(
+                  "upgrade-" + o.id,
+                  '<img src="/villa.webp" alt=""> Chống ngập · ' +
+                    cost(villaPrice),
+                )),
+        ];
+      if (o.kind === "pond" && !o.until)
+        return [
+          "Thả cá",
+          '<div class="stockfish">' +
+            Object.entries(fishTypes)
+              .map(
+                ([id, [k, n, sec, amount, food]]) =>
+                  "<article><b>" +
+                  produce[k] +
+                  "</b>" +
+                  diagram(
+                    { [food]: amount },
+                    k,
+                    o.upgraded ? Math.ceil(n * 1.5) : n,
+                    timing(player(), now(), sec * 1000, "pond") / 1000,
+                    player(),
+                  ) +
+                  (player().items[food] >= amount
+                    ? button("stock-" + o.id + "-" + id, "Thả nuôi")
+                    : "<button disabled>Thiếu " +
+                      (amount - (player().items[food] || 0)) +
+                      " kg</button>") +
+                  "</article>",
+              )
+              .join("") +
+            "</div>" +
+            (o.upgraded
+              ? ""
+              : button("upgrade-" + o.id, "↑ 50% · " + cost(catalog.pond[3]))),
+        ];
+      const recipe = pondRecipe(o) || production[o.kind];
       if (!recipe)
         return [
           "Giếng nước",
@@ -686,7 +864,8 @@ export function createEstate({ player, now, go, send, toast }) {
             feed ? { [food]: feed } : {},
             item,
             total,
-            seconds,
+            (o.duration ??
+              timing(player(), now(), seconds * 1000, jobAt(o.kind))) / 1000,
             player(),
           ) +
           "</div>" +
@@ -722,6 +901,25 @@ export function createEstate({ player, now, go, send, toast }) {
   }
   function dispatch(cmd) {
     const modal = document.querySelector("dialog");
+    if (cmd.startsWith("shelf-")) {
+      category = Number(cmd.slice(6));
+      go("catalog");
+      return;
+    }
+    if (cmd === "raise-warehouse") {
+      modal.close();
+      if (!active) switchMap(true);
+      controller.stop();
+      mode = "edit";
+      chosen.clear();
+      preview({ kind: "warehouse" });
+      return;
+    }
+    if (cmd.startsWith("stock-")) {
+      const [, id, species] = cmd.split("-");
+      send("tend", { id: Number(id), species });
+      return;
+    }
     if (cmd.startsWith("buy-") || cmd.startsWith("reuse-")) {
       modal.close();
       preview(
@@ -769,6 +967,13 @@ export function createEstate({ player, now, go, send, toast }) {
       "#ffff0000",
       "#fdec99",
     );
+    const sky = season(clock);
+    if (!mode && viewport.effects) groundWeather(c, clock, t, low, high, U);
+    const showPests =
+      !mode &&
+      viewport.effects &&
+      sky.phase === "active" &&
+      sky.event.id === "pests";
     if (mode === "edit") {
       c.lineWidth = 1.5;
       c.strokeStyle = "#fffaca80";
@@ -901,10 +1106,38 @@ export function createEstate({ player, now, go, send, toast }) {
         ]);
       }
     }
+    if (!mode)
+      for (const { id, until, points } of crewPaths) {
+        if (until <= clock) continue;
+        const span = points.length - 1;
+        const phase = ((until - clock) / 680 + id * 2) % (2 * span + 8);
+        const pos = Math.max(
+          0,
+          Math.min(span, phase - 3, span * 2 + 4 - phase),
+        );
+        const i = Math.floor(pos),
+          a = points[i],
+          b = points[Math.min(span, i + 1)],
+          f = pos - i;
+        const u = a[0] + (b[0] - a[0]) * f,
+          v = a[1] + (b[1] - a[1]) * f;
+        const d = (b[0] - a[0]) * (phase > span + 3 ? -1 : 1);
+        sprites.push([
+          u + ((id % 3) - 1) * 12,
+          v + 7,
+          0,
+          0,
+          0,
+          0,
+          { helper: true, id, d, moving: pos > 0 && pos < span },
+        ]);
+      }
     const nearTile = tile(x, y),
       adjacent = neighbors(nearTile)
         .map((n) => cells[n])
-        .filter((o) => o && !passable(o) && o.kind !== "fence");
+        .filter(
+          (o) => o && !decor[o.kind] && !passable(o) && o.kind !== "fence",
+        );
     nearObj = adjacent.find((o) => o.id === selection) || adjacent[0];
     const plotsNow = plots(player());
     for (const o of landmarks) {
@@ -940,6 +1173,16 @@ export function createEstate({ player, now, go, send, toast }) {
           [0, 0],
         );
         c.restore();
+        if (showPests && plotsNow[o.cell].stage === 3)
+          sprites.push([
+            u,
+            v,
+            0,
+            0,
+            0,
+            0,
+            { infested: true, idx: o.cell, safe: !!protection(player(), sky) },
+          ]);
       } else if (o.kind !== "path") {
         sprites.push([u, v, 0, 0, 0, 0, { piece: o }]);
         if (!passable(o) && o.kind !== "fence")
@@ -1009,6 +1252,8 @@ export function createEstate({ player, now, go, send, toast }) {
           "barn",
           "sty",
           "pond",
+          "warehouse",
+          "cottage",
         ].includes(o.kind),
       );
       return (
@@ -1023,7 +1268,9 @@ export function createEstate({ player, now, go, send, toast }) {
               coop: "hen",
               barn: "cow",
               sty: "pig",
-              pond: "goods/fish",
+              pond: "hud/catch",
+              warehouse: "warehouse",
+              cottage: "cottage",
             }[o.kind];
             return (
               '<button data-plan="find-' +

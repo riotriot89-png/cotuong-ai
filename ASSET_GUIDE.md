@@ -10,3 +10,5 @@ Bộ tranh chợ quê gồm chân dung f, m, sau, bay, dao, quầy vendor, cart,
 
 
 Bộ mở rộng dùng ba bảng tranh vẽ riêng 4 × 4 đóng gói thành WebP trong suốt. public/hud chứa biểu tượng thao tác, public/goods chứa sản phẩm, public ở cấp gốc chứa cây nguyên luống, con vật, chuồng và bếp. Tên drake dành riêng cho vịt trong nhà vịt. Các nút chỉ hiện hình vẫn có tên truy cập và gợi ý khi rê chuột. Nền cỏ riêng tái sử dụng 16 ô kết cấu, làng dùng ô giảm độ phân giải khi thu xa.
+
+Bộ tranh nông trại mới gồm 16 vật trang trí và cây cảnh, nhà, kho, cầu ao, 10 loại thủy sản ở public/goods và biểu tượng thời tiết, điện thoại ở public/hud. Ảnh WebP trong suốt được tách từ các bảng tranh tạo riêng. public/staff ghép từng cặp face và walk theo chỉ số trong shared/workers.js. Giữ thứ tự này khi thêm người làm để bảo toàn ca đang thuê. Kích thước nền và kích thước hình của từng vật trang trí nằm trong shared/orchard.js.

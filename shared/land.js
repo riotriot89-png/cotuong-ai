@@ -1,8 +1,12 @@
-export const edge = 64,
+import { decor, spans, fishStock } from "./orchard.js";
+import { fees } from "./seasons.js";
+export const edge = 96,
   unit = 72,
   gate = (edge / 2) * (edge + 1);
 export const catalog = {
   bed: ["Luống mới", 2, 2, 12000],
+  warehouse: ["Kho nông sản", 3, 2, fees[0]],
+  cottage: ["Nhà vườn", 4, 3, 38000],
   path: ["Đường đá", 1, 1, 300],
   fence: ["Hàng rào", 1, 1, 500],
   flowers: ["Bồn hoa", 1, 1, 800],
@@ -18,6 +22,9 @@ export const catalog = {
   hive: ["Thùng ong", 2, 2, 19500],
   hutch: ["Chuồng thỏ", 2, 2, 14500],
   house: ["Nhà ở", 4, 3, 0],
+  ...Object.fromEntries(
+    Object.entries(decor).map(([k, v]) => [k, v.slice(0, 4)]),
+  ),
   mill: ["Xưởng xay", 3, 3, 0],
 };
 export const production = {
@@ -36,6 +43,7 @@ export const produce = {
   mango: "Xoài",
   coconut: "Dừa",
   fish: "Cá",
+  ...Object.fromEntries(Object.entries(fishStock).map(([k, v]) => [k, v[0]])),
   eggs: "Trứng",
   milk: "Sữa",
   compost: "Phân hữu cơ",
@@ -59,32 +67,26 @@ export function initialLand() {
   add("flowers", 18, 19);
   for (let i = 14; i < 27; i++) add("path", i, 20);
   for (let i = 13; i < 19; i++) add("fence", i, 14);
-  return widen({ size: 16, pieces, next: pieces.length + 1 });
+  add("duckpond", 21, 9);
+  add("hutch", 9, 20);
+  add("hive", 24, 29);
+  return widen({ size: 24, pieces, next: pieces.length + 1 });
 }
-// The old land was centered at (20,20). Translate stored pieces too so
-// they can be placed back. The new four-tile band was always unoccupied.
+// Translate placed and stored objects from the previous coordinate systems.
+// Never charge for, shrink or expand an existing lot during migration.
 export const offset = (edge - 40) / 2;
 export function widen(land) {
   if (land.edge === edge) return land;
+  const shift = (edge - (land.edge ?? 40)) / 2;
   for (const o of land.pieces) {
-    o.x += offset;
-    o.y += offset;
+    o.x += shift;
+    o.y += shift;
   }
-  land.size += 8;
   land.edge = edge;
-  const low = (edge - land.size) / 2;
-  // Leave an empty tile between the new buildings and old boundaries.
-  for (const [kind, x, y] of [
-    ["duckpond", edge / 2 + 1, low + 1],
-    ["hutch", low + 1, edge / 2],
-    ["hive", edge / 2 + 4, edge - low - 3],
-  ]) {
-    if (land.pieces.length >= 400) break;
-    land.pieces.push({ id: land.next++, kind, x, y, turn: 0 });
-  }
   return land;
 }
-export const expansion = (size) => 15000 * ((size - 20) / 4) ** 2;
+export const expansion = (size) =>
+  size === 16 ? 7500 : size === 20 ? 12500 : 15000 * ((size - 20) / 4) ** 2;
 export function dimensions(o) {
   const [, w, h] = catalog[o.kind];
   return o.turn % 2 ? [h, w] : [w, h];
@@ -110,7 +112,8 @@ export function grid(land, skip) {
     if (!o.stored && o.id !== skip) for (const n of footprint(o)) cells[n] = o;
   return cells;
 }
-export const passable = (o) => !o || o.kind === "path" || o.kind === "flowers";
+export const passable = (o) =>
+  !o || spans.includes(o.kind) || o.kind === "path" || o.kind === "flowers";
 export function neighbors(n) {
   return [n - 1, n + 1, n - edge, n + edge].filter(
     (i) => i >= 0 && i < edge * edge && Math.abs((i % edge) - (n % edge)) <= 1,
@@ -154,7 +157,8 @@ export function placementError(land, o) {
     ...land.pieces.filter((p) => !p.stored && p.id !== o.id),
     o,
   ]) {
-    if (passable(p) || p.kind === "fence") continue;
+    if (passable(p) || p.kind === "fence" || Object.hasOwn(decor, p.kind))
+      continue;
     if (!footprint(p).some((n) => neighbors(n).some((i) => prev[i] !== -1)))
       return "Cần chừa lối đi đến " + catalog[p.kind][0];
   }

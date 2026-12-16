@@ -1,4 +1,6 @@
-import { receive } from "./trade.js";
+import { timing, jobAt } from "../shared/workers.js";
+import { fees, villaPrice, fishTypes, pondRecipe } from "../shared/seasons.js";
+
 import {
   edge,
   widen,
@@ -20,7 +22,7 @@ export const landActions = [
   "upgrade",
   "fertilize",
 ];
-export function manage(p, b, t, check, pay, work, need) {
+export function manage(p, b, t, check, pay, work, need, put) {
   const land = widen((p.land ??= initialLand()));
   const { action, x, y, turn = 0 } = b;
   if (action === "expand") {
@@ -37,13 +39,22 @@ export function manage(p, b, t, check, pay, work, need) {
         catalog[kind][3] > 0,
       "Không thể mua công trình này",
     );
+    if (["warehouse", "cottage"].includes(kind))
+      check(
+        !land.pieces.some((o) => o.kind === kind),
+        "Công trình đã có, hãy chọn nâng cấp",
+      );
     const o = { kind, x, y, turn, id: land.next };
+    if (kind === "warehouse") o.level = 1;
     const error = placementError(land, o);
     check(!error, error);
-    check(land.pieces.length < 400, "Đã đạt giới hạn 400 vật thể");
+    check(
+      land.pieces.length < 1200 || kind === "warehouse",
+      "Đã đạt giới hạn 1200 vật thể",
+    );
     if (kind === "bed") {
       const cells = plots(p);
-      check(cells.length < 48, "Đã có 48 luống");
+      check(cells.length < 96, "Đã có 96 luống");
       o.cell = cells.length;
     }
     pay(catalog[kind][3]);
@@ -67,8 +78,8 @@ export function manage(p, b, t, check, pay, work, need) {
   check(!o.stored, "Vật thể đang ở trong kho");
   if (action === "store") {
     check(
-      !["house", "bed"].includes(o.kind),
-      "Chỉ có thể di chuyển nhà và luống",
+      !["house", "bed", "warehouse", "cottage"].includes(o.kind),
+      "Công trình này chỉ có thể dời",
     );
     check(!o.until, "Hãy thu sản phẩm trước");
     o.stored = true;
@@ -87,7 +98,29 @@ export function manage(p, b, t, check, pay, work, need) {
     cell.ready = Math.max(t, cell.ready - 12000);
     return "Đã bón phân, rút ngắn 12 giây";
   }
-  const recipe = production[o.kind];
+  if (action === "upgrade" && o.kind === "warehouse") {
+    const price = fees[o.level];
+    check(price, "Kho đã đạt tối đa");
+    pay(price);
+    o.level++;
+    return "Mở rộng kho · cấp " + o.level;
+  }
+  if (action === "upgrade" && o.kind === "cottage") {
+    check(!o.upgraded, "Nhà đã đạt tối đa");
+    pay(villaPrice);
+    o.upgraded = true;
+    return "Xây nhà lầu · chống ngập và bão";
+  }
+  let recipe = pondRecipe(o) || production[o.kind];
+  if (action === "tend" && o.kind === "pond") {
+    check(!o.until, "Ao đang nuôi cá");
+    const species = b.species ?? "tilapia";
+    check(
+      typeof species === "string" && Object.hasOwn(fishTypes, species),
+      "Giống cá không hợp lệ",
+    );
+    recipe = fishTypes[species];
+  }
   check(recipe, "Công trình không sản xuất");
   const [item, n, seconds, feed, food = "corn"] = recipe;
   if (action === "upgrade") {
@@ -107,7 +140,12 @@ export function manage(p, b, t, check, pay, work, need) {
       o.cost = need(food, feed);
     } else o.cost = 0;
     work(5);
-    o.until = t + seconds * 1000;
+    o.duration = timing(p, t, seconds * 1000, jobAt(o.kind));
+    o.until = t + o.duration;
+    if (o.kind === "pond") {
+      o.species = item;
+      return "Thả " + produce[item].toLowerCase();
+    }
     return feed
       ? "Đã cho ăn"
       : o.kind === "hive"
@@ -116,8 +154,10 @@ export function manage(p, b, t, check, pay, work, need) {
   }
   check(action === "pickup" && o.until && t >= o.until, "Chưa đến lúc thu");
   const total = o.upgraded ? Math.ceil(n * 1.5) : n;
-  receive(p, item, total, o.cost);
+  put(item, total, o.cost);
+  delete o.species;
   delete o.cost;
   delete o.until;
+  delete o.duration;
   return "Thu " + total + " " + produce[item];
 }

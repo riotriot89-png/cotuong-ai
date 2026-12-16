@@ -53,16 +53,19 @@ test("resize exactly once for every legacy tier, keep current batches and stored
     };
     const prev = structuredClone(land);
     widen(land);
-    assert.equal(land.size, size + 8);
+    assert.equal(land.size, size);
     assert.equal(land.edge, edge);
-    assert.equal(expansion(land.size), 15000 * ((size - 12) / 4) ** 2);
+    assert.equal(
+      expansion(land.size),
+      [7500, 12500, 15000, 60000, 135000, 240000, 375000][(size - 16) / 4],
+    );
     assert.deepEqual(
       land.pieces.slice(0, 3),
-      prev.pieces.map((o) => ({ ...o, x: o.x + 12, y: o.y + 12 })),
+      prev.pieces.map((o) => ({ ...o, x: o.x + 28, y: o.y + 28 })),
     );
     for (const o of land.pieces.filter((o) => !o.stored))
       assert.equal(placementError(land, o), "");
-    assert.equal(land.next, 7);
+    assert.equal(land.next, 4);
     const copy = structuredClone(land);
     assert.deepEqual(widen(land), copy);
   }
@@ -85,7 +88,7 @@ test("all crops use timed harvests, tracked cost and illustrations", () => {
 test("each new animal consumes the right fodder and gives one priced lot", () => {
   for (const kind of ["goatpen", "duckpond", "hutch", "hive"]) {
     const { p, run } = setup();
-    if (kind === "goatpen") run("build", { kind, x: 36, y: 36 });
+    if (kind === "goatpen") run("build", { kind, x: 52, y: 52 });
     const { id } = p.land.pieces.find((o) => o.kind === kind);
     const [item, amount, sec, n, k] = production[kind];
     if (n) {

@@ -1,0 +1,422 @@
+nav [data-go="phone"] {
+  position: relative;
+}
+nav [data-go="phone"]:not([data-count=""])[data-count]:after {
+  content: attr(data-count);
+  position: absolute;
+  right: -3px;
+  top: -5px;
+  border: 1px solid #fff2ce;
+  color: white;
+  background: #bb4233;
+  border-radius: 20px;
+  padding: 1px 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+body.c dialog:has(#mobile):not(#rotate) {
+  width: min(425px, 94vw);
+  height: min(750px, 93dvh);
+  max-height: 95dvh;
+  max-width: 97vw;
+  padding: 0;
+  overflow: hidden;
+  border: 7px solid #172728;
+  border-radius: 39px;
+  background: #f6f2e7;
+  box-shadow:
+    0 0 0 2px #c8b285,
+    0 0 0 4px #233535,
+    0 18px 55px #142b2a99;
+  animation: unlock 0.26s cubic-bezier(0.19, 0.81, 0.34, 1.12);
+}
+dialog:has(#mobile) h2 {
+  display: none;
+}
+dialog:has(#mobile) section {
+  height: 100%;
+  display: block;
+  overflow: hidden;
+  padding: 0;
+  margin: 0;
+}
+body.c dialog:has(#mobile) #close {
+  position: absolute;
+  z-index: 3;
+  top: 6px;
+  right: 9px;
+  border-radius: 50%;
+  min-height: 27px;
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-content: center;
+  padding: 3px;
+  background: #ffffff28;
+  color: white;
+  box-shadow: none;
+  border: 0;
+}
+#mobile {
+  display: grid;
+  grid-template-rows: 38px auto minmax(0, 1fr) 77px;
+  height: 100%;
+  font: 500 13px var(--font);
+  color: #203b34;
+  text-align: left;
+  letter-spacing: normal;
+  line-height: 1.38;
+}
+#mobile * {
+  box-sizing: border-box;
+}
+.statusline,
+.phonehead,
+.dock,
+.customer,
+.parcel,
+.hire,
+.payment,
+.checkprice,
+.receipt,
+.quick {
+  display: flex;
+  align-items: center;
+}
+.statusline,
+.phonehead {
+  background: #174c42;
+  color: #fff7e1;
+  justify-content: space-between;
+  padding: 0 23px;
+}
+.statusline {
+  font-size: 12px;
+  padding-right: 50px;
+  position: relative;
+}
+.statusline > i {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #111d20;
+  width: 84px;
+  height: 20px;
+  border-radius: 20px;
+}
+.statusline span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9px;
+}
+.statusline span i {
+  width: 18px;
+  height: 9px;
+  border: 1px solid;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #c6efa4 80%, transparent 80%);
+}
+.phonehead {
+  padding: 6px 18px 16px;
+  background: linear-gradient(135deg, #174c42 50%, #1f6552);
+}
+.phonehead strong {
+  font-size: 23px;
+  color: #fffdf4;
+}
+.phonehead small,
+#mobile article small {
+  display: block;
+  font-size: 12px;
+}
+.phonehead small {
+  color: #bfe5d0;
+  margin-top: 2px;
+}
+.phonehead > b {
+  color: #ffe59b;
+  font-size: 15px;
+}
+.stream {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  touch-action: pan-y;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 8px 12px 14px;
+}
+.caption {
+  font-size: 11px;
+  color: #5c675c;
+  text-align: center;
+  grid-column: 1/-1;
+}
+#mobile article {
+  padding: 10px 12px;
+  border: 1px solid #e1ddcd;
+  background: #fffef8;
+  border-radius: 16px;
+  box-shadow: 0 2px 4px #17372c09;
+  min-width: 0;
+}
+#mobile.entering .stream article {
+  animation: messages 0.25s both ease-out;
+}
+#mobile.entering article:nth-child(n + 3) {
+  animation-delay: 45ms;
+}
+#mobile.entering article:nth-child(n + 5) {
+  animation-delay: 80ms;
+}
+#mobile img {
+  width: 47px;
+  height: 46px;
+  object-fit: contain;
+}
+.customer {
+  font-size: 13px;
+  gap: 7px;
+  padding-bottom: 5px;
+  font-weight: 700;
+}
+#mobile .customer img {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #f2dbb4;
+}
+.customer em {
+  margin-left: auto;
+  font-style: normal;
+  color: #23643d;
+  background: #e0f2d6;
+  border-radius: 15px;
+  padding: 3px 9px;
+  font-size: 12px;
+}
+.parcel,
+.hire {
+  gap: 9px;
+}
+#mobile .parcel strong,
+#mobile .hire strong {
+  font-size: 14px;
+}
+#mobile .parcel small,
+.receipt small {
+  color: #768073;
+}
+.payment {
+  margin-left: auto;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  white-space: nowrap;
+}
+.payment b {
+  color: #96551f;
+}
+body.c dialog #mobile button {
+  font: inherit;
+  font-weight: 700;
+  border: 0;
+  box-shadow: none;
+  border-radius: 10px;
+  background: #1e604b;
+  color: #fffbed;
+  min-height: 34px;
+  padding: 6px 12px;
+  transition:
+    background 0.2s,
+    transform 0.18s;
+}
+body.c dialog #mobile button:disabled {
+  opacity: 1;
+  background: #ecebe4;
+  color: #6c756f;
+}
+body.c dialog #mobile button:active {
+  transform: scale(0.95);
+}
+.checkprice {
+  justify-content: space-between;
+  font-size: 11px;
+  margin-top: 9px;
+  border-top: 1px dashed #d5ccac;
+  padding-top: 7px;
+  width: 100%;
+}
+.hire {
+  flex-wrap: wrap;
+}
+#mobile .hire img {
+  width: 61px;
+  height: 68px;
+}
+.hire span {
+  display: block;
+  font-size: 12px;
+}
+#mobile .hired {
+  background: #edf8e7;
+  border-color: #8fb691;
+}
+.receipt {
+  justify-content: space-between;
+  gap: 10px;
+  grid-column: 1/-1;
+}
+.receipt b {
+  white-space: nowrap;
+}
+.quick {
+  gap: 6px;
+  grid-column: 1/-1;
+  justify-content: center;
+}
+.dock {
+  background: #fffdf4;
+  box-shadow: 0 -3px 10px #244c3a0a;
+  justify-content: space-evenly;
+  padding: 5px 0 11px;
+  position: relative;
+}
+.dock:after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  left: 39%;
+  width: 22%;
+  height: 4px;
+  border-radius: 5px;
+  background: #1d3934;
+}
+body.c dialog #mobile .dock button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 9px;
+  background: transparent;
+  color: #5d716d;
+  font-size: 12px;
+  min-width: 90px;
+}
+body.c dialog #mobile .dock button[aria-pressed="true"] {
+  background: #d5ebd9;
+  color: #134638;
+}
+#mobile .dock img {
+  width: 31px;
+  height: 31px;
+  transition: transform 0.23s;
+}
+#mobile .dock [aria-pressed="true"] img {
+  transform: translateY(-2px);
+}
+@keyframes unlock {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes messages {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-height: 560px) and (min-width: 510px) {
+  body.c dialog:has(#mobile):not(#rotate) {
+    width: min(94vw, 815px);
+    border-width: 6px;
+    border-radius: 27px;
+  }
+  #mobile {
+    grid-template-columns: 100px minmax(0, 1fr);
+    grid-template-rows: 32px auto minmax(0, 1fr);
+    font-size: 12px;
+  }
+  .statusline {
+    grid-column: 1/-1;
+  }
+  .phonehead {
+    grid-column: 1/-1;
+    padding: 0 22px 8px;
+  }
+  .phonehead > div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .phonehead strong {
+    font-size: 17px;
+  }
+  .dock {
+    grid-row: 3;
+    flex-direction: column;
+    padding: 4px 0;
+  }
+  .dock:after {
+    display: none;
+  }
+  .stream {
+    grid-column: 2;
+    grid-row: 3;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 5px 8px 10px;
+  }
+  #mobile article {
+    padding: 6px 8px;
+    border-radius: 12px;
+  }
+  #mobile .hire img {
+    width: 46px;
+    height: 52px;
+  }
+  #mobile .parcel img {
+    width: 36px;
+    height: 36px;
+  }
+  #mobile .parcel strong,
+  #mobile .hire strong {
+    font-size: 12px;
+  }
+  .parcel,
+  .hire {
+    gap: 5px;
+  }
+  .hire span {
+    font-size: 11px;
+  }
+  body.c dialog #mobile button {
+    padding: 5px 9px;
+  }
+  #mobile .dock img {
+    width: 26px;
+    height: 26px;
+  }
+}
+@media (max-width: 708px) and (max-height: 560px) {
+  .stream {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #mobile *,
+  body.c dialog:has(#mobile):not(#rotate) {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -13,7 +13,12 @@ export function growth(cell, time) {
   return cell.stage === 3
     ? Math.max(
         0,
-        Math.min(1, 1 - (cell.ready - time) / crops[cell.crop ?? "paddy"].ms),
+        Math.min(
+          1,
+          1 -
+            (cell.ready - time) /
+              (cell.duration ?? crops[cell.crop ?? "paddy"].ms),
+        ),
       )
     : 0;
 }
