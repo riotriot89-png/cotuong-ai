@@ -19,18 +19,22 @@ export function animate(cv, draw, fps = 25) {
   }
   requestAnimationFrame(frame);
 }
-export function fitting(cv, p) {
+export function fitting(cv, p, back = false) {
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const start = performance.now();
   animate(cv, (c, t, w, h) => {
-    c.translate(w / 2, h - 45);
-    c.scale(2.75, 2.75);
+    c.translate(w / 2, h - 39);
+    const zoom = p.ride >= 17 ? 2.38 : p.ride ? 2.5 : 2.81;
+    c.scale(zoom, zoom);
     c.fillStyle = "#373c294d";
     c.beginPath();
     c.ellipse(0, 0, p.ride ? 61 : 32, 8, 0, 0, 7);
     c.fill();
-    actor(c, p, t, 1 + (Math.floor(t / 120) % 8), false, null, true);
+    const walk = !reduced && (t - start) % 6100 > 2200;
+    actor(c, p, reduced ? 0 : t, walk ? 1 : 0, back, null, true);
     if (p.pet) {
       c.translate(-55, 8);
-      companion(c, p.pet, t, true, 1);
+      companion(c, p.pet, reduced ? 0 : t, walk, 1);
     }
   });
 }

@@ -85,3 +85,9 @@ Khách thấy tranh riêng, thông báo phi thương mại và biểu mẫu đă
 - Kho phát hành có 48 món thời trang, 24 phương tiện, 28 khung và 20 viền. Mặc định 56 món mở và 64 món ẩn. Quản trị chọn bán bằng Xu, nhận miễn phí, theo thành tích hoặc ẩn. Người sở hữu vẫn dùng được sau khi ẩn. Không thay đổi cấu hình quản trị thật.
 - Mua nhiều đồ trang trí trong một lần, đặt tiếp từ kho. Có nút lên và xuống xe trên bản đồ.
 - Đạt 59/59 kiểm thử kể cả PostgreSQL cục bộ và npm run build. Chromium cảm ứng mô phỏng 568 × 320 thử phối đồ, mua, lưu, lên xuống xe và chọn 11 hàng rào. Giao diện quản trị thử với dữ liệu mô phỏng ở 844 × 336, API quản trị thử riêng với kho tạm. Chưa thử điện thoại thật hoặc đăng nhập quản trị Production.
+
+## Vẽ lại nhân vật và tách người lái
+
+- Làm mới dáng đi, tư thế làm ruộng, túi đeo, chất liệu quần áo, kính, nón và hình trong shop. Tủ đồ có nút xoay xem mặt sau. Hai góc nhìn gồm 10 mẫu đầu, gương mặt gắn với từng mẫu tóc.
+- Thay các ảnh có sẵn người lái bằng 12 tranh trống và ghép người lái theo trang bị. Thêm người sau kính cho 12 ô tô, chỉnh độ cao bánh và bóng xe. Giữ nguyên ID trang bị và quyền sở hữu. Có tư thế ngồi riêng để tái sử dụng khi làm quán cà phê ngoài làng.
+- Kiểm tra Chromium với ba lựa chọn gương mặt cho đi bộ và 24 phương tiện, đối chiếu điểm ảnh. Thử thao tác cảm ứng mô phỏng 568 × 320, xoay, mua đồ, lưu, lên xuống xe Cub. Đạt 59/59 kiểm thử có PostgreSQL cục bộ và npm run build. Chưa thử trên máy điện thoại thật.

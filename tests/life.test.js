@@ -138,7 +138,7 @@ test("Rare collection and sales are awarded on successful transactions only", ()
   assert.equal(p.sales, unit);
 });
 
-test("All ride choices keep a finite speed and both character models have art", async () => {
+test("All ride choices keep a finite speed and separate riderless art", async () => {
   const { rides, rideSpeed, rideArt, frames, plates } =
     await import("../shared/life.js");
   const { access } = await import("node:fs/promises");
@@ -147,7 +147,7 @@ test("All ride choices keep a finite speed and both character models have art", 
   assert.equal(rideSpeed.length, rides.length);
   for (const [i] of rides.entries()) {
     assert.ok(Number.isFinite(rideSpeed[i]) && rideSpeed[i] > 0);
-    if (i) for (const m of ["m", "f"]) await exists(rideArt(i, m));
+    if (i) await exists(rideArt(i));
   }
   assert.equal(plates.length, 21);
   for (let i = 1; i <= 20; i++) await exists("banner" + i);

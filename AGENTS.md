@@ -29,7 +29,7 @@
 - Nút cúp ở góc trên mở bảng xếp hạng cùng thăm trại, thư, cá nhân, sưu tầm và chụp ảnh. Giữ bốn bảng cố định, đồng điểm đồng hạng. Người dùng đã bỏ thi cuối tuần và chưa mở donate. Không thêm thanh toán hay lợi thế trả tiền.
 - Đọc shared/life.js cho cách tính điểm, ngày lập nghiệp, danh hiệu và cây đa. server/life.js chỉ xuất các trường công khai cho người thăm. Không gửi tài khoản, thư, giá vốn hay dữ liệu phiên trong danh sách. Đọc neighbors và visit không ghi kho. Giao dịch social liên quan hai trại phải lưu nguyên tử trên cả hai kho dữ liệu. Không tự xóa quà chưa nhận.
 - src/life.js và src/life.css quản lý giao diện cúp. src/album.js vẽ trại khách, xem thử và ảnh lưu. src/actors.js vẽ phương tiện, thú cưng và trang phục từ public/life. src/breeze.js quản lý gió, chim, hoàng hôn, đom đóm và tiếng dế. Giữ chu kỳ ngày 12 phút khớp đồng hồ. Kiểm tra hoạt ảnh dừng khi đóng hộp thoại.
-- Khung avatar và viền tên chọn độc lập ở Shop → Hồ sơ. Giữ thứ tự ID trong shared/life.js để không đổi lựa chọn đã lưu. Xe máy có hai tranh theo mẫu nhân vật, ô tô từ ID 13 dùng chung tranh. Khi thêm xe, cập nhật hình, nhóm trong src/life.js, tốc độ và tâm bánh xe trong src/actors.js. Khởi động lại dev.js sau khi đổi mã máy chủ.
+- Khung avatar và viền tên chọn độc lập ở Shop → Hồ sơ. Giữ thứ tự ID trong shared/life.js để không đổi lựa chọn đã lưu. Mỗi phương tiện có một tranh trống dùng chung, ghép người lái khi vẽ. Khi thêm xe, cập nhật hình, nhóm trong src/life.js, tốc độ và tâm bánh xe trong src/actors.js. Khởi động lại dev.js sau khi đổi mã máy chủ.
 - Giữ bốn khung cơ bản 0–3. 28 khung minh họa 4–31 dùng ring4…ring31, viền tên 1–20 dùng banner1…banner20, 0 bỏ viền. src/spirits.js chỉ vẽ hiệu ứng đang hiện, tôn trọng cài đặt giảm chuyển động. Kiểm tra cả góc hồ sơ trên bản đồ, hạng, thăm trại và xem thử.
 - src/hud.css điều chỉnh thẻ người chơi và các nút trên bản đồ khi xoay ngang. src/life.css dùng chung .nameplate cho bản đồ, xem trước, bảng hạng và thăm trại. Biến --band là vị trí tâm dải nền đậm theo phần trăm chiều cao ảnh gốc, mỗi viền khác nhau. Khi thay ảnh, đo lại mép trong của dải này, thử cả tên có dấu và tên dài. Giữ lớp .farmLabel tách khỏi .identity của đăng nhập Google.
 
@@ -41,7 +41,13 @@
 
 ## Shop và phối đồ
 
-- Giữ một mẫu cơ thể ghép sáu lớp ở src/tailor.js. Áo dùng khóa outfit để tương thích dữ liệu cũ. Quần, tóc, kính, nón, giày dép dùng pants, hair, glasses, hat, shoes. Thêm lựa chọn ở cuối wear trong shared/shop.js và thêm ảnh tương ứng ở public/life. Không khôi phục bộ nhân vật nguyên hình hay nút chỉnh áo bà ba cũ. Tranh người lái xe vẫn vẽ liền xe.
+- Giữ một mẫu cơ thể ghép sáu lớp ở src/tailor.js. Áo dùng khóa outfit để tương thích dữ liệu cũ. Quần, tóc, kính, nón, giày dép dùng pants, hair, glasses, hat, shoes. Thêm lựa chọn ở cuối wear trong shared/shop.js và thêm ảnh tương ứng ở public/life. Không khôi phục bộ nhân vật nguyên hình hay nút chỉnh áo bà ba cũ. Giữ nguyên ngoại hình của người chơi khi đổi phương tiện.
 - server/shop.js đặt giá và điều kiện mặc định. Món mới cần để ẩn tới khi chủ game phát hành. Giữ ID ổn định, không tái sử dụng ID của món đã bán. Thay đổi trong Kho phát hành lưu vào w.shop cùng shopRevision. Trình duyệt chỉ nhận danh sách đang mở và quyền của chính người chơi. Giữ quyền dùng món đã mua sau khi ẩn, kể cả trang bị đang dùng từ bản cũ.
 - Đồ trang trí hỗ trợ mua 1–50 theo bulkDecor, đặt một món và lưu phần còn lại trong kho xây dựng. Các công trình sản xuất vẫn mua riêng. Lên và xuống xe dùng social mount cùng lastRide.
 - Nếu dùng PostgreSQL đã nhập bằng bản trước, trước khi triển khai cần chạy `ALTER TABLE cnv.market ADD COLUMN IF NOT EXISTS shop jsonb NOT NULL DEFAULT '{"items":{},"revision":0}'::jsonb;` cho kho đó. Bản nhập mới tự tạo cột. Không tự chuyển dữ liệu từ Blob.
+
+## Nhân vật và tư thế
+
+- src/head.js ghép kính và nón theo tâm mắt trên hai bảng ảnh src/art/faces.webp và nape.webp. Bảng 5 × 2, mỗi ô 240 px, hai ô đầu là tóc mặc định nữ và nam, tám ô tiếp theo theo thứ tự ID tóc. Khi đổi tóc, gương mặt minh họa đi cùng kiểu tóc. Không lấy hình người lái dựng sẵn thay cho người chơi.
+- src/driver.js dùng tọa độ yên, tay nắm, bàn đạp và bánh tính từ góc trái trên từng ảnh ride1…ride12. Khung kính ride13…ride24 dùng lưới quy chiếu 313 × 310. Khi thay tranh cần thử cả phòng đồ, trại khách, đang chạy và đứng yên.
+- Người dùng dự định mở quán cà phê ngoài làng sau này. Dùng seated(c, p, t) trong src/tailor.js với gốc ngay trên mặt ghế, bỏ grip để thả tay. Quán chưa triển khai. Giữ phong cách và các món đã trang bị khi ngồi.

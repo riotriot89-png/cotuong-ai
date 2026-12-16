@@ -441,10 +441,10 @@ body #ticker[hidden],
 .fitting .look {
   width: 35px;
   height: 35px;
-  background: url(/f.webp) center/contain no-repeat;
+  background: url(/life/hair0.webp) center/contain no-repeat;
 }
 .fitting .look.m {
-  background-image: url(/m.webp);
+  background-image: url(/life/hair0m.webp);
 }
 .fitting select {
   padding: 5px;

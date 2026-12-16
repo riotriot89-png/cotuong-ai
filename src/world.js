@@ -568,7 +568,19 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
       if (settings.shadow ?? q > 0) {
         c.fillStyle = "#41280750";
         c.beginPath();
-        c.ellipse(0, 0, 25, 7, 0, 0, 7);
+        c.ellipse(
+          0,
+          0,
+          size === 1 && p?.ride && f !== 9 && (p.ride !== 5 || sail)
+            ? p.ride >= 13
+              ? 60
+              : 43
+            : 22,
+          7,
+          0,
+          0,
+          7,
+        );
         c.fill();
       }
       if (size === 1 && p?.ride) {

@@ -104,6 +104,7 @@ export function community({ get, send, go, now, toast, estate }) {
     part = "outfit",
     portraitTab = "frame",
     garage = 0,
+    turned = false,
     wide = false,
     onlySaved = false,
     sound = false,
@@ -114,6 +115,7 @@ export function community({ get, send, go, now, toast, estate }) {
   function reset(tab) {
     category = "worth";
     page = tab;
+    turned = false;
     fashion = "outfit";
     guest = null;
     draft = null;
@@ -143,10 +145,7 @@ export function community({ get, send, go, now, toast, estate }) {
     mount.hidden = !ride;
     if (ride)
       mount.innerHTML =
-        art(rideArt(ride, p.model || "f")) +
-        "<span>" +
-        (p.ride ? "Xuống" : "Lên") +
-        "</span>";
+        art(rideArt(ride)) + "<span>" + (p.ride ? "Xuống" : "Lên") + "</span>";
     if (data.community) people = data.community;
     if (data.guest) {
       guest = data.guest;
@@ -279,11 +278,19 @@ export function community({ get, send, go, now, toast, estate }) {
             type === "outfit" ? "Thời trang" : groups[type],
             labels,
             (i) =>
-              !i && ["hat", "glasses"].includes(type) ? "—" : art(type + i),
+              !i && ["hat", "glasses"].includes(type)
+                ? "—"
+                : art(
+                    type + i + (type === "hair" && !i && m === "m" ? "m" : ""),
+                  ),
           ],
         ]),
       ),
-      ride: ["Đi lại", rides, (i) => (i ? art(rideArt(i, m)) : img(m))],
+      ride: [
+        "Đi lại",
+        rides,
+        (i) => (i ? art(rideArt(i)) : portrait({ ...p, ...draft })),
+      ],
       pet: [
         "Thú cưng",
         pets,
@@ -407,13 +414,13 @@ export function community({ get, send, go, now, toast, estate }) {
           : part === "ride" && garage === 2
             ? "<p>Xuồng dùng ở bến giao hàng.</p>"
             : "";
-    return `<div class="studio"><div class="mirror ${part === "avatar" ? "jewel" : ""}">${portrait({ ...p, ...draft, model: m })}${part !== "avatar" ? '<canvas width="540" height="354" id="fit"></canvas>' : ""}${nameBadge({ ...p, ...draft })}<small>${titles[draft.title]}</small></div><div class="closet">${tabs(["outfit", "ride", "pet", "avatar"].map((k) => button("part:" + k, group[k][0], part === k)))}${filter}<div class="roll"><div class="samples ${inner}Set">${cards}</div>${detail}</div><div class="foot">${foot}</div></div></div>`;
+    return `<div class="studio"><div class="mirror ${part === "avatar" ? "jewel" : ""}">${portrait({ ...p, ...draft, model: m })}${part === "outfit" ? '<button type="button" class="turnModel" data-life="turn" aria-label="Xoay nhân vật" aria-pressed="' + turned + '"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M8 8L4 5l4-3 M4 5c12-1 18 3 18 7s-4 6-7 6 M16 16l4 3-4 3 M20 19C8 20 2 16 2 12s4-6 7-6"/></svg></button>' : ""}${part !== "avatar" ? '<canvas width="435" height="354" id="fit"></canvas>' : ""}${nameBadge({ ...p, ...draft })}<small>${titles[draft.title]}</small></div><div class="closet">${tabs(["outfit", "ride", "pet", "avatar"].map((k) => button("part:" + k, group[k][0], part === k)))}${filter}<div class="roll"><div class="samples ${inner}Set">${cards}</div>${detail}</div><div class="foot">${foot}</div></div></div>`;
   }
 
   function album(p) {
     const o = stats(p, now()),
       stage = tree(p, now());
-    return `<div class="roll"><div class="aquarium">${rares.map((n, i) => (p.album?.[i] ? `<div style="--i:${i}">${art("rare" + i)}</div>` : "")).join("")}${!o.fish ? "Thả lưới để đón cá hiếm đầu tiên" : ""}</div><div class="species">${rares.map((n, i) => `<span class="${p.album?.[i] ? "" : "missing"}">${art("rare" + i)}${n} × ${p.album?.[i] || 0}</span>`).join("")}</div><div class="tree">${art("tree" + stage)}<span><b>Cây đa · Ngày ${o.days}</b><p>${stage === 3 ? "Đã thành cổ thụ" : "Lớn thêm vào ngày " + [3, 7, 30][stage]}</p></span>${button("sound", sound ? "Tắt tiếng dế" : "Bật tiếng dế")}</div><div class="awards">${titles.map((n, i) => `<div class="${o.badges[i] ? "" : "missing"}">${art(["gate", "gift", "tree3", "cup", "rare2", "ride3f"][i])}<b>${n}</b><small>${["Lập nghiệp", "Giúp một trại", "Mở thêm đất", "Thu 5 vụ", "Cá hiếm đầu tiên", "Bán 50.000 Xu"][i]}</small></div>`).join("")}</div></div>`;
+    return `<div class="roll"><div class="aquarium">${rares.map((n, i) => (p.album?.[i] ? `<div style="--i:${i}">${art("rare" + i)}</div>` : "")).join("")}${!o.fish ? "Thả lưới để đón cá hiếm đầu tiên" : ""}</div><div class="species">${rares.map((n, i) => `<span class="${p.album?.[i] ? "" : "missing"}">${art("rare" + i)}${n} × ${p.album?.[i] || 0}</span>`).join("")}</div><div class="tree">${art("tree" + stage)}<span><b>Cây đa · Ngày ${o.days}</b><p>${stage === 3 ? "Đã thành cổ thụ" : "Lớn thêm vào ngày " + [3, 7, 30][stage]}</p></span>${button("sound", sound ? "Tắt tiếng dế" : "Bật tiếng dế")}</div><div class="awards">${titles.map((n, i) => `<div class="${o.badges[i] ? "" : "missing"}">${art(["gate", "gift", "tree3", "cup", "rare2", "ride3"][i])}<b>${n}</b><small>${["Lập nghiệp", "Giúp một trại", "Mở thêm đất", "Thu 5 vụ", "Cá hiếm đầu tiên", "Bán 50.000 Xu"][i]}</small></div>`).join("")}</div></div>`;
   }
   function render() {
     const p = player();
@@ -440,17 +447,26 @@ export function community({ get, send, go, now, toast, estate }) {
     if ($("#wind")) wind($("#wind"), true);
     if ($("#tour")) tourView($("#tour"), guest, estate, now, wide);
     if ($("#fit"))
-      fitting($("#fit"), {
-        ...player(),
-        ...draft,
-        ride: part === "outfit" ? 0 : draft.ride,
-      });
+      fitting(
+        $("#fit"),
+        {
+          ...player(),
+          ...draft,
+          ride: part === "outfit" ? 0 : draft.ride,
+        },
+        part === "outfit" && turned,
+      );
     if ($("#postcard")) postcard($("#postcard"));
     if (keep && $("#life .roll")) $("#life .roll").scrollTop = keep;
     keep = 0;
   }
   function click(input) {
     const [op, key] = input.split(":");
+    if (op === "turn") {
+      turned = !turned;
+      keep = $("#life .roll").scrollTop;
+      return redraw();
+    }
     if (op === "mount") return send("social", { op });
     if (op === "get" && shop[key]) {
       keep = $("#life .roll").scrollTop;

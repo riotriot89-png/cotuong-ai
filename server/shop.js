@@ -41,7 +41,7 @@ for (const [type, names] of Object.entries(list)) {
     }
     const art =
       type === "ride"
-        ? rideArt(id, "f")
+        ? rideArt(id)
         : wear[type]
           ? type + id
           : (type === "frame" ? "ring" : "banner") + id;

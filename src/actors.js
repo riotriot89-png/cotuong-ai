@@ -1,3 +1,4 @@
+import { cabin, openRide, hubs } from "./driver";
 import { rideArt } from "../shared/life";
 import { asset } from "./farm";
 import { tailor } from "./tailor";
@@ -9,49 +10,7 @@ function stamp(c, id, height, bottom = 0) {
 }
 // Spoke highlights rotate at the same ground speed on small and large wheels.
 const wheels = [
-  null,
-  [
-    [-25, -16, 13],
-    [27, -16, 13],
-  ],
-  [
-    [-27, -15, 10],
-    [29, -15, 10],
-  ],
-  [
-    [-28, -14, 7],
-    [42, -16, 7],
-  ],
-  [
-    [-26, -21, 11],
-    [30, -14, 7],
-  ],
-  null,
-  null,
-  [
-    [-28, -15, 10],
-    [32, -15, 10],
-  ],
-  [
-    [-29, -15, 10],
-    [32, -15, 10],
-  ],
-  [
-    [-28, -12, 7],
-    [30, -12, 9],
-  ],
-  [
-    [-30, -12, 7],
-    [33, -12, 9],
-  ],
-  [
-    [-29, -15, 10],
-    [31, -15, 10],
-  ],
-  [
-    [-27, -14, 9],
-    [31, -14, 9],
-  ],
+  ...hubs,
   [
     [-50, -16, 10],
     [36, -16, 10],
@@ -69,8 +28,17 @@ const wheels = [
     [28, -15, 9],
   ],
 ];
-function rims(c, ride, t) {
-  for (const [x, y, r] of wheels[ride]) {
+function rims(c, ride, t, img) {
+  let points = wheels[ride];
+  if (ride < 13) {
+    const { w, ax, ay, bx, by, r } = points;
+    const k = w / img.width;
+    points = [
+      [ax, ay],
+      [bx, by],
+    ].map(([x, y]) => [(x - img.width / 2) * k, (y - img.height) * k, r * k]);
+  }
+  for (const [x, y, r] of points) {
     c.save();
     c.translate(x, y);
     c.rotate((t * 0.115) / r);
@@ -93,7 +61,7 @@ function rims(c, ride, t) {
 
 export function actor(c, p, t, f, back, fx, boat = false) {
   const ride = f === 9 || (p.ride === 5 && !boat) ? 0 : p.ride;
-  const model = p.model || "f";
+
   if (ride) {
     boat = ride === 5;
     c.save();
@@ -117,23 +85,30 @@ export function actor(c, p, t, f, back, fx, boat = false) {
     c.translate(0, bounce * (boat ? 4 : f ? 2 : 1));
     c.rotate(bounce * (boat ? 0.045 : ride === 6 ? 0.025 : 0.009));
     const car = ride >= 13;
-    const sprite = asset("life/" + rideArt(ride, model));
+    const sprite = asset("life/" + rideArt(ride));
     if (car && sprite.naturalWidth) {
       const h = (148 * sprite.height) / sprite.width;
+      // Extra transparent rows below the tires in the second vehicle atlas.
+      const bottom = [29, 29, 35, 25, 31, 40, 43, 45][ride - 17] ?? 0;
+      c.save();
+      c.translate(0, (bottom * 148) / sprite.width);
       c.drawImage(sprite, -74, -h, 148, h);
+      cabin(c, p, t, 148, h);
+      c.restore();
       const lamp = c.createRadialGradient(66, -27, 0, 66, -27, 20);
       lamp.addColorStop(0, "#fff8a5c5");
       lamp.addColorStop(1, "#ffd54300");
       c.fillStyle = lamp;
       c.fillRect(46, -47, 40, 40);
-    } else if (!car) stamp(c, rideArt(ride, model), boat ? 84 : 98);
-    if (f && wheels[ride]) rims(c, ride, t);
+    } else if (sprite.naturalWidth) openRide(c, sprite, p, t, !!f);
+    else tailor(c, p, t, 0, false);
+    if (f && wheels[ride] && sprite.naturalWidth) rims(c, ride, t, sprite);
     if (ride === 4 && f) {
       for (let i = 0; i < 3; i++) {
         const age = (t / 970 + i / 3) % 1;
         c.fillStyle = "rgba(239,239,214," + (1 - age) * 0.5 + ")";
         c.beginPath();
-        c.arc(26 - age * 22, -72 - age * 20, 1 + age * 6, 0, 7);
+        c.arc(33 - age * 22, -76 - age * 20, 1 + age * 6, 0, 7);
         c.fill();
       }
     }

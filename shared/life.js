@@ -27,7 +27,7 @@ export const rides = [
   "Jeep",
   "Xe cổ",
 ];
-export const rideArt = (id, model) => "ride" + id + (id >= 13 ? "" : model);
+export const rideArt = (id) => "ride" + id;
 export const rideSpeed = [
   1, 1.22, 1.39, 1.28, 1.16, 1, 1.12, 1.36, 1.42, 1.34, 1.4, 1.52, 1.31, 1.4,
   1.5, 1.44, 1.37, 1.31, 1.29, 1.51, 1.34, 1.29, 1.46, 1.44, 1.47,

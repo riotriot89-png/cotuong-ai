@@ -1775,3 +1775,28 @@ body.c dialog:has(#life) section {
     gap: 3px;
   }
 }
+#life .mirror .turnModel {
+  position: absolute;
+  right: 6%;
+  top: 6%;
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid #ffe3a3;
+  background: #244534d9;
+  color: #fff3cf;
+  box-shadow: 0 2px 3px #3e210b55;
+}
+#life .turnModel[aria-pressed="true"] {
+  background: #884224;
+}
+#life .turnModel svg {
+  transition: transform 0.3s;
+}
+#life .turnModel[aria-pressed="true"] svg {
+  transform: rotateY(180deg);
+}
