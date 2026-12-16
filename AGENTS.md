@@ -19,7 +19,7 @@
 ## Chạy và bàn giao
 
 - Node 24, npm ci, npm run dev, npm test, npm run build. Dùng dev.js để thử API. Vite preview chỉ phục vụ phần tĩnh. Không commit .local.json, biến môi trường, khóa hoặc dữ liệu người chơi.
-- GitHub riotriot89-png/cotuong-ai. Nhánh main tự triển khai Vercel tại https://cotuong-ai.vercel.app/. Kiểm tra git status, so sánh với main từ xa và giữ thay đổi của người khác. Khi triển khai, đối chiếu commit với bản Production và kiểm tra trang thật.
+- GitHub riotriot89-png/cotuong-ai. Nhánh main tự triển khai Vercel tại https://bophoveque.vercel.app/. Kiểm tra git status, so sánh với main từ xa và giữ thay đổi của người khác. Khi triển khai, đối chiếu commit với bản Production và kiểm tra trang thật.
 - Tại lần đổi tên, Production dùng Vercel Blob. Supabase PostgreSQL có mã và kiểm thử cục bộ, chưa chuyển dữ liệu thật. Kiểm tra trạng thái trước khi thao tác. Quy trình bảo trì, nhập và đối chiếu ở docs/SUPABASE_GOOGLE.md. Không tự đổi kho dữ liệu chỉ vì thấy mã PostgreSQL. Giới hạn 300 tài khoản không phải số người chơi đồng thời.
 - Google Client ID đã cấu hình trên Vercel. Chưa xác nhận hoàn tất đăng nhập bằng tài khoản Google thật. Giữ đăng nhập mật khẩu và luồng liên kết trại cũ. Không yêu cầu người chơi gửi thông tin đăng nhập trong chat.
 - Ghi tiến độ, kiểm thử đã chạy và việc chưa xác minh vào DEVELOPMENT_PROGRESS.md. Cập nhật tệp này khi quyết định sản phẩm hoặc vận hành thay đổi.

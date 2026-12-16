@@ -6,7 +6,7 @@ if (process.env.VERCEL_ENV === "production") {
     throw Error("Unknown storage mode");
   if (process.env.CNV_IMPORT_FROM_BLOB === "1") {
     if (mode !== "maintenance") throw Error("Import requires maintenance");
-    const res = await fetch("https://cotuong-ai.vercel.app/api/game", {
+    const res = await fetch("https://bophoveque.vercel.app/api/game", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "state" }),

@@ -114,3 +114,7 @@ Khách thấy tranh riêng, thông báo phi thương mại và biểu mẫu đă
 - Thêm 80 món ẩn trong Kho phát hành và [36 mẫu phối](docs/fashion.webp). Shop lọc món đã có theo trại. Ô tô lớn hơn 12%, tăng nhẹ tỷ lệ tài xế và giữ xe trong khung thử.
 - Cấp 1–17 dựa trên EXP từng cây. Thêm 16 loại trái cây, tăng gấp đôi thời gian gốc các vụ mới của cây cũ, giữ hẹn chín đang lưu. Sổ tay có 4 mục và bảng 29 loại cây. Chợ và đơn điện thoại chỉ giao dịch với thương lái. Chủ lô cũ nhận lại lúa trong Túi đồ.
 - Đã chạy build, kiểm thử Node với PostgreSQL 17 cục bộ, đối chiếu giá trong 120 phiên, thử Chromium ở 568 × 320, 844 × 336 và 1366 × 768. Đã thử mua, nhận miễn phí, lưu áo, thu bắp lấy EXP, danh sách giống, bảng Sổ tay và kiểm tra hình 12 ô tô. Chưa thử máy thật và cân bằng dài hạn với cộng đồng.
+
+## Địa chỉ chính của game
+
+- Dự án Vercel bophoveque phục vụ https://bophoveque.vercel.app/ và vẫn giữ địa chỉ cũ. Repo GitHub riotriot89-png/cotuong-ai và kho dữ liệu giữ nguyên. Đã kiểm tra trang chào, /admintdd và API state ở địa chỉ mới. Cookie riêng theo tên miền. Chưa xác minh đăng nhập Google thật ở địa chỉ mới.

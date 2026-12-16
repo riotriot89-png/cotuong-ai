@@ -2,12 +2,12 @@
 
 ## Trạng thái mặc định
 
-Khi chưa cấu hình, Vercel tiếp tục dùng Blob. Người chơi vẫn vào trại bằng tên và mật khẩu. Hai tính năng có thể bật riêng. Chỉ thêm biến máy chủ ở **Production** của dự án cotuong-ai. Không đưa chuỗi kết nối, mật khẩu hay khóa vào Git, biến VITE_ hoặc nội dung trao đổi.
+Khi chưa cấu hình, Vercel tiếp tục dùng Blob. Người chơi vẫn vào trại bằng tên và mật khẩu. Hai tính năng có thể bật riêng. Chỉ thêm biến máy chủ ở **Production** của dự án bophoveque. Không đưa chuỗi kết nối, mật khẩu hay khóa vào Git, biến VITE_ hoặc nội dung trao đổi.
 
 ## Google Identity Services
 
 1. Trong Google Auth Platform, thiết lập tên hiển thị và email hỗ trợ cho game. Chọn đối tượng bên ngoài tổ chức để người dùng Gmail có thể chơi. Nếu ứng dụng đang ở chế độ thử nghiệm, thêm tài khoản thử nghiệm theo hướng dẫn Google.
-2. Tạo OAuth client kiểu Web application. Thêm chính xác `https://cotuong-ai.vercel.app` vào Authorized JavaScript origins. Nút Google chạy theo kiểu popup và trả mã danh tính qua callback JavaScript. Không cần Client Secret hay quyền truy cập hộp thư.
+2. Tạo OAuth client kiểu Web application. Thêm `https://bophoveque.vercel.app` và giữ `https://cotuong-ai.vercel.app` trong Authorized JavaScript origins. Nút Google chạy theo kiểu popup và trả mã danh tính qua callback JavaScript. Không cần Client Secret hay quyền truy cập hộp thư.
 3. Lưu Client ID công khai vào `GOOGLE_CLIENT_ID` trên Vercel và triển khai lại. Kiểm tra tạo nhân vật, đăng xuất, vào lại và liên kết với một trại thử đã có mật khẩu. Chuyển ứng dụng Google sang chế độ công khai khi sẵn sàng.
 
 Người cũ vào **Hồ sơ → Liên kết Google** sau khi đăng nhập trại cũ và xác nhận bằng mật khẩu game. Không tự ghép hai trại qua tên hay email. Tài khoản mới chỉ dùng Google sẽ cần tiếp tục sử dụng Google để vào trại. Máy chủ xác minh chữ ký, ứng dụng, nơi phát hành, thời hạn, thử thách trình duyệt và email đã xác minh. Máy chủ lưu mã băm định danh Google ngoài hồ sơ trò chơi.
