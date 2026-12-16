@@ -47,6 +47,7 @@ import "./trade.css";
 import "./orchard.css";
 import "./welcome.css";
 import { community } from "./life";
+import "./hud.css";
 import { wind } from "./breeze";
 wind(document.querySelector("#breeze"));
 const icons = {
@@ -249,7 +250,7 @@ function refresh(near = game.near()) {
   document.body.classList.toggle("welcome", !p);
   portrait(p?.coat || 0, p?.model);
   $("#name").textContent = p?.name || "";
-  $("#cash").innerHTML = p ? icon("Coins") + money(p.money) : "";
+  $("#cash").innerHTML = p ? img("coins") + money(p.money) : "";
   $("#energy").innerHTML = p
     ? icon("Zap") +
       '<meter max="100" value="' +

@@ -31,6 +31,7 @@
 - src/life.js và src/life.css quản lý giao diện cúp. src/album.js vẽ trại khách, xem thử và ảnh lưu. src/actors.js vẽ phương tiện, thú cưng và trang phục từ public/life. src/breeze.js quản lý gió, chim, hoàng hôn, đom đóm và tiếng dế. Giữ chu kỳ ngày 12 phút khớp đồng hồ. Kiểm tra hoạt ảnh dừng khi đóng hộp thoại.
 - Khung avatar và viền tên chọn độc lập ở Cá nhân → Hồ sơ. Giữ thứ tự ID trong shared/life.js để không đổi lựa chọn đã lưu. Xe máy có hai tranh theo mẫu nhân vật, ô tô từ ID 13 dùng chung tranh. Khi thêm xe, cập nhật hình, nhóm trong src/life.js, tốc độ và tâm bánh xe trong src/actors.js. Khởi động lại dev.js sau khi đổi mã máy chủ.
 - Giữ bốn khung cơ bản 0–3. Hai mươi khung minh họa 4–23 dùng ring4…ring23, viền tên 1–20 dùng banner1…banner20, 0 bỏ viền. src/spirits.js chỉ vẽ hiệu ứng đang hiện, tôn trọng cài đặt giảm chuyển động. Kiểm tra cả góc hồ sơ trên bản đồ, hạng, thăm trại và xem thử.
+- src/hud.css điều chỉnh thẻ người chơi và các nút trên bản đồ khi xoay ngang. src/life.css dùng chung .nameplate cho bản đồ, xem trước, bảng hạng và thăm trại. Biến --band là vị trí tâm dải nền đậm theo phần trăm chiều cao ảnh gốc, mỗi viền khác nhau. Khi thay ảnh, đo lại mép trong của dải này, thử cả tên có dấu và tên dài. Giữ lớp .farmLabel tách khỏi .identity của đăng nhập Google.
 
 ## Bảo vệ Xu và quản trị
 

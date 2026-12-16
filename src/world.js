@@ -29,7 +29,8 @@ export { portrait } from "./characters";
 export function scene({ go, getPlayer, refresh, now, estate }) {
   const cv = $("#world"),
     c = cv.getContext("2d", { alpha: false }),
-    stick = $("#stick");
+    stick = $("#stick"),
+    knob = stick.firstElementChild;
   let sail = 0,
     petX = 0,
     petY = 0,
@@ -92,7 +93,7 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
     joy = null;
     target = null;
     touch.clear();
-    stick.firstChild.style.transform = "";
+    knob.style.transform = "";
   }
   window.addEventListener("blur", stop);
   window.addEventListener("keyup", (e) => delete keys[e.key.toLowerCase()]);
@@ -132,15 +133,16 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
     const r = stick.getBoundingClientRect(),
       a = e.clientX - r.x - r.width / 2,
       b = e.clientY - r.y - r.height / 2,
-      n = Math.max(36, Math.hypot(a, b));
+      n = Math.max(r.width / 3, Math.hypot(a, b)),
+      travel = (stick.clientWidth - knob.offsetWidth) / 2;
     axis = [a / n, b / n];
-    stick.firstChild.style.transform =
-      "translate(" + (a / n) * 32 + "px," + (b / n) * 32 + "px)";
+    knob.style.transform =
+      "translate(" + axis[0] * travel + "px," + axis[1] * travel + "px)";
   };
   stick.onlostpointercapture = () => {
     joy = null;
     axis = [0, 0];
-    stick.firstChild.style.transform = "";
+    knob.style.transform = "";
   };
   const changeZoom = (value) => {
     zoom = clamp(value, 0.49, 2.8);

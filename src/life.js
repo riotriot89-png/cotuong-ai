@@ -1,4 +1,6 @@
 import { observeBadges } from "./spirits";
+import "@fontsource/be-vietnam-pro/latin-700.css";
+import "@fontsource/be-vietnam-pro/vietnamese-700.css";
 import "@fontsource/baloo-2/latin-800.css";
 import "@fontsource/baloo-2/vietnamese-800.css";
 import {
@@ -42,14 +44,9 @@ const ornament = (f) =>
       magic(f - 3, true) +
       "</span>"
     : "";
+const plateClass = (id) => (id ? "nameplate plate" + id : "plate0");
 const nameBadge = (p) =>
-  '<b class="plate' +
-  (p.plate || 0) +
-  '"><span>' +
-  safe(p.name) +
-  "</span>" +
-  magic(p.plate) +
-  "</b>";
+  `<b class="${plateClass(p.plate)}" title="${safe(p.name)}"><span>${safe(p.name)}</span>${magic(p.plate)}</b>`;
 const portrait = (p) =>
   `<span class="faceRing frame${p.frame || 0}">${img(face(p))}${ornament(p.frame)}</span>`;
 const num = (n) => n.toLocaleString("vi-VN");
@@ -166,7 +163,7 @@ export function community({ get, send, go, now, toast, estate }) {
           : o,
       );
     $("#honor").classList.toggle("letter", !!p.letters?.length);
-    $("#nameBox").className = "plate" + (p.plate || 0);
+    $("#nameBox").className = plateClass(p.plate);
     $("#nameBox canvas")?.remove();
     $("#nameBox").insertAdjacentHTML("beforeend", magic(p.plate));
     $("#rim").querySelector(".ornament")?.remove();
@@ -186,7 +183,7 @@ export function community({ get, send, go, now, toast, estate }) {
     return num(o[category]) + " " + cats[category][2];
   }
   function row(o, isRank) {
-    return `<button class="rival" data-life="${show(o)}"><em>${isRank ? o.rank : player().favorites?.includes(o.id) ? "★" : "•"}</em>${portrait(o)}<span>${nameBadge(o)}<small>${titles[o.title] || titles[0]}</small></span><strong>${isRank ? result(o) : o.hearts + " ♥"}</strong><i>${o.id === player().id ? "Hồ sơ" : "Thăm"} ›</i></button>`;
+    return `<button class="rival" data-life="${show(o)}"><em>${isRank ? o.rank : player().favorites?.includes(o.id) ? "★" : "•"}</em>${portrait(o)}<span class="farmLabel">${nameBadge(o)}<small>${titles[o.title] || titles[0]}</small></span><strong>${isRank ? result(o) : o.hearts + " ♥"}</strong><i>${o.id === player().id ? "Hồ sơ" : "Thăm"} ›</i></button>`;
   }
   function podium(o, i) {
     if (!o) return "";
@@ -233,7 +230,7 @@ export function community({ get, send, go, now, toast, estate }) {
     const water = q.plots.some(
       (c) => c.stage === 2 || (c.stage === 3 && c.ready > now()),
     );
-    return `<div class="guest">${button("back", "‹")}${portrait(q)}<span>${nameBadge(q)}<small>${safe(q.bio || titles[q.title])}</small></span>${button("heart", (liked ? "♥ " : "♡ ") + q.hearts, liked)}${button("favorite", saved ? "★ Đã lưu" : "☆ Lưu", saved)}</div><div class="vista"><canvas id="tour"></canvas>${button("zoom", wide ? "Cận cảnh" : "Toàn trại")}</div>${tabs([button("water", img("hud/water") + (done("water") ? "Đã tưới" : "Tưới cây"), false, !water || done("water")), button("feed", img("hud/feed") + (done("feed") ? "Đã cho ăn" : "Cho ăn"), false, !q.pieces.some(canFeed) || done("feed")), button("write", art("mail") + (done("send") ? "Đã gửi" : "Viết thư"), false, done("send"))])}`;
+    return `<div class="guest">${button("back", "‹")}${portrait(q)}<span class="farmLabel">${nameBadge(q)}<small>${safe(q.bio || titles[q.title])}</small></span>${button("heart", (liked ? "♥ " : "♡ ") + q.hearts, liked)}${button("favorite", saved ? "★ Đã lưu" : "☆ Lưu", saved)}</div><div class="vista"><canvas id="tour"></canvas>${button("zoom", wide ? "Cận cảnh" : "Toàn trại")}</div>${tabs([button("water", img("hud/water") + (done("water") ? "Đã tưới" : "Tưới cây"), false, !water || done("water")), button("feed", img("hud/feed") + (done("feed") ? "Đã cho ăn" : "Cho ăn"), false, !q.pieces.some(canFeed) || done("feed")), button("write", art("mail") + (done("send") ? "Đã gửi" : "Viết thư"), false, done("send"))])}`;
   }
   function mail(p) {
     return `<div class="roll">${p.letters?.length ? p.letters.map((m) => `<div class="note">${art(m.gift ? "gift" : "mail")}<span><b>${safe(m.name)}</b> · ${new Date(m.t).toLocaleDateString("vi-VN")}<p>${safe(m.text)}</p></span>${button("visit:" + m.from, "Thăm")}${button((m.gift ? "claim:" : "discard:") + m.id, m.gift ? "Nhận 1 kg bắp" : "Xóa")}</div>`).join("") : empty("mail", "Chưa có thư")}</div>${tabs([button("tab:village", "Thăm trại và viết thư"), button("inbox", "↻ Kiểm tra thư")])}`;
