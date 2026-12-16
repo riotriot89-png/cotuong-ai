@@ -10,7 +10,7 @@ Mỗi kg lúa hoặc gạo bán cho chợ tăng cung một đơn vị. Cung gi�
 
 ## Quy định sử dụng
 
-Cơ Nghiệp Việt Online là trò chơi miễn phí, phi lợi nhuận. Xu chỉ dùng để chơi. Trò chơi không hỗ trợ nạp, rút, đổi Xu hoặc vật phẩm thành tiền thật. Không mua bán bằng tiền thật giữa người chơi. Giữ phần thưởng và trang phục trong hệ thống tiến trình miễn phí.
+Bỏ Phố Về Quê là trò chơi miễn phí, phi lợi nhuận. Xu chỉ dùng để chơi. Trò chơi không hỗ trợ nạp, rút, đổi Xu hoặc vật phẩm thành tiền thật. Không mua bán bằng tiền thật giữa người chơi. Giữ phần thưởng và trang phục trong hệ thống tiến trình miễn phí.
 
 ## Trồng trọt và chăn nuôi
 

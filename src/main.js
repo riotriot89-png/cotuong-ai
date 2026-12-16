@@ -386,7 +386,7 @@ async function call(action, extra = {}) {
         toast(
           action === "googleLink"
             ? "Đã liên kết Google với " + p.name
-            : "Chào " + p.name + " đến làng An Bình",
+            : "Mừng " + p.name + " về quê!",
         );
     } else if (
       dialog.open &&

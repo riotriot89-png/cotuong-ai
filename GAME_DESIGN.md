@@ -1,4 +1,4 @@
-# Làng An Bình
+# Bỏ Phố Về Quê
 
 Người chơi khởi đầu với một căn nhà, ruộng, dụng cụ, một túi giống và 35.000 Xu trong game. Sổ tay gợi ý việc tiếp theo tùy kho và công việc đang làm. Ở bến đò có thể nhận giao hàng đến chợ mà không cần vốn. Thả lưới và giao hàng dùng chung một lượt công việc. Vụ lúa và mẻ xay chạy độc lập với lượt đó.
 

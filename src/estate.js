@@ -386,7 +386,7 @@ export function createEstate({ player, getOffers, now, go, send, toast }) {
   function renderUI() {
     document.body.classList.toggle("estate", active);
     document.body.classList.toggle("planning", !!mode);
-    $("title").textContent = active ? "Nông trại" : "Làng An Bình";
+    $("title").textContent = active ? "Nông trại" : "Làng quê";
     bar.hidden = !player();
     if (!player()) return;
     bar.innerHTML = active

@@ -1,4 +1,4 @@
-# Cơ Nghiệp Việt Online
+# Bỏ Phố Về Quê
 
 Từ hai bàn tay trắng, xây dựng cả một cơ nghiệp.
 
@@ -22,7 +22,7 @@ Trên điện thoại, xoay ngang để chơi. Nếu vẫn thấy thông báo, h
 - **Làm ruộng** cho phép quét tối đa 12 luống cùng trạng thái. Chọn dụng cụ hoặc hạt giống, quét hoặc chạm từng luống rồi chọn **Làm**. Nếu thiếu thể lực, giống hoặc Xu, cả lượt được giữ nguyên.
 - Chạm cây lâu năm để chăm, ao hoặc chuồng để cho ăn. Chạm lại sau khi hết giờ để thu. Bán sản phẩm tại chợ. Giếng giảm thể lực tưới từ 6 xuống 3. Phân hữu cơ từ chuồng heo rút ngắn vụ đang lớn 12 giây, mỗi vụ một lần.
 
-## Phiên chợ An Bình
+## Phiên chợ quê
 
 Tài khoản mới có bắp chín ở ô 2. Cà rốt, cà chua và lúa mì đang lớn ở các ô 4, 5 và 6. Chạm vào luống rồi chọn **Thu hoạch**. Chạm ảnh đại diện để thử màu áo, nón trơn, hoa nắng hay nơ đỏ.
 

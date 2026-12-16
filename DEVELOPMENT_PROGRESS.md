@@ -52,3 +52,7 @@ Trại mới bắt đầu với 24 × 24 ô, mở rộng tối đa 96 × 96. Tr�
 ## Màn hình vào làng
 
 Khách thấy tranh riêng, thông báo phi thương mại và biểu mẫu đăng nhập. Chỉ hiện bản đồ sau khi API trả hồ sơ đã xác thực. Đăng xuất quay về biểu mẫu. Đã thử đăng ký, tải lại, đăng xuất, đăng nhập lại và khóa phím tắt khi chưa đăng nhập trên Chromium. Bản đồ làng thay đổi cụm cây, bờ sông, bóng vật thể và tỷ lệ người đi chợ.
+
+## Nhận diện Bỏ Phố Về Quê
+
+Đã thống nhất tên mới, bỏ địa danh riêng, thêm logo SVG và biểu tượng tab. Xem AGENTS.md để tiếp nhận dự án. Đổi tên không thay đổi dữ liệu người chơi.
