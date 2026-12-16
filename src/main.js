@@ -520,7 +520,7 @@ function wardrobe() {
       )
       .join("") +
     '</div><label>Màu áo<select name="coat">' +
-    ["Xanh ngọc", "Đỏ gạch", "Tím", "Xanh lá"]
+    ["Mặc định", "Đỏ gạch", "Tím", "Xanh lá"]
       .map(
         (n, i) =>
           '<option value="' +

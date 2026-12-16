@@ -163,7 +163,7 @@ export function previewOutfit() {
       c,
       { model: e.model.value, coat: Number(e.coat.value) },
       t,
-      time > 1800 && time < 5000 ? 1 : 0,
+      time > 1800 && time < 5000 ? 1 + (Math.floor(t / 112) % 8) : 0,
     );
     c.restore();
   }

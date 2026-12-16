@@ -281,7 +281,13 @@ export function community({ get, send, go, now, toast, estate }) {
               !i && ["hat", "glasses"].includes(type)
                 ? "—"
                 : art(
-                    type + i + (type === "hair" && !i && m === "m" ? "m" : ""),
+                    type +
+                      i +
+                      ((type === "hair" || (type === "outfit" && !p.coat)) &&
+                      !i &&
+                      m === "m"
+                        ? "m"
+                        : ""),
                   ),
           ],
         ]),

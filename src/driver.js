@@ -97,7 +97,7 @@ export function cabin(c, p, t, w, h) {
   const width = ((right - left) * w) / 313,
     height = ((bottom - top) * h) / 310;
   const open = p.ride === 19;
-  const scale = open ? 0.68 : Math.min((width + 3) / 44, height / 45);
+  const scale = open ? 0.68 : Math.min((width + 3) / 49, height / 49);
   c.save();
   c.beginPath();
   if (open) c.rect(x - 24, y - 40, width + 32, height + 40);
@@ -109,7 +109,7 @@ export function cabin(c, p, t, w, h) {
   }
   c.clip();
   c.save();
-  c.translate(x + width * 0.49, y + height * 0.5 + scale * 38);
+  c.translate(x + width * 0.49, y + height * 0.5 + scale * 44);
   c.scale(scale, scale);
   seated(c, p, t, { cabin: true });
   c.restore();

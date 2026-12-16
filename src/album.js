@@ -31,7 +31,15 @@ export function fitting(cv, p, back = false) {
     c.ellipse(0, 0, p.ride ? 61 : 32, 8, 0, 0, 7);
     c.fill();
     const walk = !reduced && (t - start) % 6100 > 2200;
-    actor(c, p, reduced ? 0 : t, walk ? 1 : 0, back, null, true);
+    actor(
+      c,
+      p,
+      reduced ? 0 : t,
+      walk ? 1 + (Math.floor(t / 112) % 8) : 0,
+      back,
+      null,
+      true,
+    );
     if (p.pet) {
       c.translate(-55, 8);
       companion(c, p.pet, reduced ? 0 : t, walk, 1);

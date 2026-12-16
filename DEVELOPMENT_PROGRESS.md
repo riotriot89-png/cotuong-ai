@@ -91,3 +91,9 @@ Khách thấy tranh riêng, thông báo phi thương mại và biểu mẫu đă
 - Làm mới dáng đi, tư thế làm ruộng, túi đeo, chất liệu quần áo, kính, nón và hình trong shop. Tủ đồ có nút xoay xem mặt sau. Hai góc nhìn gồm 10 mẫu đầu, gương mặt gắn với từng mẫu tóc.
 - Thay các ảnh có sẵn người lái bằng 12 tranh trống và ghép người lái theo trang bị. Thêm người sau kính cho 12 ô tô, chỉnh độ cao bánh và bóng xe. Giữ nguyên ID trang bị và quyền sở hữu. Có tư thế ngồi riêng để tái sử dụng khi làm quán cà phê ngoài làng.
 - Kiểm tra Chromium với ba lựa chọn gương mặt cho đi bộ và 24 phương tiện, đối chiếu điểm ảnh. Thử thao tác cảm ứng mô phỏng 568 × 320, xoay, mua đồ, lưu, lên xuống xe Cub. Đạt 59/59 kiểm thử có PostgreSQL cục bộ và npm run build. Chưa thử trên máy điện thoại thật.
+
+## Nhân vật pixel 2D
+
+- Áp dụng mẫu pixel cuối trong đợt duyệt mẫu. Vẽ lại bằng lớp pixel cho người chơi, duy trì ID trang bị, hỗ trợ góc trước và sau, dáng làm ruộng, ngồi và tám nhịp đi. Mặt và tóc độc lập. Áo mặc định nam đổi từ xanh ngọc sang kem với khăn đỏ. Có 54 ảnh thu nhỏ tái tạo bằng scripts/wardrobe.js. Bỏ hai bảng ảnh ghép mặt và tóc cũ.
+- Không đổi kinh tế, dữ liệu người chơi, phong cảnh, tranh xe hay nhân vật phụ. Chưa làm quán cà phê và hiệu ứng trang phục, không thêm tính năng lưu bộ đồ.
+- npm run build và 60/60 kiểm thử với PostgreSQL cục bộ đạt. Kiểm tra bằng Chromium ở 568 × 320, thử mua và phối đồ, xem lưng, lưu, lên và xuống xe. Đối chiếu ba mẫu mặt trên 24 phương tiện và khi đi bộ, cả 54 ảnh khớp công cụ tạo. Chưa thử trên thiết bị di động thật.

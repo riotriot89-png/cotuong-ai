@@ -113,7 +113,7 @@ export function actor(c, p, t, f, back, fx, boat = false) {
       }
     }
     c.restore();
-  } else tailor(c, p, t, f, back);
+  } else tailor(c, p, f === 9 && fx ? Math.max(0, t - fx.at) : t, f, back);
 }
 export function companion(c, type, t, running, d) {
   c.save();

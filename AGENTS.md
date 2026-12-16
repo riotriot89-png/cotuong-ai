@@ -48,6 +48,8 @@
 
 ## Nhân vật và tư thế
 
-- src/head.js ghép kính và nón theo tâm mắt trên hai bảng ảnh src/art/faces.webp và nape.webp. Bảng 5 × 2, mỗi ô 240 px, hai ô đầu là tóc mặc định nữ và nam, tám ô tiếp theo theo thứ tự ID tóc. Khi đổi tóc, gương mặt minh họa đi cùng kiểu tóc. Không lấy hình người lái dựng sẵn thay cho người chơi.
+- Người dùng chọn nhân vật pixel 2D có tóc tết, hoa trắng, túi đeo và khăn đỏ. src/pixels.js vẽ theo ô nguyên. src/head.js tách mặt khỏi tóc, gắn mắt tại (17, 16) và (26, 16). Không đổi mặt theo tóc. src/tailor.js ghép các lớp, vẽ tám nhịp đi, dáng làm ruộng, quay lưng và ngồi. Nam mặc định áo kem, nữ áo xanh ngọc. Không thêm lưu ba bộ hay phối đồ ngẫu nhiên.
+- Nhân vật cao khoảng 60 ô, mỗi ô bằng 1,6 đơn vị vẽ. Gốc mặt đất (40, 76) trong khung 88 × 96. Điểm tựa khi ngồi cao hơn gốc 18 ô. Giữ hiệu ứng chuyển động riêng ngoài bộ nhớ đệm hình người, vẽ phần phía sau trước actor rồi phần phía trước sau actor. Tránh che mắt, tay, túi và giày.
+- Khi thêm đồ, giữ ID cũ ở shared/shop.js, bổ sung lớp vẽ và tạo lại hình shop từ cùng mã. Trên Vite cục bộ dùng (await import("/scripts/wardrobe.js")).swatch("hat",1) để lấy data URL WebP và lưu tệp public/life/hat1.webp. Áo và tóc mặc định nam thêm hậu tố m, không cần ảnh cho nón và kính số 0. Kiểm tra tủ đồ, đăng ký, hình đại diện, áo dài, nón và xe trên màn hình ngang.
 - src/driver.js dùng tọa độ yên, tay nắm, bàn đạp và bánh tính từ góc trái trên từng ảnh ride1…ride12. Khung kính ride13…ride24 dùng lưới quy chiếu 313 × 310. Khi thay tranh cần thử cả phòng đồ, trại khách, đang chạy và đứng yên.
 - Người dùng dự định mở quán cà phê ngoài làng sau này. Dùng seated(c, p, t) trong src/tailor.js với gốc ngay trên mặt ghế, bỏ grip để thả tay. Quán chưa triển khai. Giữ phong cách và các món đã trang bị khi ngồi.

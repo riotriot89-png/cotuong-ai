@@ -1800,3 +1800,11 @@ body.c dialog:has(#life) section {
 #life .turnModel[aria-pressed="true"] svg {
   transform: rotateY(180deg);
 }
+
+#fit,
+#face,
+#outfit,
+#life .fashionTabs + .roll .samples img,
+#life .faceRing > img[src^="data:image/png"] {
+  image-rendering: pixelated;
+}
