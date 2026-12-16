@@ -43,3 +43,7 @@ Mỗi phiên kéo dài 90 giây. Có thể chia hàng cho nhiều người mua h
 - Mở **Kho & túi đồ** để xem số chỗ còn trống, xây kho hoặc nâng cấp. Khi đầy, bán bớt hàng rồi quay lại thu. Mẻ đã chín vẫn đợi trên trại.
 - Chạm đồng hồ để xem dự báo. Trong thời gian cảnh báo hoặc thiên tai, dùng 6 thể lực để phòng tránh cho cả trại đến hết đợt.
 - Mở **Điện thoại** hoặc nhấn P để giao đơn, thuê người và xem sổ thu chi. Chạm giao hàng để xem giá vốn và lãi lỗ trước khi xác nhận. Người làm giúp rút ngắn thời gian của mẻ mới trong ca. Bạn vẫn chọn việc và thu sản phẩm.
+
+## PostgreSQL và đăng nhập bằng Google
+
+Xem [hướng dẫn triển khai](docs/SUPABASE_GOOGLE.md). Trước khi kết nối dịch vụ, bản mặc định tiếp tục sử dụng Blob trên Vercel và tên nhân vật cùng mật khẩu. Không cần chuyển dữ liệu để bật Google.

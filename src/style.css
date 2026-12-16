@@ -502,3 +502,12 @@ dialog {
   display: block;
   margin-bottom: 3px;
 }
+
+#googleButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 6px auto;
+  font-size: 13px;
+}

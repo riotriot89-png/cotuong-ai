@@ -3,14 +3,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build",
+    "build": "vite build && node scripts/database-build.js",
     "dev": "node dev.js",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^5.3.1",
     "@vercel/blob": "^2.9.0",
-    "lucide": "^1.92.0"
+    "jose": "^6.3.1",
+    "lucide": "^1.92.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "prettier": "^3.10.3",

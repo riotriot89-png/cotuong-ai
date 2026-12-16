@@ -44,3 +44,7 @@ Trên Chromium cục bộ đã thử gieo dâu, tưới, chọn bí đỏ trong 
 Trại mới bắt đầu với 24 × 24 ô, mở rộng tối đa 96 × 96. Trại cũ giữ diện tích. Có 35 loại hàng, 10 giống thủy sản mới, kho theo cấp, nhà vườn và nhà lầu, 16 cây cảnh và đồ trang trí, 4 loại thiên tai, 8 người làm theo ca. Điện thoại có đơn hàng theo phiên, thuê người và sổ thu chi. Thông báo về tiền thật chỉ hiện khi đăng nhập.
 
 Đã chạy 38 kiểm thử và thử trên Chromium cục bộ với tài khoản mới, tải lại sau khi xây, thả cá, xem kho trên màn hình nhỏ. Đồng hồ mô phỏng dùng để thử phòng sâu, giao đơn, thuê người và đặt cây. Giá thuê, sức chứa và chu kỳ thiên tai là các mức thử nghiệm, cần đối chiếu với dữ liệu chơi thực tế.
+
+## Lưu theo trại và đăng nhập Google
+
+Đã thêm lựa chọn dùng Supabase PostgreSQL, công cụ nhập Blob có đối chiếu, Google Identity Services và liên kết trại cũ. Khi chưa có cấu hình thì tiếp tục dùng Blob và mật khẩu. Kiểm thử PostgreSQL 17 cục bộ với 100 thao tác trên 100 trại giả, hai người mua cùng một lô và giao dịch lặp. Đã thử giao diện Google bằng phản hồi mô phỏng. Cần kiểm tra tài khoản Google thực và tải mạng sau khi kết nối dịch vụ.

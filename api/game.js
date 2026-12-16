@@ -1,12 +1,25 @@
 import { widen, initialLand } from "../shared/land.js";
 import { market } from "../server/trade.js";
-import { promisify } from "node:util";
-import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { transaction } from "../server/store.js";
-import { act, check, player, prices, Rule } from "../server/economy.js";
-const derive = promisify(scrypt),
-  nonce = () => randomBytes(32).toString("hex"),
-  hash = (s) => createHash("sha256").update(s).digest("hex");
+import { act, check, prices, Rule } from "../server/economy.js";
+import {
+  authenticate,
+  authActions,
+  googleActions,
+} from "../server/accounts.js";
+import {
+  googleClient,
+  identity,
+  digest as hash,
+  random as nonce,
+} from "../server/google.js";
+const cookie = (name, value, seconds) =>
+  name +
+  "=" +
+  value +
+  "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" +
+  seconds +
+  (process.env.VERCEL ? "; Secure" : "");
 const rates = new Map();
 export default async function game(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
@@ -23,11 +36,18 @@ export default async function game(req, res) {
         (!req.headers.origin ||
           new URL(req.headers.origin).host === req.headers.host) &&
         b &&
-        JSON.stringify(b).length < 1024,
+        JSON.stringify(b).length <
+          (googleActions.includes(b.action) ? 8192 : 1024),
       "Yêu cầu không hợp lệ",
     );
     const a = b.action,
-      auth = ["login", "register"].includes(a);
+      auth = authActions.includes(a);
+    if (process.env.CNV_STORAGE === "maintenance") {
+      return send(400, {
+        maintenance: true,
+        error: "Làng đang chuyển dữ liệu. Vui lòng quay lại sau.",
+      });
+    }
     const bucket =
       (req.headers["x-forwarded-for"] || req.socket?.remoteAddress) +
       ":" +
@@ -40,64 +60,44 @@ export default async function game(req, res) {
     }
     check(++rate.n <= (auth ? 12 : 110), "Thử lại sau một phút");
     const token = req.headers.cookie?.match(/(?:^|; *)cnv=([a-f0-9]{64})/)?.[1];
-    if (!token && !auth) return send(200, { p: null });
+    const clientId = googleClient();
+    if (a === "googleInit") {
+      check(clientId, "Google chưa được bật");
+      const value = nonce();
+      res.setHeader("Set-Cookie", cookie("cnv_challenge", value, 600));
+      return send(200, { clientId, nonce: hash(value) });
+    }
+    if (!token && !auth) return send(200, { p: null, googleClient: clientId });
+    const challenge = req.headers.cookie?.match(
+      /(?:^|; *)cnv_challenge=([a-f0-9]{64})/,
+    )?.[1];
+    const google = googleActions.includes(a)
+      ? await identity(b.credential, challenge, clientId)
+      : null;
+    const name =
+      typeof b.name === "string" ? b.name.trim().normalize("NFC") : "";
+    const ctx = {
+      action: a,
+      google,
+      session: token ? hash(token) : null,
+      name,
+      handle: ["register", "login", "googleRegister"].includes(a)
+        ? name.toLowerCase()
+        : null,
+      offer: b.id,
+      item: b.item,
+    };
     const fresh = nonce(),
       age = 30 * 86400;
-    const result = await transaction(a !== "state", async (w) => {
+    const result = await transaction(ctx, async (w) => {
       const t = Date.now();
       let u = w.users.find((x) =>
-          x.sessions.some((s) => s.hash === hash(token || "") && s.exp > t),
+          x.sessions.some((s) => s.hash === ctx.session && s.exp > t),
         ),
         msg = "";
       if (auth) {
-        const name =
-          typeof b.name === "string" ? b.name.trim().normalize("NFC") : "";
-        check(
-          /^[\p{L}\d _]{3,20}$/u.test(name) &&
-            typeof b.password === "string" &&
-            b.password.length >= 10 &&
-            b.password.length <= 100,
-          "Tên 3–20 ký tự, mật khẩu 10–100 ký tự",
-        );
-        u = w.users.find((x) => x.p.name.toLowerCase() === name.toLowerCase());
-        const salt = u?.salt || nonce(),
-          key = await derive(b.password, salt, 64);
-        if (a === "register") {
-          check(!u, "Tên đã có người dùng");
-          check(w.users.length < 300, "Làng đã đầy");
-          u = {
-            salt,
-            key: key.toString("hex"),
-            sessions: [],
-            p: player(
-              name,
-              [0, 1, 2, 3].includes(b.coat) ? b.coat : 0,
-              t,
-              b.model,
-            ),
-          };
-          // Welcome harvests live only on newly registered farms.
-          u.p.charm = [0, 1, 2].includes(b.charm) ? b.charm : 1;
-          u.p.plots[1] = { stage: 3, crop: "corn", ready: t, cost: 0 };
-          u.p.plots[4] = {
-            stage: 3,
-            crop: "tomato",
-            ready: t + 16000,
-            cost: 0,
-          };
-          u.p.plots[3] = {
-            stage: 3,
-            crop: "carrot",
-            ready: t + 21000,
-            cost: 0,
-          };
-          u.p.plots[5] = { stage: 3, crop: "wheat", ready: t + 30000, cost: 0 };
-          w.users.push(u);
-        } else
-          check(
-            u && timingSafeEqual(key, Buffer.from(u.key, "hex")),
-            "Sai tên hoặc mật khẩu",
-          );
+        u = await authenticate(w, ctx, b, t, u);
+        if (!u) return { newGoogle: true };
         u.sessions = [
           ...u.sessions.slice(-3),
           { hash: hash(fresh), exp: t + age * 1000 },
@@ -112,6 +112,7 @@ export default async function game(req, res) {
       const rates = prices(w, t);
       return {
         p: u.p,
+        googleLinked: !!u.google,
         prices: rates,
         market: market(u.p, rates, t),
         offers: w.offers.map(({ basis, ...listing }) => listing),
@@ -119,16 +120,14 @@ export default async function game(req, res) {
         msg,
       };
     });
-    if (auth || a === "logout")
-      res.setHeader(
-        "Set-Cookie",
-        "cnv=" +
-          fresh +
-          "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" +
-          (auth ? age : 0) +
-          (process.env.VERCEL ? "; Secure" : ""),
-      );
-    send(200, result);
+    if (result.newGoogle) return send(200, result);
+    if (auth || a === "logout") {
+      const cookies = [cookie("cnv", auth ? fresh : "", auth ? age : 0)];
+      if (google || a === "logout")
+        cookies.push(cookie("cnv_challenge", "", 0));
+      res.setHeader("Set-Cookie", cookies);
+    }
+    send(200, { ...result, googleClient: clientId });
   } catch (e) {
     if (e instanceof Rule) return send(400, { error: e.message });
     console.error("game", e.name, e.code);

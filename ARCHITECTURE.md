@@ -20,3 +20,9 @@ Bếp dùng một mẻ theo tài khoản, lưu món, vốn và thời điểm ho
 shared/seasons.js xác định hạn mức kho, dự báo và miễn trừ theo giờ máy chủ. Máy chủ thử nhập hàng trên bản sao cho cả mẻ, giữ nguyên nguyên liệu và công sức khi hết chỗ. shared/workers.js tính thời lượng lúc bắt đầu từng việc. Ca hết hạn sau đó không làm đổi mốc thu hoạch đã lưu.
 
 server/trade.js tạo sáu đơn dựa vào ID trại và phiên. Máy chủ tính lại giá và đối chiếu phiên bản, mặt hàng, số lượng cùng đơn giá trước khi giao. filled lưu đơn giá đã nhận trong phiên hiện tại để ngăn giao trùng và giữ đúng biên nhận. src/phone.js dùng chung lịch đổi giá với chợ.
+
+## PostgreSQL tùy chọn
+
+Khi CNV_STORAGE là postgres, server/store.js chọn server/postgres.js. Mỗi trại dùng một dòng JSONB riêng. Chỉ đọc hồ sơ phù hợp theo phiên, tên, định danh Google hoặc người bán của lô. Cập nhật đồng thời dùng khóa dòng theo thứ tự cố định, khóa thị trường trước khi thay đổi cung, ký gửi hay đếm đăng ký. Bản ghi chợ, ví hai bên và sổ giao dịch thay đổi cùng giao dịch PostgreSQL. Máy chủ giữ giới hạn 300 trại và không tự chuyển về Blob khi PostgreSQL gặp lỗi.
+
+server/accounts.js xử lý cả đăng nhập truyền thống và Google. server/google.js kiểm tra mã định danh bằng khóa công khai của Google. Chỉ trạng thái đã liên kết được gửi về giao diện. Xem docs/SUPABASE_GOOGLE.md để biết các bước chuyển dữ liệu.

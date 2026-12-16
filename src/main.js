@@ -1,3 +1,4 @@
+import { googleButton, resetGoogle } from "./google";
 import { phone } from "./phone";
 import { timing } from "../shared/workers";
 import { clockFace, weatherPanel, storePanel } from "./seasons";
@@ -107,6 +108,24 @@ $("#pins").innerHTML = Object.entries(sites)
   .join("");
 illustrate();
 let pending = null;
+let googleEnabled = false,
+  googleLinked = false,
+  googleProof = null;
+const googleSlot =
+  '<div id="googleButton" aria-live="polite">Đang tải Google…</div>';
+function googleSignIn(credential) {
+  if (!dialog.open) return;
+  if (busy) {
+    setTimeout(() => googleSignIn(credential), 100);
+    return;
+  }
+  if (screen === "googleConnect" && p) {
+    googleProof = credential;
+    go("googleLink");
+  } else if (!p && ["register", "login"].includes(screen)) {
+    call("google", { credential });
+  }
+}
 let p = null,
   prices,
   offers = [],
@@ -270,10 +289,27 @@ async function call(action, extra = {}) {
     offline = false;
     if (data.error) {
       toast(data.error);
-      if (action !== "login" && action !== "register")
+      if (data.maintenance) {
+        retry = setTimeout(() => call("state"), 15000);
+        return;
+      }
+      if (action.startsWith("google")) resetGoogle();
+      if (
+        action !== "login" &&
+        action !== "register" &&
+        !action.startsWith("google")
+      )
         retry = setTimeout(() => call("state"), 400);
       return;
     }
+    if (data.newGoogle) {
+      googleProof = extra.credential;
+      go("googleRegister");
+      return;
+    }
+    const enableGoogle = !googleEnabled && data.googleClient;
+    googleEnabled = !!data.googleClient;
+    googleLinked = !!data.googleLinked;
     const previousCrop =
       extra.cell != null && p ? (plots(p)[extra.cell]?.crop ?? "paddy") : null;
     const gains = [];
@@ -317,14 +353,41 @@ async function call(action, extra = {}) {
       if (tasks.includes(action) && dialog.open && screen === "field")
         dialog.close();
     }
-    if (["register", "login", "logout"].includes(action)) {
+    if (
+      enableGoogle &&
+      dialog.open &&
+      ["register", "login"].includes(screen) &&
+      !$("#googleButton")
+    ) {
+      $("section").insertAdjacentHTML("afterbegin", googleSlot);
+      googleButton($("#googleButton"), googleSignIn);
+    }
+    if (
+      [
+        "register",
+        "login",
+        "logout",
+        "google",
+        "googleRegister",
+        "googleLink",
+      ].includes(action)
+    ) {
+      googleProof = null;
+      resetGoogle();
       dialog.close();
-      toast(p ? "Chào " + p.name + " đến làng An Bình" : "Đã đăng xuất");
+      toast(
+        action === "googleLink"
+          ? "Đã liên kết Google với " + p.name
+          : p
+            ? "Chào " + p.name + " đến làng An Bình"
+            : "Đã đăng xuất",
+      );
       if (p && returnTo) go(returnTo);
       returnTo = null;
     } else if (
       dialog.open &&
       screen !== "account" &&
+      !screen.startsWith("google") &&
       screen !== "settings" &&
       screen !== "login" &&
       screen !== "register" &&
@@ -471,11 +534,37 @@ function go(k, redraw = false) {
   if (custom) [title, html] = custom;
   else
     switch (k) {
+      case "googleRegister":
+        title = "Đặt tên nhân vật";
+        html =
+          '<p>Google này chưa có nông trại.</p><form><input required name="name" minlength="3" maxlength="20" placeholder="Tên nhân vật">' +
+          wardrobe() +
+          "<button>Tạo trại với Google</button></form>" +
+          btn("login", "Đã có trại · Đăng nhập để liên kết", "UserRound");
+        break;
+      case "googleConnect":
+        title = "Liên kết Google";
+        html =
+          "<p>Chọn tài khoản Google để đăng nhập vào trại " +
+          p.name +
+          ".</p>" +
+          googleSlot +
+          btn("account", "Quay lại");
+        break;
+      case "googleLink":
+        title = "Xác nhận liên kết";
+        html =
+          "<p>Nhập mật khẩu hiện tại của nhân vật " +
+          p.name +
+          ' để giữ trại này khi đăng nhập bằng Google.</p><form><input type="password" name="password" required minlength="10" maxlength="100" autocomplete="current-password" placeholder="Mật khẩu trong game"><button>Liên kết Google</button></form>' +
+          btn("account", "Hủy");
+        break;
       case "register":
       case "login": {
         const reg = k === "register";
         title = reg ? "Tạo nhân vật" : "Đăng nhập";
         html =
+          (googleEnabled ? googleSlot : "") +
           '<p>Cơ Nghiệp Việt Online</p><form><input required name="name" minlength="3" maxlength="20" placeholder="Tên nhân vật" autocomplete="username"><input required type="password" name="password" autocomplete="' +
           (reg ? "new" : "current") +
           '-password" minlength="10" maxlength="100" placeholder="Mật khẩu từ 10 ký tự">' +
@@ -501,6 +590,11 @@ function go(k, redraw = false) {
           "<form data-look>" +
           wardrobe() +
           "<button>Lưu nhân vật</button></form>" +
+          (googleLinked
+            ? "<p>✓ Đã liên kết Google</p>"
+            : googleEnabled
+              ? btn("googleConnect", "Liên kết Google", "UserRound")
+              : "") +
           act("logout", "Đăng xuất");
         break;
       case "map":
@@ -801,6 +895,8 @@ function go(k, redraw = false) {
     }
   }
   if ($("#outfit")) previewOutfit();
+  if ($("#googleButton")) googleButton($("#googleButton"), googleSignIn);
+  if (!["googleLink", "googleRegister"].includes(k)) googleProof = null;
 }
 function direct(k) {
   dialog.close();
@@ -812,7 +908,10 @@ dialog.oncancel = () => {
   if (screen === "catalog") estate.dispatch("done");
 };
 dialog.onclose = () => {
-  if (!dialog.open) document.body.append($("#toast"));
+  if (!dialog.open) {
+    googleProof = null;
+    document.body.append($("#toast"));
+  }
 };
 document.onclick = (e) => {
   const el = e.target.closest("button");
@@ -867,6 +966,9 @@ document.onsubmit = (e) => {
   const b = Object.fromEntries(new FormData(e.target));
   b.coat = Number(b.coat);
   if (b.charm !== undefined) b.charm = Number(b.charm);
+  if (screen === "googleRegister" || screen === "googleLink") {
+    return call(screen, { ...b, credential: googleProof, farmId: p?.id });
+  }
   call(e.target.hasAttribute("data-look") ? "appearance" : screen, b);
 };
 document.onchange = (e) => {

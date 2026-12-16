@@ -11,7 +11,15 @@ const normalize = (s) =>
     .replace(/^W\//, "")
     .replace(/^"([^"]+)"$/, "$1");
 let queue = Promise.resolve();
-export function transaction(write, fn) {
+export async function transaction(ctx, fn) {
+  const storage = process.env.CNV_STORAGE || "blob";
+  if (storage === "postgres") {
+    const { pgTransaction, database } = await import("./postgres.js");
+    return pgTransaction(database(), ctx, fn);
+  }
+  if (storage !== "blob")
+    throw new Rule("Làng đang bảo trì dữ liệu, vui lòng quay lại sau.");
+  const write = ctx.action !== "state";
   const job = queue.then(async () => {
     if (!process.env.VERCEL && process.env.CNV_LOCAL === "1") {
       let w;
@@ -37,7 +45,7 @@ export function transaction(write, fn) {
       });
       const w = doc ? await new Response(doc.stream).json() : newWorld();
       const result = await fn(w);
-      if (!write) return result;
+      if (!write || result?.newGoogle) return result;
       let tag = normalize(doc?.blob.etag);
       if (doc) {
         if (!tag || tag === "*") throw Error("Missing revision");
