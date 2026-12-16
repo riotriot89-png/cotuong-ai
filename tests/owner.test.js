@@ -1,7 +1,7 @@
 import game from "../api/game.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -65,7 +65,7 @@ test("Admin onboarding, read-only report, logout and login in an isolated local 
   );
   let farmCookie = "";
   const account = { name: "Kiểm thử", password: randomUUID() };
-  async function farm(action) {
+  async function farm(action, fields = {}) {
     const res = {
       setHeader(k, v) {
         if (k === "Set-Cookie") farmCookie = v[0].split(";")[0];
@@ -78,13 +78,30 @@ test("Admin onboarding, read-only report, logout and login in an isolated local 
       {
         method: "POST",
         headers: { "content-type": "application/json", cookie: farmCookie },
-        body: { action, ...account },
+        body: { action, ...account, ...fields },
       },
       res,
     );
     return res.data;
   }
   const { p } = await farm("register");
+  const online = async () => (await request("report")).players[0].online;
+  assert.equal(await online(), true);
+  const world = JSON.parse(await readFile(".local.json", "utf8"));
+  const session = world.users[0].sessions[0];
+  session.seen = Date.now() - 100000;
+  await writeFile(".local.json", JSON.stringify(world));
+  assert.equal(await online(), false);
+  const poll = await farm("state", { poll: true, seen: 1 });
+  assert.equal(poll.version, p.version);
+  assert.equal(poll.skipWrite, undefined);
+  assert.equal(await online(), true);
+  const fresh = JSON.parse(await readFile(".local.json", "utf8"));
+  assert.deepEqual(fresh.users[0].p, world.users[0].p);
+  assert.deepEqual(fresh.ledger, world.ledger);
+  await farm("logout");
+  assert.equal(await online(), false);
+  assert.ok((await farm("login")).p);
   const manage = (task, version, amount, status) =>
     request("manage", { id: p.id, task, version, amount }, status);
   await manage("grant", 0, -1, 400);
@@ -95,9 +112,11 @@ test("Admin onboarding, read-only report, logout and login in an isolated local 
   assert.equal(updated.sales, p.sales);
   assert.equal(updated.history[0].delta, 1250);
   await manage("kick", 1);
+  assert.equal(await online(), false);
   assert.equal((await farm("state")).p, null);
   assert.ok((await farm("login")).p);
   await manage("ban", 2);
+  assert.equal(await online(), false);
   assert.equal((await farm("state")).p, null);
   assert.match((await farm("login")).error, /khóa/);
   assert.equal((await request("report")).players[0].banned, true);

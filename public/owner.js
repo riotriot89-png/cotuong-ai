@@ -2,7 +2,8 @@ const $ = (s) => document.querySelector(s),
   form = $("form");
 let setup = false,
   data,
-  ledger = false,
+  page = "farms",
+  filter = "all",
   expire;
 const num = (n) => n.toLocaleString("vi-VN");
 function notice(s) {
@@ -31,12 +32,23 @@ function cell(node, kind, s) {
 }
 function lock() {
   clearTimeout(expire);
+  ++generation;
   data = null;
+  filter = "all";
+  detail.close();
+  selectPage("farms");
+  $("nav").hidden = true;
+  $("#summary").textContent = "";
+  $("footer").textContent = "";
+  $("dl").replaceChildren();
+  $("#tasks").replaceChildren();
+  $("#playerName").textContent = "";
   $("#stock").replaceChildren();
   inventory = null;
   $("article").hidden = $("#exit").hidden = true;
   $("table").replaceChildren();
   $("#totals").replaceChildren();
+  for (const btn of filters) btn.querySelector("b").textContent = "";
   $("#search").value = "";
   form.reset();
   form.hidden = false;
@@ -72,120 +84,218 @@ const actions = {
   feed: "Cho ăn",
   shift: "Nhận giao hàng",
 };
+const filters = document.querySelectorAll("[data-filter]");
+const detail = $("dialog");
+const match = {
+  all: () => true,
+  online: (o) => o.online,
+  offline: (o) => !o.online,
+  banned: (o) => o.banned,
+};
+function normalized(s) {
+  return s
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replaceAll("đ", "d");
+}
+function taskButton(node, task, o) {
+  const btn = cell(node, "button", task === "kick" ? "Kick" : actions[task]);
+  btn.dataset.task = task;
+  btn.onclick = async () => {
+    const raw = task === "grant" ? prompt("Số Xu tặng " + o.name) : "0";
+    if (raw === null) return;
+    const amount = /^\d+$/.test(raw.trim()) ? Number(raw) : NaN;
+    if (task === "grant" && (!Number.isSafeInteger(amount) || amount <= 0))
+      return notice("Nhập số Xu nguyên dương.");
+    const label =
+      task === "grant"
+        ? "Tặng " + num(amount) + " Xu cho"
+        : task === "kick"
+          ? "Đăng xuất mọi thiết bị của"
+          : actions[task] + " tài khoản";
+    if (!confirm(label + " " + o.name + "?")) return;
+    btn.disabled = true;
+    try {
+      await request("manage", { task, id: o.id, version: o.version, amount });
+      detail.close();
+      await load();
+    } catch (e) {
+      detail.close();
+      notice(e.message);
+    } finally {
+      btn.disabled = false;
+    }
+  };
+  return btn;
+}
+function manage(o) {
+  $("#playerName").textContent = o.name;
+  const list = $("dl"),
+    controls = $("#tasks");
+  list.replaceChildren();
+  controls.replaceChildren();
+  for (const [key, value] of [
+    ["Trạng thái", o.banned ? "Đã khóa" : o.online ? "Online" : "Offline"],
+    ["Số dư", num(o.money) + " Xu"],
+    ["Doanh thu", num(o.sales) + " Xu"],
+    ["Số ngày lập nghiệp", num(o.days)],
+    ["Đất", o.land + " × " + o.land],
+    ["Lượt kéo lưới", num(o.catches)],
+  ]) {
+    cell(list, "dt", key);
+    cell(list, "dd", value);
+  }
+  for (const task of o.banned ? ["unban"] : ["kick", "ban"])
+    taskButton(controls, task, o);
+  detail.showModal();
+}
+$("#close").onclick = () => detail.close();
 function draw() {
-  if (!data) return;
+  if (!data || page === "catalog") return;
+  const ledger = page === "history";
   const table = $("table"),
-    term = $("#search").value.trim().toLowerCase();
+    term = normalized($("#search").value);
+  $("#filters").hidden = ledger;
+  $("#totals").hidden = !ledger;
+  if (ledger)
+    $("#totals").textContent =
+      "Tổng số dư · " +
+      num(data.players.reduce((s, p) => s + p.money, 0)) +
+      " Xu";
+  for (const button of filters) {
+    const key = button.dataset.filter;
+    button.setAttribute("aria-pressed", String(filter === key));
+    button.querySelector("b").textContent = data.players.filter(
+      match[key],
+    ).length;
+  }
+  table.classList.toggle("players", !ledger);
   table.replaceChildren();
   const head = table.createTHead().insertRow(),
     body = table.createTBody();
   for (const label of ledger
     ? ["Thời điểm", "Người chơi", "Thao tác", "Thay đổi Xu"]
-    : [
-        "Người chơi",
-        "Quản lý",
-        "Xu",
-        "Doanh thu",
-        "Ngày thứ",
-        "Đất",
-        "Lượt kéo lưới",
-      ])
+    : ["Người chơi", "Trạng thái", "Số dư (Xu)", "Thao tác"])
     cell(head, "th", label);
   for (const o of ledger ? data.ledger : data.players) {
-    if (!o.name.toLowerCase().includes(term)) continue;
+    if (!normalized(o.name).includes(term) || (!ledger && !match[filter](o)))
+      continue;
     const tr = body.insertRow();
-    for (const text of ledger
-      ? [
-          new Date(o.at).toLocaleString("vi-VN"),
-          o.name,
-          actions[o.action] ?? o.action,
-          (o.delta > 0 ? "+" : "") + num(o.delta),
-        ]
-      : [
-          o.name,
-          num(o.money),
-          num(o.sales),
-          o.days,
-          o.land + " × " + o.land,
-          num(o.catches),
-        ])
-      cell(tr, "td", text);
-    if (!ledger) {
-      const controls = tr.insertCell(1);
-      if (o.banned) cell(controls, "strong", "Đã khóa ");
-      for (const task of [
-        ...(o.banned ? ["unban"] : ["kick", "ban"]),
-        "grant",
-      ]) {
-        const btn = cell(
-          controls,
-          "button",
-          task === "kick" ? "Kick" : actions[task],
-        );
-        btn.dataset.task = task;
-        btn.onclick = async () => {
-          const raw = task === "grant" ? prompt("Số Xu tặng " + o.name) : "0";
-          if (raw === null) return;
-          const amount = /^\d+$/.test(raw.trim()) ? Number(raw) : NaN;
-          if (
-            task === "grant" &&
-            (!Number.isSafeInteger(amount) || amount <= 0)
-          )
-            return notice("Nhập số Xu nguyên dương.");
-          const label =
-            task === "grant"
-              ? "Tặng " + num(amount) + " Xu cho"
-              : task === "kick"
-                ? "Đăng xuất mọi thiết bị của"
-                : actions[task] + " tài khoản";
-          if (!confirm(label + " " + o.name + "?")) return;
-          btn.disabled = true;
-          try {
-            await request("manage", {
-              task,
-              id: o.id,
-              version: o.version,
-              amount,
-            });
-            await load();
-          } catch (e) {
-            notice(e.message);
-          } finally {
-            btn.disabled = false;
-          }
-        };
-      }
+    if (ledger) {
+      cell(tr, "td", new Date(o.at).toLocaleString("vi-VN"));
+      cell(tr, "td", o.name);
+      cell(tr, "td", actions[o.action] ?? o.action);
+      cell(tr, "td", (o.delta > 0 ? "+" : "") + num(o.delta));
+      continue;
     }
+    const name = tr.insertCell();
+    cell(name, "span", o.name[0].toUpperCase()).className = "initial";
+    cell(name, "strong", o.name);
+    const status = tr.insertCell();
+    cell(status, "span", o.online ? "Online" : "Offline").className = o.online
+      ? "online"
+      : "offline";
+    if (o.banned) cell(status, "span", "Đã khóa").className = "banned";
+    cell(tr, "td", num(o.money));
+    const controls = tr.insertCell();
+    taskButton(controls, "grant", o).id = "grant-" + o.id;
+    const more = cell(controls, "button", "Quản lý");
+    more.id = "manage-" + o.id;
+    more.className = "outline";
+    more.onclick = () => manage(o);
   }
-  if (!body.rows.length)
+  const count = body.rows.length;
+  if (!count)
     cell(
       body.insertRow(),
       "td",
-      term ? "Không tìm thấy người chơi" : "Chưa có dữ liệu",
+      term || (filter !== "all" && !ledger)
+        ? "Không có kết quả phù hợp"
+        : "Chưa có dữ liệu",
     ).colSpan = head.cells.length;
-  $("#farms").setAttribute("aria-pressed", String(!ledger));
-  $("#history").setAttribute("aria-pressed", String(ledger));
+  $("footer").textContent = ledger
+    ? "Hiển thị " +
+      count +
+      " trong " +
+      data.ledger.length +
+      " thao tác gần nhất"
+    : count + " người chơi · Online khi có kết nối trong 95 giây qua";
 }
-async function load() {
+let generation = 0;
+async function load(auto = false) {
+  const id = ++generation;
+  $("#refresh").disabled = true;
   try {
-    data = await request("report");
-    await stock();
-    const totals = $("#totals");
-    totals.replaceChildren();
-    for (const [label, value] of [
-      ["Người chơi", data.players.length],
-      ["Xu đang giữ", data.players.reduce((s, p) => s + p.money, 0)],
-      ["Lô ký gửi", data.offers],
-    ])
-      cell(cell(totals, "div", label), "b", num(value));
-    draw();
+    if (page === "catalog") {
+      const result = await request("catalog");
+      if (id !== generation) return;
+      inventory = result;
+      stock();
+    } else {
+      const result = await request("report");
+      if (id !== generation) return;
+      if (auto && detail.open) return;
+      data = result;
+      const focus = $("tbody")?.contains(document.activeElement)
+        ? document.activeElement.id
+        : null;
+      draw();
+      if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
+    }
+    $("#updated").textContent =
+      "Cập nhật " + new Date().toLocaleTimeString("vi-VN");
     notice("");
     form.hidden = true;
-    $("article").hidden = $("#exit").hidden = false;
+    $("nav").hidden = $("article").hidden = $("#exit").hidden = false;
   } catch (e) {
-    notice(e.message);
+    if (id === generation || !data) {
+      notice(e.message);
+      if (!data) form.hidden = false;
+    }
+  } finally {
+    if (id === generation) $("#refresh").disabled = false;
   }
 }
+function selectPage(key) {
+  ++generation;
+  $("#refresh").disabled = false;
+  page = key;
+  for (const btn of document.querySelectorAll("nav button"))
+    btn.setAttribute("aria-pressed", String(btn.id === page));
+  $("#title").textContent = $("#" + page).textContent;
+  $("#records").hidden = page === "catalog";
+  $("#sales").hidden = page !== "catalog";
+  $(".scroll").scrollTop = 0;
+  $("#updated").textContent = "";
+  notice("");
+  draw();
+}
+for (const btn of document.querySelectorAll("nav button"))
+  btn.onclick = () => {
+    if (page === btn.id) return;
+    selectPage(btn.id);
+    if (page !== "catalog" || !inventory) load();
+  };
+for (const btn of filters)
+  btn.onclick = () => {
+    filter = btn.dataset.filter;
+    $(".scroll").scrollTop = 0;
+    draw();
+  };
+function refreshVisible() {
+  if (
+    data &&
+    page !== "catalog" &&
+    !document.hidden &&
+    !detail.open &&
+    !$("#refresh").disabled
+  )
+    load(true);
+}
+setInterval(refreshVisible, 30000);
+document.addEventListener("visibilitychange", refreshVisible);
 async function init() {
   lock();
   form.hidden = true;
@@ -234,23 +344,14 @@ $("#exit").onclick = async () => {
     notice("Chưa thể đăng xuất trên máy chủ. Hãy kết nối lại.");
   }
 };
-$("#farms").onclick = () => {
-  ledger = false;
-  draw();
-};
-$("#history").onclick = () => {
-  ledger = true;
-  draw();
-};
 $("#search").oninput = draw;
-$("#refresh").onclick = load;
+$("#refresh").onclick = () => load();
 window.addEventListener("pageshow", (e) => {
   if (e.persisted) location.reload();
 });
 let inventory = null;
 init();
-async function stock() {
-  inventory = await request("catalog");
+function stock() {
   const select = $("#group");
   if (!select.options.length)
     for (const name of new Set(inventory.items.map((o) => o.group)))

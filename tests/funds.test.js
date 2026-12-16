@@ -101,7 +101,21 @@ test("Owner report limits the ledger and exposes only summary fields", () => {
     "land",
     "money",
     "name",
+    "online",
     "sales",
     "version",
   ]);
+});
+
+test("Presence requires an active, recent session and respects bans", () => {
+  const { w } = fixture();
+  const now = Date.now(),
+    u = w.users[0];
+  const online = () => report(w).players.find((o) => o.id === u.p.id).online;
+  u.sessions = [{ exp: now + 300000 }, { exp: now - 1, seen: now }];
+  assert.equal(online(), false);
+  u.sessions.push({ exp: now + 300000, seen: now - 70000 });
+  assert.equal(online(), true);
+  u.banned = true;
+  assert.equal(online(), false);
 });

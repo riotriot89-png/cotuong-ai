@@ -14,7 +14,8 @@ const rate = new Map();
 export function report(w) {
   const t = Date.now();
   const players = w.users
-    .map(({ p, banned, ownerRevision }) => ({
+    .map(({ p, banned, ownerRevision, sessions = [] }) => ({
+      online: !banned && sessions.some((s) => s.exp > t && s.seen > t - 95000),
       id: p.id,
       version: ownerRevision ?? 0,
       banned: !!banned,
@@ -25,7 +26,7 @@ export function report(w) {
       sales: p.sales ?? 0,
       catches: p.casts ?? 0,
     }))
-    .sort((a, b) => b.money - a.money);
+    .sort((a, b) => Number(b.online) - Number(a.online) || b.money - a.money);
   const names = new Map(w.users.map(({ p }) => [p.id, p.name]));
   const ledger = w.ledger
     .slice(-100)

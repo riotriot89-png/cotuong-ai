@@ -82,7 +82,8 @@ export default async function game(req, res) {
     const name =
       typeof b.name === "string" ? b.name.trim().normalize("NFC") : "";
     const ctx = {
-      action: a,
+      // Foreground state checks can renew the authenticated session's presence.
+      action: a === "state" ? "heartbeat" : a,
       target:
         ["visit", "social"].includes(a) &&
         typeof b.target === "string" &&
@@ -114,15 +115,26 @@ export default async function game(req, res) {
         check(!u.banned, "Tài khoản đã bị khóa");
         u.sessions = [
           ...u.sessions.slice(-3),
-          { hash: hash(fresh), exp: t + age * 1000 },
+          { hash: hash(fresh), exp: t + age * 1000, seen: t },
         ];
-      } else if (!u) return { p: null };
+      } else if (!u) return { p: null, skipWrite: true };
       else if (a === "logout") {
         u.sessions = u.sessions.filter((s) => s.hash !== hash(token));
         return { p: null };
       }
-      if (a === "state" && b.poll === true)
-        return { id: u.p.id, version: u.p.version };
+      let skipWrite = false;
+      if (!auth && a !== "visit" && a !== "neighbors") {
+        const session = u.sessions.find((s) => s.hash === ctx.session);
+        // Poll every 30s, but avoid rewriting the village on every poll.
+        skipWrite = a === "state" && t - (session.seen ?? 0) < 55000;
+        if (!skipWrite) session.seen = t;
+        if (a === "state") {
+          if (b.poll === true)
+            return { id: u.p.id, version: u.p.version, skipWrite };
+          // Never persist changes made while preparing a read-only farm view.
+          u = { ...u, p: structuredClone(u.p) };
+        }
+      }
       u.p.land = widen(u.p.land ?? initialLand());
       u.p.born ??= u.p.history?.at(-1)?.t ?? t;
       const q = ctx.target
@@ -137,6 +149,7 @@ export default async function game(req, res) {
         msg = safeguard(w, u.p, b, () => act(w, u.p, b, t));
       const rates = prices(w, t);
       return {
+        skipWrite,
         p: u.p,
         shop: storefront(w, u.p),
         guest,
@@ -158,6 +171,7 @@ export default async function game(req, res) {
         cookies.push(cookie("cnv_challenge", "", 0));
       res.setHeader("Set-Cookie", cookies);
     }
+    delete result.skipWrite;
     send(200, { ...result, googleClient: clientId });
   } catch (e) {
     if (e instanceof Rule) return send(400, { error: e.message });

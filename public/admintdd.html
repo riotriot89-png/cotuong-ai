@@ -6,13 +6,19 @@
     <meta name="robots" content="noindex,nofollow" />
     <title>Quản trị · Bỏ Phố Về Quê</title>
     <link rel="icon" href="/icon.svg" />
-    <link rel="stylesheet" href="/owner.css" />
-    <script src="/owner.js?v=manage1" defer></script>
+    <link rel="stylesheet" href="/owner.css?v=players2" />
+    <script src="/owner.js?v=players2" defer></script>
   </head>
   <body>
     <header>
       <a href="/"><img src="/logo.svg" alt="Bỏ Phố Về Quê" /></a
-      ><strong>Quản trị</strong><button id="exit" hidden>Đăng xuất</button>
+      ><strong>Quản trị</strong>
+      <nav hidden aria-label="Quản trị">
+        <button id="farms" aria-pressed="true">Người chơi</button>
+        <button id="history" aria-pressed="false">Giao dịch</button>
+        <button id="catalog" aria-pressed="false">Kho phát hành</button>
+      </nav>
+      <button id="exit" hidden>Đăng xuất</button>
     </header>
     <main>
       <output role="status" id="notice">Đang kết nối…</output>
@@ -59,25 +65,40 @@
         <button id="login">Đăng nhập</button>
       </form>
       <article hidden>
-        <div class="head">
-          <h1>Quản lý người chơi</h1>
-          <button id="refresh">Làm mới</button>
+        <div class="head title">
+          <h1 id="title">Người chơi</h1>
+          <span id="updated"></span>
+          <button id="refresh" class="outline">Làm mới</button>
         </div>
-        <div id="totals"></div>
-        <div class="head">
-          <button id="farms" aria-pressed="true">Người chơi</button
-          ><button id="history">Giao dịch</button
-          ><input
-            type="search"
-            id="search"
-            placeholder="Tìm theo tên"
-            aria-label="Tìm theo tên"
-          />
-        </div>
-        <div class="scroll"><table></table></div>
-        <section id="sales">
+        <section id="records">
+          <div class="head tools">
+            <div id="filters" role="group" aria-label="Lọc người chơi">
+              <button data-filter="all" aria-pressed="true">
+                Tất cả <b></b>
+              </button>
+              <button data-filter="online" aria-pressed="false">
+                Online <b></b>
+              </button>
+              <button data-filter="offline" aria-pressed="false">
+                Offline <b></b>
+              </button>
+              <button data-filter="banned" aria-pressed="false">
+                Đã khóa <b></b>
+              </button>
+            </div>
+            <span id="totals" hidden></span>
+            <input
+              type="search"
+              id="search"
+              placeholder="Tìm theo tên"
+              aria-label="Tìm theo tên người chơi"
+            />
+          </div>
+          <div class="scroll"><table></table></div>
+          <footer></footer>
+        </section>
+        <section id="sales" hidden>
           <div class="head">
-            <h2>Kho phát hành</h2>
             <select id="group" aria-label="Loại vật phẩm"></select
             ><select id="visibility" aria-label="Trạng thái">
               <option value="">Tất cả</option>
@@ -88,11 +109,14 @@
           <p id="summary"></p>
           <div id="stock"></div>
         </section>
-        <small
-          >Kick kết thúc mọi phiên. Khóa chặn đăng nhập đến khi mở lại. · Phiên
-          quản trị kéo dài 30 phút. Nhật ký hiển thị tối đa 100 thao tác gần
-          nhất.</small
-        >
+        <dialog aria-labelledby="playerName">
+          <div class="head">
+            <h2 id="playerName"></h2>
+            <button id="close" aria-label="Đóng" class="outline">×</button>
+          </div>
+          <dl></dl>
+          <div class="head" id="tasks"></div>
+        </dialog>
       </article>
     </main>
   </body>

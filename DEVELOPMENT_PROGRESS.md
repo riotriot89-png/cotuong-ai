@@ -118,3 +118,9 @@ Khách thấy tranh riêng, thông báo phi thương mại và biểu mẫu đă
 ## Địa chỉ chính của game
 
 - Dự án Vercel bophoveque phục vụ https://bophoveque.vercel.app/ và vẫn giữ địa chỉ cũ. Repo GitHub riotriot89-png/cotuong-ai và kho dữ liệu giữ nguyên. Đã kiểm tra trang chào, /admintdd và API state ở địa chỉ mới. Cookie riêng theo tên miền. Chưa xác minh đăng nhập Google thật ở địa chỉ mới.
+
+## Trang quản trị và trạng thái người chơi
+
+- /admintdd chia ba tab Người chơi, Giao dịch và Kho phát hành. Tìm tên không dấu, lọc trạng thái, ưu tiên người online và tặng Xu ngay trên dòng. Mở Quản lý để xem thống kê, kick, khóa hoặc mở khóa.
+- Máy chủ lưu seen trên từng phiên đăng nhập khi chơi và khi kiểm tra kết nối ở tab hiện. Giới hạn ghi do kiểm tra định kỳ cách nhau ít nhất 55 giây. Chỉ báo cáo quản trị trả cờ online khi có phiên hợp lệ hoạt động trong 95 giây qua. Tự tải lại báo cáo mỗi 30 giây khi tab hiện và hộp quản lý đóng. Không tự tải lại kho khi chỉnh vật phẩm.
+- Build đạt, 67 kiểm thử đạt cùng PostgreSQL 17 cục bộ. Kiểm tra Chromium với tài khoản thử riêng ở 320 × 640, 390 × 800, 568 × 320, 844 × 336 và 1366 × 768. Đã thử lọc, tìm tên, tặng Xu, kick, khóa, mở khóa, chuyển tab và đăng xuất. Không đăng nhập quản trị hoặc sửa tài khoản thật trên Production. Chưa đo tải ghi Blob khi nhiều người cùng chơi.
