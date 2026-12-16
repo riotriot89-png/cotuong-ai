@@ -1,3 +1,4 @@
+import { observeBadges } from "./spirits";
 import "@fontsource/baloo-2/latin-800.css";
 import "@fontsource/baloo-2/vietnamese-800.css";
 import {
@@ -27,10 +28,28 @@ const safe = (v) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 const face = (p) => (p.avatar ? "staff/face" + (p.avatar - 1) : p.model || "f");
+const magic = (id, ring = false) =>
+  id
+    ? '<canvas class="spirit" aria-hidden="true" data-theme="' +
+      id +
+      '" ' +
+      (ring ? "data-ring" : "") +
+      "></canvas>"
+    : "";
 const ornament = (f) =>
-  f >= 4 ? '<span class="ornament" aria-hidden="true"></span>' : "";
+  f >= 4
+    ? '<span class="ornament" aria-hidden="true">' +
+      magic(f - 3, true) +
+      "</span>"
+    : "";
 const nameBadge = (p) =>
-  '<b class="plate' + (p.plate || 0) + '">' + safe(p.name) + "</b>";
+  '<b class="plate' +
+  (p.plate || 0) +
+  '"><span>' +
+  safe(p.name) +
+  "</span>" +
+  magic(p.plate) +
+  "</b>";
 const portrait = (p) =>
   `<span class="faceRing frame${p.frame || 0}">${img(face(p))}${ornament(p.frame)}</span>`;
 const num = (n) => n.toLocaleString("vi-VN");
@@ -147,7 +166,9 @@ export function community({ get, send, go, now, toast, estate }) {
           : o,
       );
     $("#honor").classList.toggle("letter", !!p.letters?.length);
-    $("#name").className = "plate" + (p.plate || 0);
+    $("#nameBox").className = "plate" + (p.plate || 0);
+    $("#nameBox canvas")?.remove();
+    $("#nameBox").insertAdjacentHTML("beforeend", magic(p.plate));
     $("#rim").querySelector(".ornament")?.remove();
     $("#rim").insertAdjacentHTML("beforeend", ornament(p.frame));
     $("#rim").className = "frame" + (p.frame || 0);
@@ -156,6 +177,7 @@ export function community({ get, send, go, now, toast, estate }) {
       p.avatar ? "url(/" + face(p) + ".webp)" : "none",
     );
     $("#rim").classList.toggle("custom", !!p.avatar);
+    observeBadges();
   }
   function show(o) {
     return o.id === player().id ? "tab:profile" : "visit:" + o.id;
@@ -286,9 +308,9 @@ export function community({ get, send, go, now, toast, estate }) {
             [0, 1, 3, 4, 5, 6],
           ][garage]
         : inner === "frame"
-          ? [4, 5, 6, 7, 8, 9, 0, 1, 2, 3]
+          ? [...frames.slice(4).map((_, i) => i + 4), 0, 1, 2, 3]
           : inner === "plate"
-            ? [1, 2, 3, 4, 5, 6, 0]
+            ? [...plates.slice(1).map((_, i) => i + 1), 0]
             : names.map((_, i) => i);
     const detail =
       inner === "avatar"
@@ -333,6 +355,7 @@ export function community({ get, send, go, now, toast, estate }) {
     ];
   }
   function mounted() {
+    observeBadges();
     if ($("#wind")) wind($("#wind"), true);
     if ($("#tour")) tourView($("#tour"), guest, estate, now, wide);
     if ($("#fit"))

@@ -21,6 +21,7 @@ import { initialLand } from "../shared/land.js";
 import { plots, crops } from "../shared/rice.js";
 import { rares } from "../shared/life.js";
 import { randomUUID, randomInt } from "node:crypto";
+export const deliveryPay = 12500;
 export class Rule extends Error {}
 export function check(ok, msg) {
   if (!ok) throw new Rule(msg);
@@ -347,7 +348,7 @@ function perform(w, p, b, t, weather = risk(p, t)) {
             msg += " · +1 " + rares[i] + " vào hồ kính";
           }
         } else {
-          p.money += 12500;
+          p.money += deliveryPay;
           msg = "Giao hàng tại chợ";
         }
         break;
@@ -481,6 +482,7 @@ function perform(w, p, b, t, weather = risk(p, t)) {
           pay(o.price);
           const seller = w.users.find((x) => x.p.id === o.owner).p;
           seller.money += o.price;
+          w.ledger.push([t, seller.id, "soldLot", o.price, o.id]);
           log(seller, t, "Bán lúa cho " + p.name, o.price);
           msg = "Mua lúa của " + seller.name;
         }
@@ -494,7 +496,13 @@ function perform(w, p, b, t, weather = risk(p, t)) {
   p.place = site;
   p.at = t;
   log(p, t, msg, p.money - start);
-  w.ledger.push([t, p.id, a, p.money - start, b.id || null]);
-  if (w.ledger.length > 1000) w.ledger.shift();
+  w.ledger.push([
+    t,
+    p.id,
+    a,
+    p.money - start,
+    ["take", "cancel"].includes(a) ? b.id : null,
+  ]);
+  if (w.ledger.length > 1000) w.ledger.splice(0, w.ledger.length - 1000);
   return msg;
 }

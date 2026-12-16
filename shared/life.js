@@ -52,6 +52,20 @@ export const frames = [
   "Thiên vũ",
   "Phượng lửa",
   "Tinh tú",
+  "Hải châu",
+  "Nhật quang",
+  "Trúc xanh",
+  "Dạ vũ",
+  "Song ngư",
+  "Sen hồng",
+  "Mãnh hổ",
+  "Thỏ ngọc",
+  "Lôi vân",
+  "Tết đỏ",
+  "Sói trăng",
+  "Hồ điệp",
+  "Bạch long",
+  "Khổng tước",
 ];
 export const plates = ["Không viền", ...frames.slice(4)];
 export const age = (p, t) =>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Quản trị · Bỏ Phố Về Quê</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/owner.css" />
+    <script src="/owner.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <a href="/"><img src="/logo.svg" alt="Bỏ Phố Về Quê" /></a
+      ><strong>Quản trị</strong><button id="exit" hidden>Đăng xuất</button>
+    </header>
+    <main>
+      <output role="status" id="notice">Đang kết nối…</output>
+      <form method="post" hidden>
+        <img src="/life/gate.webp" alt="" />
+        <h1>Đăng nhập quản trị</h1>
+        <label
+          >Tài khoản<input
+            name="user"
+            pattern="[a-zA-Z0-9_\-]{4,32}"
+            minlength="4"
+            maxlength="32"
+            required
+            autocomplete="username"
+        /></label>
+        <label
+          >Mật khẩu<input
+            name="password"
+            type="password"
+            minlength="14"
+            maxlength="128"
+            required
+            autocomplete="current-password"
+        /></label>
+        <fieldset hidden>
+          <label
+            >Nhập lại mật khẩu<input
+              name="confirm"
+              type="password"
+              autocomplete="new-password"
+          /></label>
+          <label
+            >Mã thiết lập một lần<input
+              name="code"
+              type="password"
+              autocomplete="off"
+          /></label>
+          <small
+            >Lấy CNV_ADMIN_SETUP trong Vercel Production. Tên gồm 4–32 chữ cái
+            không dấu, số, gạch ngang hoặc gạch dưới. Đặt mật khẩu riêng từ 14
+            ký tự.</small
+          >
+        </fieldset>
+        <button id="login">Đăng nhập</button>
+      </form>
+      <article hidden>
+        <div class="head">
+          <h1>Tổng quan nông trại</h1>
+          <button id="refresh">Làm mới</button>
+        </div>
+        <div id="totals"></div>
+        <div class="head">
+          <button id="farms" aria-pressed="true">Người chơi</button
+          ><button id="history">Giao dịch</button
+          ><input
+            type="search"
+            id="search"
+            placeholder="Tìm theo tên"
+            aria-label="Tìm theo tên"
+          />
+        </div>
+        <div class="scroll"><table></table></div>
+        <small
+          >Chế độ chỉ xem · Phiên quản trị kéo dài 30 phút. Nhật ký hiển thị tối
+          đa 100 thao tác gần nhất.</small
+        >
+      </article>
+    </main>
+  </body>
+</html>

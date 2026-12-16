@@ -511,8 +511,8 @@ body.c dialog:has(#life) section {
   background: #ffdd90;
   filter: none;
 }
-#life .rival span:not(.faceRing),
-#life .guest span:not(.faceRing),
+#life .rival > span:not(.faceRing),
+#life .guest > span:not(.faceRing),
 #life .note span {
   min-width: 0;
   flex: 1;
@@ -1288,136 +1288,267 @@ body.c dialog:has(#life) section {
   width: 100%;
 }
 .plate1 {
-  --base: #8a3b08;
-  --high: #bd6d15;
-  --gilt: #ffdf5a;
-  --end: "✿";
-  --shape: 20px 4px;
+  --banner: url(/life/banner1.webp);
+  --bannerHeight: 155%;
 }
 .plate2 {
-  --base: #052f35;
-  --high: #0a7762;
-  --gilt: #7afad4;
-  --end: "◆";
-  --shape: 5px 16px;
+  --banner: url(/life/banner2.webp);
+  --bannerHeight: 155%;
 }
 .plate3 {
-  --base: #8f163b;
-  --high: #da5862;
-  --gilt: #ffb7cf;
-  --end: "❀";
-  --shape: 20px;
+  --banner: url(/life/banner3.webp);
+  --bannerHeight: 155%;
 }
 .plate4 {
-  --base: #173c7b;
-  --high: #377bc8;
-  --gilt: #aeedff;
-  --end: "✧";
-  --shape: 3px;
+  --banner: url(/life/banner4.webp);
+  --bannerHeight: 155%;
 }
 .plate5 {
-  --base: #78110c;
-  --high: #db490e;
-  --gilt: #ffb345;
-  --end: "✦";
-  --shape: 3px 18px;
+  --banner: url(/life/banner5.webp);
+  --bannerHeight: 155%;
 }
 .plate6 {
-  --base: #351343;
-  --high: #833b9a;
-  --gilt: #f4b1ff;
-  --end: "✶";
-  --shape: 14px 5px;
+  --banner: url(/life/banner6.webp);
+  --bannerHeight: 155%;
+}
+.plate7 {
+  --banner: url(/life/banner7.webp);
+  --bannerHeight: 103%;
+}
+.frame10 {
+  --wreath: url(/life/ring10.webp);
+  --shine: #fff1b8;
+}
+.plate8 {
+  --banner: url(/life/banner8.webp);
+  --bannerHeight: 103%;
+}
+.frame11 {
+  --wreath: url(/life/ring11.webp);
+  --shine: #fff1b8;
+}
+.plate9 {
+  --banner: url(/life/banner9.webp);
+  --bannerHeight: 103%;
+}
+.frame12 {
+  --wreath: url(/life/ring12.webp);
+  --shine: #fff1b8;
+}
+.plate10 {
+  --banner: url(/life/banner10.webp);
+  --bannerHeight: 103%;
+}
+.frame13 {
+  --wreath: url(/life/ring13.webp);
+  --shine: #fff1b8;
+}
+.plate11 {
+  --banner: url(/life/banner11.webp);
+  --bannerHeight: 103%;
+}
+.frame14 {
+  --wreath: url(/life/ring14.webp);
+  --shine: #fff1b8;
+}
+.plate12 {
+  --banner: url(/life/banner12.webp);
+  --bannerHeight: 103%;
+}
+.frame15 {
+  --wreath: url(/life/ring15.webp);
+  --shine: #fff1b8;
+}
+.plate13 {
+  --banner: url(/life/banner13.webp);
+  --bannerHeight: 103%;
+}
+.frame16 {
+  --wreath: url(/life/ring16.webp);
+  --shine: #fff1b8;
+}
+.plate14 {
+  --banner: url(/life/banner14.webp);
+  --bannerHeight: 103%;
+}
+.frame17 {
+  --wreath: url(/life/ring17.webp);
+  --shine: #fff1b8;
+}
+.plate15 {
+  --banner: url(/life/banner15.webp);
+  --bannerHeight: 103%;
+}
+.frame18 {
+  --wreath: url(/life/ring18.webp);
+  --shine: #fff1b8;
+}
+.plate16 {
+  --banner: url(/life/banner16.webp);
+  --bannerHeight: 103%;
+}
+.frame19 {
+  --wreath: url(/life/ring19.webp);
+  --shine: #fff1b8;
+}
+.plate17 {
+  --banner: url(/life/banner17.webp);
+  --bannerHeight: 103%;
+}
+.frame20 {
+  --wreath: url(/life/ring20.webp);
+  --shine: #fff1b8;
+}
+.plate18 {
+  --banner: url(/life/banner18.webp);
+  --bannerHeight: 103%;
+}
+.frame21 {
+  --wreath: url(/life/ring21.webp);
+  --shine: #fff1b8;
+}
+.plate19 {
+  --banner: url(/life/banner19.webp);
+  --bannerHeight: 103%;
+}
+.frame22 {
+  --wreath: url(/life/ring22.webp);
+  --shine: #fff1b8;
+}
+.plate20 {
+  --banner: url(/life/banner20.webp);
+  --bannerHeight: 103%;
+}
+.frame23 {
+  --wreath: url(/life/ring23.webp);
+  --shine: #fff1b8;
+}
+.spirit {
+  position: absolute;
+  width: 111%;
+  height: 160%;
+  left: -5.5%;
+  top: -30%;
+  pointer-events: none;
+  z-index: 2;
+}
+.ornament .spirit {
+  width: 128%;
+  height: 128%;
+  left: -14%;
+  top: -14%;
 }
 #life b[class^="plate"]:not(.plate0),
-body.c #name[class^="plate"]:not(.plate0) {
+#nameBox[class^="plate"]:not(.plate0) {
+  display: flex;
   position: relative;
+  align-items: center;
+  justify-content: center;
   isolation: isolate;
-  display: block;
-  max-width: 100%;
-  width: fit-content;
-  min-width: 0;
+  overflow: visible;
+  background: none;
+  width: min(100%, 235px);
+  height: 2.38em;
+  font-size: 1em;
+  color: #fff5d0;
+  text-shadow:
+    0 1px 2px #180d03,
+    0 0 4px #301421;
+  margin: 0 auto;
   line-height: 1.3;
+}
+#life b[class^="plate"]:not(.plate0):before,
+#nameBox:not(.plate0):before {
+  position: absolute;
+  inset: auto 0;
+  content: "";
+  height: var(--bannerHeight);
+  background: var(--banner) center/100% 100% no-repeat;
+  z-index: -1;
+}
+#life b[class^="plate"]:not(.plate0) > span,
+#nameBox:not(.plate0) #name {
+  display: block;
+  position: relative;
+  z-index: 3;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  border: 1px solid var(--gilt);
-  padding: 0.19em 1.45em;
-  color: white;
-  border-radius: var(--shape);
+  max-width: 56%;
   text-align: center;
-  background:
-    linear-gradient(108deg, transparent 37%, #fff8bf54 48%, transparent 60%)
-      120% 0/310% 100%,
-    linear-gradient(var(--high), var(--base) 79%, var(--high));
-  box-shadow:
-    0 0 0 1px #5530169e,
-    inset 0 0 0 1px #ffdf8f69,
-    0 1px 4px #5f261840;
-  text-shadow: 0 1px 2px #2b1410;
+  color: #fff5d0;
 }
-body.c #name[class^="plate"]:not(.plate0) {
-  max-width: 170px;
-  font-size: 0.91em;
+#life .plateSet button {
+  padding: 1.5em 0.38em 0.66em;
+  gap: 1em;
 }
-#life :is(.mirror, .plank) b[class^="plate"]:not(.plate0) {
-  margin: auto;
-  font-size: 1.04em;
+#life .plateSet b[class^="plate"]:not(.plate0),
+#life .jewel b[class^="plate"]:not(.plate0) {
+  height: 3em;
 }
-#life .plank b[class^="plate"]:not(.plate0) {
-  margin: 3px auto 0;
+#nameBox[class^="plate"]:not(.plate0) {
+  width: 172px;
+  font-size: 14px;
+  margin: -5px auto 1px;
 }
-#profile #name[class^="plate"]:not(.plate0),
-#life :is(.mirror, .plank, .plateSet, .guest) b:not(.plate0) {
-  animation: satin 6s linear infinite;
+#life .rival b[class^="plate"]:not(.plate0) {
+  margin: 0;
+  width: min(16em, 100%);
+  font-size: 0.93em;
 }
-@keyframes satin {
-  0%,
-  54% {
-    background-position:
-      120% 0,
-      0 0;
-  }
-  92%,
-  100% {
-    background-position:
-      -22% 0,
-      0 0;
-  }
-}
-:is(#name, #life b)[class^="plate"]:not(.plate0):before,
-:is(#name, #life b)[class^="plate"]:not(.plate0):after {
-  content: var(--end);
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--gilt);
-  font-size: 1em;
-  text-shadow: 0 0 5px var(--gilt);
-}
-:is(#name, #life b)[class^="plate"]:before {
-  left: 0.3em;
-}
-:is(#name, #life b)[class^="plate"]:after {
-  right: 0.3em;
+#life .rival b:has(.spirit) + small {
+  width: min(16em, 100%);
+  text-align: center;
+  margin-top: 0.55em;
 }
 #life .rival:has(.ornament) {
   padding-block: 1em;
 }
-#life .rival .ornament:after,
-#life .rival .ornament:before {
-  animation: none;
-  display: none;
-}
-#life .rival b[class^="plate"]:not(.plate0) {
-  font-size: 0.93em;
-}
 #life .rival small {
   display: block;
-  margin-top: 0.2em;
+  margin-top: 0.31em;
 }
 #life .guest:has(.ornament) {
   gap: 1.2em;
+}
+#life .plank:has(.spirit) {
+  padding-top: 9px;
+}
+#life .plank b[class^="plate"]:not(.plate0) {
+  font-family: var(--font);
+  margin-bottom: 0.25em;
+}
+#life .mirror b[class^="plate"]:not(.plate0) {
+  margin: 8px auto;
+}
+#life .mirror.jewel .faceRing {
+  margin: 12% auto 20%;
+}
+#life .frameSet button {
+  padding: 1.6em 0.3em 0.6em;
+  gap: 1.25em;
+}
+#life .medal:has(.ornament) .faceRing {
+  transform: scale(0.79);
+}
+:is(
+    .frame10,
+    .frame11,
+    .frame12,
+    .frame13,
+    .frame14,
+    .frame15,
+    .frame16,
+    .frame17,
+    .frame18,
+    .frame19,
+    .frame20,
+    .frame21,
+    .frame22,
+    .frame23
+  )
+  .ornament {
+  inset: -30%;
 }
 @media (max-height: 590px), (max-width: 850px) {
   #life .frameSet .faceRing {
@@ -1425,15 +1556,17 @@ body.c #name[class^="plate"]:not(.plate0) {
     height: 2.95em;
   }
   #life .frameSet button {
-    padding-top: 1.05em;
-    gap: 0.8em;
+    padding-top: 1.25em;
+    gap: 0.95em;
   }
   #life .mirror.jewel .faceRing {
     width: min(52%, 30dvh);
   }
-  body.c #name[class^="plate"]:not(.plate0) {
-    max-width: 130px;
-    font-size: 0.86em;
+  #nameBox[class^="plate"]:not(.plate0) {
+    width: 134px;
+    font-size: 11px;
+    height: 2.42em;
+    margin-top: 0;
   }
   #life .mirror:not(.jewel) .faceRing {
     left: 12%;
@@ -1444,19 +1577,34 @@ body.c #name[class^="plate"]:not(.plate0) {
     gap: 11px;
   }
   #life .plank b[class^="plate"]:not(.plate0) {
-    font-size: 1em;
-    padding-block: 0.09em;
+    font-size: 0.95em;
+    height: 2.4em;
   }
-  #life .pos0 .plank:has(.plate1, .plate2, .plate3, .plate4, .plate5, .plate6) {
-    padding-bottom: 8px;
+  #life .pos0 .plank:has(.spirit) {
+    padding-bottom: 6px;
   }
   #life .medal:has(.ornament) .faceRing {
-    transform: scale(0.79);
+    transform: scale(0.76);
+  }
+  #life .plateSet b[class^="plate"]:not(.plate0) {
+    height: 2.55em;
   }
 }
-#life .mirror b[class^="plate"]:not(.plate0) {
-  margin: 6px auto;
+@media (prefers-reduced-motion: no-preference) {
+  .ornament {
+    animation: floatFrame 4s ease-in-out infinite;
+  }
+  .frame14 .ornament,
+  .frame11 .ornament {
+    animation: polish 16s linear infinite;
+  }
 }
-#life .mirror.jewel .faceRing {
-  margin: 12% auto 14%;
+@keyframes floatFrame {
+  0%,
+  100% {
+    transform: rotate(-2deg) scale(0.99);
+  }
+  50% {
+    transform: rotate(2deg) scale(1.035);
+  }
 }

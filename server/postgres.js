@@ -187,7 +187,15 @@ export async function pgTransaction(db, ctx, fn) {
       const w = {
         users,
         offers,
-        ledger: [],
+        ledger: ctx.ownerReport
+          ? (
+              await c.query(
+                "SELECT entry FROM cnv.ledger ORDER BY seq DESC LIMIT 100",
+              )
+            ).rows
+              .reverse()
+              .map((r) => r.entry)
+          : [],
         supply: Number(status.supply),
         last: Number(status.last_ms),
       };

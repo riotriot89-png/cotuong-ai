@@ -94,7 +94,7 @@ test("Profile respects locked badges, appearance choices and time-based tree gro
   };
   assert.throws(() => run("style", style));
   assert.throws(() => run("style", { ...style, title: 0, ride: 17 }));
-  assert.throws(() => run("style", { ...style, title: 0, plate: 7 }));
+  assert.throws(() => run("style", { ...style, title: 0, plate: 21 }));
   run("style", { ...style, title: 0, plate: 6, frame: 9, ride: 16 });
   assert.equal(profile(p, 2700).plate, 6);
   assert.equal(profile(p, 2700).ride, 16);
@@ -148,6 +148,8 @@ test("All ride choices keep a finite speed and both character models have art", 
     assert.ok(Number.isFinite(rideSpeed[i]) && rideSpeed[i] > 0);
     if (i) for (const m of ["m", "f"]) await exists(rideArt(i, m));
   }
+  assert.equal(plates.length, 21);
+  for (let i = 1; i <= 20; i++) await exists("banner" + i);
   assert.deepEqual(plates.slice(1), frames.slice(4));
   for (let i = 4; i < frames.length; i++) await exists("ring" + i);
 });

@@ -11,8 +11,10 @@ const normalize = (s) =>
     .replace(/^W\//, "")
     .replace(/^"([^"]+)"$/, "$1");
 let queue = Promise.resolve();
-export async function transaction(ctx, fn) {
-  const storage = process.env.CNV_STORAGE || "blob";
+export async function transaction(ctx, fn, ownerStore = false) {
+  const pathname = ownerStore ? key.replace(".json", "-owner.json") : key;
+  const local = ownerStore ? ".local-owner" : ".local";
+  const storage = ownerStore ? "blob" : process.env.CNV_STORAGE || "blob";
   if (storage === "postgres") {
     const { pgTransaction, database } = await import("./postgres.js");
     return pgTransaction(database(), ctx, fn);
@@ -24,33 +26,37 @@ export async function transaction(ctx, fn) {
     if (!process.env.VERCEL && process.env.CNV_LOCAL === "1") {
       let w;
       try {
-        w = JSON.parse(await readFile(".local.json", "utf8"));
+        w = JSON.parse(await readFile(local + ".json", "utf8"));
       } catch (e) {
         if (e.code !== "ENOENT") throw e;
-        w = newWorld();
+        w = ownerStore ? {} : newWorld();
       }
       const result = await fn(w);
-      if (write) {
-        await writeFile(".local.tmp", JSON.stringify(w), { mode: 0o600 });
-        await rename(".local.tmp", ".local.json");
+      if (write && !result?.skipWrite) {
+        await writeFile(local + ".tmp", JSON.stringify(w), { mode: 0o600 });
+        await rename(local + ".tmp", local + ".json");
       }
       return result;
     }
     let rejected;
     for (let tries = 0; tries < 5; tries++) {
-      const doc = await get(key, {
+      const doc = await get(pathname, {
         access: "private",
         useCache: false,
         headers: { "accept-encoding": "identity" },
       });
-      const w = doc ? await new Response(doc.stream).json() : newWorld();
+      const w = doc
+        ? await new Response(doc.stream).json()
+        : ownerStore
+          ? {}
+          : newWorld();
       const result = await fn(w);
-      if (!write || result?.newGoogle) return result;
+      if (!write || result?.newGoogle || result?.skipWrite) return result;
       let tag = normalize(doc?.blob.etag);
       if (doc) {
         if (!tag || tag === "*") throw Error("Missing revision");
         if (tag !== doc.blob.etag || tag === rejected) {
-          const meta = await head(key);
+          const meta = await head(pathname);
           if (normalize(meta.etag) !== tag) continue;
           tag = meta.etag;
           if (tag === rejected)
@@ -58,7 +64,7 @@ export async function transaction(ctx, fn) {
         }
       }
       try {
-        await put(key, JSON.stringify(w), {
+        await put(pathname, JSON.stringify(w), {
           access: "private",
           addRandomSuffix: false,
           contentType: "application/json",

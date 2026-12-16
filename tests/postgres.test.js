@@ -1,3 +1,4 @@
+import { safeguard } from "../server/funds.js";
 import { social } from "../server/life.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -68,12 +69,8 @@ test(
             (u) => u.sessions[0].hash === digest(String(i)),
           ).p;
           if (action === "state") return p;
-          return act(
-            w,
-            p,
-            { version, action, ...extra },
-            10000 + version * 2000,
-          );
+          const b = { version, action, ...extra };
+          return safeguard(w, p, b, () => act(w, p, b, 10000 + version * 2000));
         },
       );
     const players = Array.from({ length: 100 }, (_, i) => i);
@@ -96,7 +93,7 @@ test(
     assert.equal(a.money + b.money, 50000);
     assert.equal(a.items.paddy + b.items.paddy, 6);
     assert.equal((await db.query("SELECT * FROM cnv.offers")).rowCount, 0);
-    assert.equal((await db.query("SELECT * FROM cnv.ledger")).rowCount, 102);
+    assert.equal((await db.query("SELECT * FROM cnv.ledger")).rowCount, 103);
     await assert.rejects(perform(3, "hoe", 0));
     assert.equal((await perform(3, "state")).version, 1);
     const replay = await Promise.allSettled([

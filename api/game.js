@@ -1,3 +1,4 @@
+import { safeguard } from "../server/funds.js";
 import { social, profile, tour } from "../server/life.js";
 import { widen, initialLand } from "../shared/land.js";
 import { market } from "../server/trade.js";
@@ -35,8 +36,10 @@ export default async function game(req, res) {
       req.method === "POST" &&
         req.headers["content-type"]?.startsWith("application/json") &&
         (!req.headers.origin ||
-          new URL(req.headers.origin).host === req.headers.host) &&
+          req.headers.origin ===
+            (process.env.VERCEL ? "https://" : "http://") + req.headers.host) &&
         b &&
+        typeof b.action === "string" &&
         JSON.stringify(b).length <
           (googleActions.includes(b.action) ? 8192 : 1024),
       "Yêu cầu không hợp lệ",
@@ -120,11 +123,12 @@ export default async function game(req, res) {
         ? w.users.find((o) => o.p.id === ctx.target)?.p
         : null;
       let guest, community;
-      if (a === "social") msg = social(w, u.p, q, b, t);
+      if (a === "social")
+        msg = safeguard(w, u.p, b, () => social(w, u.p, q, b, t));
       if (a === "visit" || (a === "social" && q)) guest = tour(q, t);
       if (a === "neighbors") community = w.users.map((o) => profile(o.p, t));
       if (!auth && !["state", "social", "visit", "neighbors"].includes(a))
-        msg = act(w, u.p, b, t);
+        msg = safeguard(w, u.p, b, () => act(w, u.p, b, t));
       const rates = prices(w, t);
       return {
         p: u.p,
