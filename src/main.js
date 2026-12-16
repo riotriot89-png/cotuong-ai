@@ -89,6 +89,8 @@ const tabs = {
   map: ["Map", "Bản đồ", "M"],
   phone: ["Smartphone", "Điện thoại", "P"],
   guide: ["BookOpen", "Sổ tay", ""],
+  shop: ["Store", "Shop", ""],
+  closet: ["Shirt", "Tủ đồ", ""],
 };
 $("nav").innerHTML = Object.entries(tabs)
   .map(
@@ -399,7 +401,6 @@ async function call(action, extra = {}) {
         );
     } else if (
       dialog.open &&
-      screen !== "account" &&
       !screen.startsWith("google") &&
       screen !== "settings" &&
       screen !== "login" &&
@@ -544,8 +545,8 @@ function go(k, redraw = false) {
     game.sail();
     return;
   }
-  if (k === "personal" || k === "closet") {
-    life.reset(k === "personal" ? "profile" : "closet");
+  if (["account", "shop", "closet"].includes(k)) {
+    life.reset(k);
     k = "life";
     redraw = true;
   }
@@ -622,22 +623,13 @@ function go(k, redraw = false) {
         break;
       }
       case "life":
-        [title, html] = life.render();
-        break;
-      case "account":
-        title = p.name;
-        html =
-          btn("closet", "Tủ đồ", "Shirt") +
-          btn("personal", "Hồ sơ", "UserRound") +
-          row("Vốn hiện có", money(p.money)) +
-          row("Vụ lúa", p.harvests) +
-          row("Tài sản", "Nhà, ruộng" + (p.mill ? ", xưởng" : "")) +
+        [title, html] = life.render(
           (googleLinked
-            ? "<p>✓ Đã liên kết Google</p>"
+            ? "<small>✓ Đã liên kết Google</small>"
             : googleEnabled
               ? btn("googleConnect", "Liên kết Google", "UserRound")
-              : "") +
-          act("logout", "Đăng xuất");
+              : "") + act("logout", "Đăng xuất"),
+        );
         break;
       case "map":
         html =

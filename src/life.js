@@ -55,8 +55,7 @@ const menu = [
   ["board", "cup", "Xếp hạng"],
   ["village", "gate", "Thăm trại"],
   ["inbox", "mail", "Hòm thư"],
-  ["closet", "outfit", "Tủ đồ"],
-  ["profile", "ring4", "Hồ sơ"],
+  ["account", "ring4", "Hồ sơ"],
   ["album", "tank", "Sưu tầm"],
   ["photo", "photo", "Chụp ảnh"],
 ];
@@ -159,6 +158,7 @@ export function community({ get, send, go, now, toast, estate }) {
       if (op === "send") page = "visit";
     }
     if (op === "style") {
+      if (page === "profile") page = "account";
       draft = null;
     }
     if (people)
@@ -190,7 +190,7 @@ export function community({ get, send, go, now, toast, estate }) {
     observeBadges();
   }
   function show(o) {
-    return o.id === player().id ? "tab:profile" : "visit:" + o.id;
+    return o.id === player().id ? "tab:account" : "visit:" + o.id;
   }
   function result(o) {
     return num(o[category]) + " " + cats[category][2];
@@ -305,7 +305,7 @@ export function community({ get, send, go, now, toast, estate }) {
       frame: ["Khung", frames, (i) => portrait({ ...p, ...draft, frame: i })],
       plate: ["Viền tên", plates, (i) => nameBadge({ ...p, plate: i })],
       avatar: [
-        "Hồ sơ",
+        "Khung và viền",
         Array.from({ length: 9 }, (_, i) => (i ? "Ảnh " + i : "Gốc")),
         (i) => portrait({ ...p, ...draft, avatar: i }),
       ],
@@ -326,9 +326,11 @@ export function community({ get, send, go, now, toast, estate }) {
                 ["frame", "Khung"],
                 ["plate", "Viền tên"],
                 ["avatar", "Ảnh và tiểu sử"],
-              ].map(([id, label]) =>
-                button("portrait:" + id, label, inner === id),
-              ),
+              ]
+                .filter(([id]) => page !== "shop" || id !== "avatar")
+                .map(([id, label]) =>
+                  button("portrait:" + id, label, inner === id),
+                ),
             )
           : part === "ride"
             ? tabs(
@@ -359,7 +361,7 @@ export function community({ get, send, go, now, toast, estate }) {
           ? "Miễn phí"
           : goals[o.mode] + " · " + num(o.value);
     const cards = ids
-      .filter((i) => !locked(inner, i) || sku(i))
+      .filter((i) => (page === "shop" ? !!sku(i) : !locked(inner, i)))
       .map((i) => {
         const owned = !locked(inner, i);
         return button(
@@ -411,7 +413,9 @@ export function community({ get, send, go, now, toast, estate }) {
           : page === "profile"
             ? metrics(o)
             : `<span class="wallet">${img("goods/coins")}${num(p.money)} Xu</span>`) +
-        button("save", "Lưu", false, blocked);
+        (page === "shop"
+          ? button("tab:closet", "Mở tủ đồ")
+          : button("save", "Lưu", false, blocked));
     const detail =
       inner === "avatar"
         ? `<label>Danh hiệu<select id="titlePick">${options(
@@ -424,7 +428,7 @@ export function community({ get, send, go, now, toast, estate }) {
           : part === "ride" && garage === 2
             ? "<p>Xuồng dùng ở bến giao hàng.</p>"
             : "";
-    return `<div class="studio"><div class="mirror ${part === "avatar" ? "jewel" : ""}">${portrait({ ...p, ...draft, model: m })}${part === "outfit" ? '<button type="button" class="turnModel" data-life="turn" aria-label="Xoay nhân vật" aria-pressed="' + turned + '"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M8 8L4 5l4-3 M4 5c12-1 18 3 18 7s-4 6-7 6 M16 16l4 3-4 3 M20 19C8 20 2 16 2 12s4-6 7-6"/></svg></button>' : ""}${part !== "avatar" ? '<canvas width="435" height="354" id="fit"></canvas>' : ""}${nameBadge({ ...p, ...draft })}<small>${titles[draft.title]}</small></div><div class="closet">${page === "profile" ? "" : tabs(["outfit", "ride", "pet"].map((k) => button("part:" + k, group[k][0], part === k)))}${filter}<div class="roll">${inner === "avatar" ? detail : ""}<div class="samples ${inner}Set">${cards}</div>${inner === "avatar" ? "" : detail}</div><div class="foot">${foot}</div></div></div>`;
+    return `<div class="studio"><div class="mirror ${part === "avatar" ? "jewel" : ""}">${portrait({ ...p, ...draft, model: m })}${part === "outfit" ? '<button type="button" class="turnModel" data-life="turn" aria-label="Xoay nhân vật" aria-pressed="' + turned + '"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M8 8L4 5l4-3 M4 5c12-1 18 3 18 7s-4 6-7 6 M16 16l4 3-4 3 M20 19C8 20 2 16 2 12s4-6 7-6"/></svg></button>' : ""}${part !== "avatar" ? '<canvas width="435" height="354" id="fit"></canvas>' : ""}${nameBadge({ ...p, ...draft })}<small>${titles[draft.title]}</small></div><div class="closet">${page === "profile" ? "" : tabs((page === "shop" ? ["outfit", "ride", "avatar"] : ["outfit", "ride", "pet"]).map((k) => button("part:" + k, group[k][0], part === k)))}${filter}<div class="roll">${inner === "avatar" ? detail : ""}<div class="samples ${inner}Set">${cards || empty("outfit", "Chưa có món nào đang mở")}</div>${inner === "avatar" ? "" : detail}</div><div class="foot">${foot}</div></div></div>`;
   }
 
   function album(p) {
@@ -432,16 +436,46 @@ export function community({ get, send, go, now, toast, estate }) {
       stage = tree(p, now());
     return `<div class="roll"><div class="aquarium">${rares.map((n, i) => (p.album?.[i] ? `<div style="--i:${i}">${art("rare" + i)}</div>` : "")).join("")}${!o.fish ? "Thả lưới để đón cá hiếm đầu tiên" : ""}</div><div class="species">${rares.map((n, i) => `<span class="${p.album?.[i] ? "" : "missing"}">${art("rare" + i)}${n} × ${p.album?.[i] || 0}</span>`).join("")}</div><div class="tree">${art("tree" + stage)}<span><b>Cây đa · Ngày ${o.days}</b><p>${stage === 3 ? "Đã thành cổ thụ" : "Lớn thêm vào ngày " + [3, 7, 30][stage]}</p></span>${button("sound", sound ? "Tắt tiếng dế" : "Bật tiếng dế")}</div><div class="awards">${titles.map((n, i) => `<div class="${o.badges[i] ? "" : "missing"}">${art(["gate", "gift", "tree3", "cup", "rare2", "ride3"][i])}<b>${n}</b><small>${["Lập nghiệp", "Giúp một trại", "Mở thêm đất", "Thu 5 vụ", "Cá hiếm đầu tiên", "Bán 50.000 Xu"][i]}</small></div>`).join("")}</div></div>`;
   }
-  function render() {
+  function overview(p, controls) {
+    const o = stats(p, now()),
+      size = p.land?.size ?? 24;
+    const fields = [
+      ["Số dư", num(p.money) + " Xu"],
+      ["Tổng tài sản", num(o.worth) + " Xu"],
+      ["Doanh thu", num(o.sales) + " Xu"],
+      ["Diện tích", size + " × " + size],
+      ["Vụ lúa", num(p.harvests ?? 0)],
+      ["Lượt thu hoạch", num(p.seasons ?? p.harvests ?? 0)],
+      ["Cá hiếm", num(o.fish)],
+      ["Giúp trại", num(p.helps ?? 0)],
+    ];
+    return `<div class="studio"><div class="mirror">${portrait(p)}<canvas width="435" height="354" id="fit"></canvas>${nameBadge(p)}<small>${titles[p.title || 0]}</small></div>
+    <div class="dossier"><div class="intro"><strong>Hồ sơ</strong><span>Ngày thứ ${o.days} · ♥ ${o.hearts}</span></div>
+    <div class="roll"><p>${safe(p.bio || "Chưa có tiểu sử")}</p>
+    <div class="farmStats">${fields.map(([label, value]) => `<div>${label}<b>${value}</b></div>`).join("")}</div></div>
+    <div class="accountActions">${button("tab:profile", "Chỉnh hồ sơ")}${controls}</div></div></div>`;
+  }
+  function render(controls) {
     const p = player();
+    const headings = {
+      account: "Hồ sơ",
+      profile: "Chỉnh hồ sơ",
+      shop: "Shop",
+      closet: "Tủ đồ",
+    };
+    if (Object.hasOwn(headings, page)) {
+      const content = page === "account" ? overview(p, controls) : style(p);
+      return [
+        headings[page],
+        `<div id="life" class="standalone"><div class="sheet ${page === "closet" ? "wardrobe" : page}">${content}</div></div>`,
+      ];
+    }
     const body = {
       board,
       village,
       visit: tour,
       write: compose,
       inbox: mail,
-      closet: style,
-      profile: style,
       album,
       photo: () =>
         '<canvas id="postcard"></canvas>' +
@@ -450,7 +484,7 @@ export function community({ get, send, go, now, toast, estate }) {
     const active = ["visit", "write"].includes(page) ? "village" : page;
     return [
       menu.find((o) => o[0] === active)[2],
-      `<div id="life"><div class="rail">${menu.map(([k, icon, label]) => button("tab:" + k, art(icon) + label + (k === "inbox" && p.letters?.length ? " •" : ""), active === k)).join("")}</div><div class="sheet ${page === "closet" ? "wardrobe" : page}">${body[page](p)}</div></div>`,
+      `<div id="life"><div class="rail">${menu.map(([k, icon, label]) => button("tab:" + k, art(icon) + label + (k === "inbox" && p.letters?.length ? " •" : ""), active === k)).join("")}</div><div class="sheet ${page}">${body[page](p)}</div></div>`,
     ];
   }
   function mounted() {
@@ -463,7 +497,7 @@ export function community({ get, send, go, now, toast, estate }) {
         {
           ...player(),
           ...draft,
-          ride: part === "outfit" ? 0 : draft.ride,
+          ride: page === "account" || part === "outfit" ? 0 : draft.ride,
         },
         part === "outfit" && turned,
       );
@@ -488,6 +522,10 @@ export function community({ get, send, go, now, toast, estate }) {
         if (!owns(player(), type, draft[type]))
           draft[type] = player()[type] || 0;
     if (op === "tab") {
+      if (["closet", "account", "profile"].includes(key)) {
+        reset(key);
+        return redraw();
+      }
       page = key;
       part = key === "profile" ? "avatar" : "outfit";
       portraitTab = "avatar";
@@ -507,8 +545,10 @@ export function community({ get, send, go, now, toast, estate }) {
     else if (op === "cancel") page = "visit";
     else if (op === "write") page = "write";
     else if (op === "wear") fashion = key;
-    else if (op === "part") part = key;
-    else if (op === "garage") garage = Number(key);
+    else if (op === "part") {
+      part = key;
+      if (page === "shop" && key === "avatar") portraitTab = "frame";
+    } else if (op === "garage") garage = Number(key);
     else if (op === "portrait") portraitTab = key;
     else if (op === "pick") {
       draft[

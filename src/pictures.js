@@ -2,6 +2,8 @@ import { timing, cropJobs } from "../shared/workers";
 import { goods } from "../shared/trade";
 import { crops } from "../shared/rice";
 const paths = {
+  shop: "hud/basket",
+  closet: "life/outfit",
   market: "hud/market",
   exchange: "cart",
   dock: "boat",

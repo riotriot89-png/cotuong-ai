@@ -56,5 +56,5 @@
 
 ## Tủ đồ và quyền quản trị
 
-- Tủ đồ gồm trang phục, xe và thú cưng. Hồ sơ là trang riêng cho ảnh, danh hiệu, tiểu sử, khung và viền tên. Khi lưu style, giữ nguyên lựa chọn của trang còn lại.
+- Shop và Tủ đồ mở riêng từ thanh dưới, sau Sổ tay. Shop chỉ hiện món đang phát hành, Tủ đồ chỉ hiện lựa chọn đã có. Bấm tên mở hồ sơ toàn thân với thống kê, chỉnh hồ sơ, liên kết Google và đăng xuất. Tủ đồ gồm trang phục, xe và thú cưng. Hồ sơ là trang riêng cho ảnh, danh hiệu, tiểu sử, khung và viền tên. Khi lưu style, giữ nguyên lựa chọn của trang còn lại.
 - Chỉ API owner sau xác thực mới được đặt ownerTarget. Kick xóa các phiên, khóa tài khoản chặn đăng nhập cả mật khẩu và Google cho đến khi mở khóa. Giữ banned và ownerRevision ở cấp tài khoản, ngoài dữ liệu nhân vật công khai. Tặng Xu phải tăng số dư và lịch sử trong cùng giao dịch, không tăng doanh thu. Mọi thao tác quản lý đều đối chiếu ownerRevision và ghi nhật ký.

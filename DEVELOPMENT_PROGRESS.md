@@ -103,3 +103,8 @@ Khách thấy tranh riêng, thông báo phi thương mại và biểu mẫu đă
 - Tách hai trang và phạm vi lưu. Thêm 40 món pixel chưa phát hành gồm 12 áo, 8 quần hoặc váy, 8 đôi giày, 4 kiểu tóc, 4 kính và 4 mũ. [Xem 12 cách phối](docs/wardrobe.png). Mở từng món trong Kho phát hành. Giá áo mặc định bắt đầu ở 58.500 Xu, cao hơn vốn 35.000 Xu của trại mới.
 - Quản trị có thể kết thúc mọi phiên, khóa, mở khóa và tặng Xu theo tài khoản. Máy chủ thu hồi phiên ngay. Tab đang mở kiểm tra mỗi 30 giây và khi quay lại. Đối chiếu phiên bản quản lý riêng để người chơi vẫn có thể canh tác khi quản trị mở bảng.
 - Build đạt. 60 kiểm thử đạt, bỏ qua 1 kiểm thử PostgreSQL do chưa có máy chủ thử nghiệm. Chromium cục bộ ở 568 × 320, 844 × 336 và 1366 × 768 đã thử chuyển trang, xoay nhân vật, lưu tiểu sử và thú cưng. Đã thử cả bốn nút quản lý và kiểm tra nhật ký với tài khoản tạm. API cục bộ thu 5 kg bắp, bán 1 kg, cuốc, gieo, tưới và thu 6 kg lúa sau 45 giây. Chưa thử thiết bị thật, Google thật, cân bằng dài hạn hoặc Production.
+
+## Thanh công cụ và hồ sơ toàn thân
+
+- Đặt Shop và Tủ đồ cạnh Sổ tay. Shop có trang phục, phương tiện, khung và viền đang phát hành. Chọn món đã sở hữu ở Tủ đồ hoặc chỉnh khung và viền trong Chỉnh hồ sơ. Bấm tên hiển thị nhân vật toàn thân cùng tiểu sử, thống kê và tài khoản. Trang quản trị đặt nút Tặng Xu ở cột Quản lý cạnh tên.
+- Kiểm tra Chromium ở 568 × 320, 844 × 336 và 1366 × 768. Đã thử lưu tiểu sử, mua áo 6.500 Xu, mặc, lưu và tải lại. Build đạt, 60 kiểm thử đạt, 1 kiểm thử PostgreSQL bỏ qua. Chưa dùng tài khoản Google thật.
