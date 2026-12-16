@@ -1,3 +1,4 @@
+import { fruit } from "./rice.js";
 export const contract = 15 * 60 * 1000;
 export const roles = {
   grain: "Gặt lúa",
@@ -26,20 +27,22 @@ export function slots(p) {
 }
 export const cropJobs = (k) => [
   "water",
-  ...(["wheat", "paddy"].includes(k)
-    ? ["grain"]
-    : [
-          "carrot",
-          "pumpkin",
-          "potato",
-          "watermelon",
-          "eggplant",
-          "tomato",
-          "cabbage",
-          "strawberry",
-        ].includes(k)
-      ? ["roots"]
-      : []),
+  ...(Object.hasOwn(fruit, k)
+    ? ["orchard"]
+    : ["wheat", "paddy"].includes(k)
+      ? ["grain"]
+      : [
+            "carrot",
+            "pumpkin",
+            "potato",
+            "watermelon",
+            "eggplant",
+            "tomato",
+            "cabbage",
+            "strawberry",
+          ].includes(k)
+        ? ["roots"]
+        : []),
 ];
 export const jobAt = (k) =>
   k === "pond" ? "pond" : k === "palm" || k === "mango" ? "orchard" : "pen";

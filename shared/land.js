@@ -28,8 +28,8 @@ export const catalog = {
   mill: ["Xưởng xay", 3, 3, 0],
 };
 export const production = {
-  mango: ["mango", 3, 120, 0],
-  palm: ["coconut", 2, 150, 0],
+  mango: ["mango", 3, 240, 0],
+  palm: ["coconut", 2, 300, 0],
   pond: ["fish", 3, 100, 1],
   coop: ["eggs", 5, 60, 1],
   barn: ["milk", 4, 100, 2],

@@ -108,3 +108,9 @@ Khách thấy tranh riêng, thông báo phi thương mại và biểu mẫu đă
 
 - Đặt Shop và Tủ đồ cạnh Sổ tay. Shop có trang phục, phương tiện, khung và viền đang phát hành. Chọn món đã sở hữu ở Tủ đồ hoặc chỉnh khung và viền trong Chỉnh hồ sơ. Bấm tên hiển thị nhân vật toàn thân cùng tiểu sử, thống kê và tài khoản. Trang quản trị đặt nút Tặng Xu ở cột Quản lý cạnh tên.
 - Kiểm tra Chromium ở 568 × 320, 844 × 336 và 1366 × 768. Đã thử lưu tiểu sử, mua áo 6.500 Xu, mặc, lưu và tải lại. Build đạt, 60 kiểm thử đạt, 1 kiểm thử PostgreSQL bỏ qua. Chưa dùng tài khoản Google thật.
+
+## EXP, trái cây và cập nhật thời trang
+
+- Thêm 80 món ẩn trong Kho phát hành và [36 mẫu phối](docs/fashion.webp). Shop lọc món đã có theo trại. Ô tô lớn hơn 12%, tăng nhẹ tỷ lệ tài xế và giữ xe trong khung thử.
+- Cấp 1–17 dựa trên EXP từng cây. Thêm 16 loại trái cây, tăng gấp đôi thời gian gốc các vụ mới của cây cũ, giữ hẹn chín đang lưu. Sổ tay có 4 mục và bảng 29 loại cây. Chợ và đơn điện thoại chỉ giao dịch với thương lái. Chủ lô cũ nhận lại lúa trong Túi đồ.
+- Đã chạy build, kiểm thử Node với PostgreSQL 17 cục bộ, đối chiếu giá trong 120 phiên, thử Chromium ở 568 × 320, 844 × 336 và 1366 × 768. Đã thử mua, nhận miễn phí, lưu áo, thu bắp lấy EXP, danh sách giống, bảng Sổ tay và kiểm tra hình 12 ô tô. Chưa thử máy thật và cân bằng dài hạn với cộng đồng.

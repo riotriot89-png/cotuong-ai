@@ -37,19 +37,17 @@ test("Seed refund uses basis, batch sowing reconciles every plot and sales match
   assert.equal(p.sales, unit * 2);
   assert.equal(p.items.corn, 0);
 });
-test("A market transfer balances both ledger entries and consumes the listing", () => {
+test("Only an owner can reclaim retired stock, once, without a cash transfer", () => {
   const { w, p, q, perform } = fixture();
-  receive(p, "paddy", 6, 9000);
-  perform(p, "list", 5000, { price: 19000 });
-  perform(q, "take", 8000, { id: w.offers[0].id });
-  assert.equal(w.offers.length, 0);
+  w.offers.push({ owner: p.id, id: "old", price: 19000, basis: 9000 });
+  assert.throws(() => perform(q, "take", 5000, { id: "old" }));
+  assert.throws(() => perform(q, "cancel", 5000, { id: "old" }));
+  perform(p, "cancel", 5000, { id: "old" });
+  assert.throws(() => perform(p, "cancel", 8000, { id: "old" }));
   assert.equal(p.money + q.money, 70000);
-  assert.deepEqual(
-    report(w)
-      .ledger.slice(0, 2)
-      .map((row) => row.delta),
-    [-19000, 19000],
-  );
+  assert.equal(p.items.paddy, 6);
+  assert.equal(p.basis.paddy, 9000);
+  assert.equal(w.offers.length, 0);
 });
 test("Only a completed delivery credits the wallet once", () => {
   const { w, p, perform } = fixture();

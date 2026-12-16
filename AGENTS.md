@@ -35,7 +35,7 @@
 
 ## Bảo vệ Xu và quản trị
 
-- Mọi thao tác act và social trong api/game.js phải qua safeguard của server/funds.js trong cùng giao dịch lưu trữ. Máy chủ tính giá, số lượng, thời hạn, quyền và số dư. Khi thêm nguồn thu phải thêm quy tắc đối chiếu nguồn thu, kho và sổ giao dịch. Khi mua lô, ghi hai dòng take và soldLot theo cùng ID lô. Không bỏ kiểm tra phiên bản, ghi có điều kiện của Blob hay khóa hàng của PostgreSQL.
+- Mọi thao tác act và social trong api/game.js phải qua safeguard của server/funds.js trong cùng giao dịch lưu trữ. Máy chủ tính giá, số lượng, thời hạn, quyền và số dư. Khi thêm nguồn thu phải thêm quy tắc đối chiếu nguồn thu, kho và sổ giao dịch. Chặn list và take. Chỉ chủ lô cũ được nhận lại lúa qua cancel, giữ nguyên giá vốn. Không bỏ kiểm tra phiên bản, ghi có điều kiện của Blob hay khóa hàng của PostgreSQL.
 - /admintdd là trang quản lý người chơi, báo cáo và phát hành vật phẩm, dùng public/admintdd.html, public/owner.js và api/owner.js. Production lưu tài khoản quản trị riêng trong Blob riêng tư, kể cả khi trại chuyển sang PostgreSQL. Không công khai CNV_ADMIN_SETUP, không dùng tiền tố VITE_ và không lưu mã thật trong repo. Chủ dự án tự lấy mã ở Vercel Production và đặt tài khoản, mật khẩu dài từ 14 ký tự trên trang lần đầu. Có thể gỡ biến sau khi tạo xong. Đổi mã không đặt lại tài khoản đã lập. Không dùng lại mật khẩu trong chat.
 - Chỉ máy chủ được chọn kho quản trị và bật ownerReport. Không nhận các cờ này từ trình duyệt. Mỗi lần đăng nhập thay phiên cũ, hết hạn sau 30 phút. Không đưa thông tin đăng nhập, phiên hay thư vào báo cáo. Thử luồng quản trị với dữ liệu tạm trong tests/owner.test.js, không lập tài khoản thử ở Production.
 
@@ -56,5 +56,11 @@
 
 ## Tủ đồ và quyền quản trị
 
-- Shop và Tủ đồ mở riêng từ thanh dưới, sau Sổ tay. Shop chỉ hiện món đang phát hành, Tủ đồ chỉ hiện lựa chọn đã có. Bấm tên mở hồ sơ toàn thân với thống kê, chỉnh hồ sơ, liên kết Google và đăng xuất. Tủ đồ gồm trang phục, xe và thú cưng. Hồ sơ là trang riêng cho ảnh, danh hiệu, tiểu sử, khung và viền tên. Khi lưu style, giữ nguyên lựa chọn của trang còn lại.
+- Shop và Tủ đồ mở riêng từ thanh dưới, sau Sổ tay. Shop chỉ hiện món đang phát hành chưa sở hữu, Tủ đồ chỉ hiện lựa chọn đã có. Bấm tên mở hồ sơ toàn thân với thống kê, chỉnh hồ sơ, liên kết Google và đăng xuất. Tủ đồ gồm trang phục, xe và thú cưng. Hồ sơ là trang riêng cho ảnh, danh hiệu, tiểu sử, khung và viền tên. Khi lưu style, giữ nguyên lựa chọn của trang còn lại.
 - Chỉ API owner sau xác thực mới được đặt ownerTarget. Kick xóa các phiên, khóa tài khoản chặn đăng nhập cả mật khẩu và Google cho đến khi mở khóa. Giữ banned và ownerRevision ở cấp tài khoản, ngoài dữ liệu nhân vật công khai. Tặng Xu phải tăng số dư và lịch sử trong cùng giao dịch, không tăng doanh thu. Mọi thao tác quản lý đều đối chiếu ownerRevision và ghi nhật ký.
+
+## Cấp, cây và thời trang
+
+- Dùng progressXP và awardXP trong shared/rice.js. Cấp chỉ dựa trên EXP, giữ số vụ cho huy hiệu. Máy chủ kiểm tra cấp khi gieo từng ô và quét nhiều ô. Không tính lại giờ chín đã lưu. Sổ tay ở src/guide.js lấy dữ liệu từ cây và công trình. Thay đổi giá hoặc thời gian phải kiểm tra bảng này.
+- 16 giống trái cây từ cấp 2 đến 17 bán cho ba thương lái. Đơn điện thoại cũng của thương lái. Không mở lại giao dịch lúa giữa người chơi. Không xóa lô tồn của chủ trại.
+- src/fashion.js vẽ áo từ ID 21, quần và giày từ 17, mũ từ 13. Giữ thứ tự theo shared/shop.js. Giữ trang bị, quyền đối với đồ ẩn và giá do chủ game đặt.

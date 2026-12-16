@@ -82,10 +82,12 @@ export function configure(w, b) {
   w.shopRevision = revision + 1;
   return { revision: w.shopRevision };
 }
-export function storefront(w) {
+export function storefront(w, player) {
   return Object.fromEntries(
     inventory(w)
-      .filter((o) => o.mode !== "hidden")
+      .filter(
+        (o) => o.mode !== "hidden" && (!player || !owns(player, o.type, o.id)),
+      )
       .map(({ key, mode, value }) => [key, { mode, value }]),
   );
 }

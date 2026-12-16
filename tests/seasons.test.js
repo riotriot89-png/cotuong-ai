@@ -99,11 +99,10 @@ test("a legacy overfull farm can sell, then retry harvest without duplicate paym
   assert.equal(p.basis.corn, 7000);
   assert.throws(() => run("harvest"));
 });
-test("listing reserves space and a buyer cannot exceed capacity", () => {
+test("Retired stock retains its reserved space until reclaimed", () => {
   const { w, p, run } = start();
-  receive(p, "paddy", 6, 9000);
   receive(p, "eggs", 41, 0);
-  run("list", { price: 21000 });
+  w.offers.push({ owner: p.id, basis: 9000, id: "old" });
   const id = w.offers[0].id;
   assert.equal(storage(p, w.offers).free, 0);
   assert.throws(() => run("seed"), /Kho thiếu/);
@@ -112,7 +111,7 @@ test("listing reserves space and a buyer cannot exceed capacity", () => {
   receive(q, "eggs", 42, 0);
   assert.throws(
     () => act(w, q, { action: "take", id, version: 0 }, 5000),
-    /Kho thiếu/,
+    /không hợp lệ/,
   );
   assert.equal(q.money, 35000);
   assert.equal(p.money, 35000);
@@ -181,7 +180,7 @@ test("storm delays growing, flood and drought cost energy, nothing is removed of
     run(action, { ack: turn }, t);
     assert.equal(p.energy, 100 - spent);
     if (action === "water")
-      assert.equal(p.plots[0].ready, t + 35000 + (turn === 0 ? 20000 : 0));
+      assert.equal(p.plots[0].ready, t + 70000 + (turn === 0 ? 20000 : 0));
   }
   const { p, run } = start();
   p.seasons = 4;

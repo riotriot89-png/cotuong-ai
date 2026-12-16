@@ -24,7 +24,7 @@ export function fitting(cv, p, back = false) {
   const start = performance.now();
   animate(cv, (c, t, w, h) => {
     c.translate(w / 2, h - 39);
-    const zoom = p.ride >= 17 ? 2.38 : p.ride ? 2.5 : 2.81;
+    const zoom = p.ride >= 13 ? 2.18 : p.ride ? 2.5 : 2.81;
     c.scale(zoom, zoom);
     c.fillStyle = "#373c294d";
     c.beginPath();

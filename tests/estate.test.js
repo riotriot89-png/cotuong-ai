@@ -99,7 +99,7 @@ test("legacy fields survive layout changes, added plot and sweep settle together
   assert.equal(p.money, 9000);
   run("sweep", { cells: [1, 6], task: "water" });
   assert.throws(() => run("sweep", { cells: [1, 6], task: "harvest" }));
-  run("sweep", { cells: [1, 6], task: "harvest" }, 36000);
+  run("sweep", { cells: [1, 6], task: "harvest" }, 71000);
   assert.equal(p.items.corn, 10);
 });
 test("production requires ownership, food and time; upgrade and pickup exactly once", () => {

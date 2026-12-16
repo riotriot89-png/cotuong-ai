@@ -74,12 +74,15 @@ test("resize exactly once for every legacy tier, keep current batches and stored
 test("all crops use timed harvests, tracked cost and illustrations", () => {
   for (const [crop, c] of Object.entries(crops)) {
     const { p, run } = setup();
+    p.money = 500000;
+    p.xp = 80000;
     run("hoe");
     run("sow", { crop });
     run("water");
     assert.throws(() => run("harvest", {}, c.ms - 1));
     run("harvest", {}, 1);
     assert.equal(p.items[crop], c.yield);
+    assert.equal(p.xp, 80000 + c.xp);
     assert.equal(p.basis[crop], crop === "paddy" ? 0 : c.cost);
     if (crop !== "paddy") assert.ok(existsSync("public/" + crop + ".webp"));
   }

@@ -1,7 +1,8 @@
+import { fruit } from "../shared/rice.js";
 import { fishStock } from "../shared/orchard.js";
 import { buyers, goods, items, period, shareOfCost } from "../shared/trade.js";
 // A shared cycle of lean and busy sessions, with independent bids per buyer.
-// Each product has a different phase. No mutable timer or background job.
+// Orchard fruit shares a narrower price cycle so a higher tier always earns more per kg.
 const cycle = [74, 108, 53, 24, 66, 97, 131, 80, 46, 95, 115, 64];
 function hash(n) {
   let x = Math.imul(n ^ (n >>> 16), 0x45d9f3b);
@@ -9,13 +10,17 @@ function hash(n) {
   return (x ^ (x >>> 16)) >>> 0;
 }
 function bid(item, id, turn) {
-  const key = items.indexOf(item);
+  const fresh = Object.hasOwn(fruit, item);
+  const key = fresh ? items.indexOf("guava") : items.indexOf(item);
   const popular = buyers[id].likes.includes(item);
   const wave = cycle[(turn + key * 5) % cycle.length];
   const pulse = hash(turn * 64 + key * 3 + id);
   const ratio = Math.max(14, wave + (popular ? 8 : -9) + (pulse % 34) - 17);
   const limit = (popular ? 12 : 5) + ((pulse >>> 12) % 10);
-  return { ratio, limit };
+  return {
+    ratio: fresh ? Math.round(100 + (ratio - 90) * 0.45) : ratio,
+    limit,
+  };
 }
 export function market(p, prices, t) {
   const turn = Math.floor(t / period);
@@ -150,7 +155,17 @@ function requests(p, turn, quotes) {
     const paid = p.filled?.turn === turn ? p.filled.units[index] : undefined;
     const done = paid !== undefined;
     const unit = paid ?? Math.round((ref * (100 + bonus)) / 100);
-    return { index, item, quantity, bonus, ref, unit, done, customer: next(8) };
+    next(8); // Keep later orders stable for sessions spanning the merchant change.
+    return {
+      index,
+      item,
+      quantity,
+      bonus,
+      ref,
+      unit,
+      done,
+      customer: buyers.findIndex((b) => b.likes.includes(item)),
+    };
   });
 }
 export function fulfill(p, b, w, t, rates, check, need) {

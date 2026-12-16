@@ -14,7 +14,7 @@ test("all trading destinations are reachable without walking through obstacles",
 test("village trading area has no plot collisions or farm destinations", () => {
   assert.deepEqual(
     Object.keys(sites).filter((k) => sites[k][0] !== null),
-    ["market", "exchange", "dock", "kitchen"],
+    ["market", "dock", "kitchen"],
   );
   for (const x of [472, 664, 856])
     for (const y of [568, 744]) {

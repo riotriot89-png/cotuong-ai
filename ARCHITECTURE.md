@@ -1,6 +1,6 @@
 # Kiến trúc hiện tại
 
-Vite đóng gói HUD DOM và Canvas 2D. Vòng vẽ nằm trong src/world.js. Camera giữ các mảng địa hình 256 × 256 quanh vùng nhìn thấy. src/farm.js tính đường trên lưới 8 đơn vị, vẽ vật thể theo phép chiếu chéo và dùng chung tọa độ va chạm với src/world.js. Atlas nhân vật dựng một lần. Máy chủ Node tại api/game.js kiểm tra phiên cookie HttpOnly, băm mật khẩu scrypt với salt riêng và trả về hồ sơ của chính người chơi cùng sổ lệnh công khai.
+Vite đóng gói HUD DOM và Canvas 2D. Vòng vẽ nằm trong src/world.js. Camera giữ các mảng địa hình 256 × 256 quanh vùng nhìn thấy. src/farm.js tính đường trên lưới 8 đơn vị, vẽ vật thể theo phép chiếu chéo và dùng chung tọa độ va chạm với src/world.js. Atlas nhân vật dựng một lần. Máy chủ Node tại api/game.js kiểm tra phiên cookie HttpOnly, băm mật khẩu scrypt với salt riêng và trả về hồ sơ của chính người chơi cùng báo giá thương lái và mã lô cũ của chính trại.
 
 Mọi biến động kinh tế qua server/economy.js. Phiên bản hồ sơ ngăn gửi lại lệnh đã thành công. server/store.js tuần tự hóa nội bộ và ghi có điều kiện theo ETag giữa các phiên bản hàm. Thử lại từ bản đọc mới khi xung đột. Blob riêng cnv/v1/live.json và preview.json nằm ngoài đường dẫn các ứng dụng cũ. Không chia sẻ khóa production với mã preview thiếu tin cậy.
 
@@ -23,6 +23,6 @@ server/trade.js tạo sáu đơn dựa vào ID trại và phiên. Máy chủ tí
 
 ## PostgreSQL tùy chọn
 
-Khi CNV_STORAGE là postgres, server/store.js chọn server/postgres.js. Mỗi trại dùng một dòng JSONB riêng. Chỉ đọc hồ sơ phù hợp theo phiên, tên, định danh Google hoặc người bán của lô. Cập nhật đồng thời dùng khóa dòng theo thứ tự cố định, khóa thị trường trước khi thay đổi cung, ký gửi hay đếm đăng ký. Bản ghi chợ, ví hai bên và sổ giao dịch thay đổi cùng giao dịch PostgreSQL. Máy chủ giữ giới hạn 300 trại và không tự chuyển về Blob khi PostgreSQL gặp lỗi.
+Khi CNV_STORAGE là postgres, server/store.js chọn server/postgres.js. Mỗi trại dùng một dòng JSONB riêng. Chỉ đọc hồ sơ phù hợp theo phiên, tên, định danh Google hoặc trại được thăm. Cập nhật đồng thời dùng khóa dòng theo thứ tự cố định, khóa thị trường trước khi thay đổi cung, hoàn lô cũ hay đếm đăng ký. Bản ghi chợ, kho của chủ lô và sổ giao dịch thay đổi cùng giao dịch PostgreSQL. Máy chủ giữ giới hạn 300 trại và không tự chuyển về Blob khi PostgreSQL gặp lỗi.
 
 server/accounts.js xử lý cả đăng nhập truyền thống và Google. server/google.js kiểm tra mã định danh bằng khóa công khai của Google. Chỉ trạng thái đã liên kết được gửi về giao diện. Xem docs/SUPABASE_GOOGLE.md để biết các bước chuyển dữ liệu.

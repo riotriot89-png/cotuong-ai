@@ -1,16 +1,6 @@
 import { workers, slots, present, roles, contract } from "../shared/workers";
-import { goods, shareOfCost } from "../shared/trade";
+import { goods, buyers, shareOfCost } from "../shared/trade";
 import "./phone.css";
-const customers = [
-  "Quán Mạ",
-  "Tiệm Cô Ba",
-  "Bếp Mé Sông",
-  "Chợ Sớm",
-  "Quán Sen",
-  "Bếp Nhà",
-  "Tiệm Mơ",
-  "Ghe Dừa",
-];
 const tabs = [
   ["Đơn hàng", "parcel"],
   ["Người làm", "scooter"],
@@ -88,7 +78,7 @@ export function phone({ now, go, send }) {
         : (total < cost ? "Lỗ " : "Lãi ") + xu(Math.abs(total - cost));
     const confirm = selection?.id === index;
     return `<article class="request ${done ? "fulfilled" : ""}">
-    <div class="customer">${portrait(customer)}${customers[customer]}<em>${done ? "✓ Đã giao" : bonus ? "+" + bonus + "%" : "Giá chợ"}</em></div>
+    <div class="customer"><img class="contact" src="/${buyers[customer].face}.webp" alt="">${buyers[customer].name}<em>${done ? "✓ Đã giao" : bonus ? "+" + bonus + "%" : "Giá chợ"}</em></div>
     <div class="parcel"><img alt="" src="/goods/${item}.webp"><div><strong>${goods[item][0]} × ${n}</strong><small>${done ? "Đã nhận Xu" : owned + " / " + n + " " + goods[item][1]}</small></div>
     <div class="payment"><b>${xu(total)}</b>
     ${done ? "" : `<button data-mobile="order" data-id="${index}" ${ready ? "" : "disabled"}>${!ready ? "Thiếu " + (n - owned) : confirm ? (total < cost ? "Chấp nhận lỗ" : "Xác nhận") : "Giao ngay"}</button>`}</div></div>
@@ -146,7 +136,7 @@ export function phone({ now, go, send }) {
     const html = `<div id="mobile" class="${animation ? "entering" : ""}">
     <div class="statusline"><time class="localtime"></time><i></i><span>▮▮▮ <i></i></span></div>
     <div class="phonehead"><div><strong>${tabs[tab][0]}</strong><small>${header}</small></div><b>${xu(p.money)}</b></div>
-    <div class="stream"><div class="caption">${["Giá so với thương lái cao nhất · Nhận hàng tại trại", "Thời gian mỗi việc · Xây nhà để thuê thêm", "Ví nông trại"][tab]}</div>${content}</div>
+    <div class="stream"><div class="caption">${["Thương lái đến trại · Thưởng tính trên giá cao nhất", "Thời gian mỗi việc · Xây nhà để thuê thêm", "Ví nông trại"][tab]}</div>${content}</div>
     <div class="dock">${tabs.map(([title, icon], i) => `<button data-mobile="tab" data-id="${i}" aria-pressed="${tab === i}"><img alt="" src="/hud/${icon}.webp">${title}</button>`).join("")}</div>
     </div>`;
     animation = false;

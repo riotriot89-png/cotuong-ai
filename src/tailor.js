@@ -1,4 +1,13 @@
 import { pen, ink, cream, gold, skin, blush, red } from "./pixels.js";
+import {
+  fabrics,
+  lower,
+  footwear,
+  jacket,
+  trouser,
+  dress,
+  kicks,
+} from "./fashion.js";
 import { head } from "./head.js";
 
 // Each material has a shadow, midtone and highlight. Preserve shop IDs.
@@ -72,8 +81,9 @@ const shoes = [
 const rust = "#8c2423";
 function shoe(b, id, x, y, back) {
   const { box, oval, line } = b;
-  const base = shoes[id];
-  const boot = [2, 5, 8, 9, 11, 14, 16].includes(id);
+  const style = footwear[id - 17];
+  const base = style?.[1] ?? shoes[id];
+  const boot = style?.[3] === "boot" || [2, 5, 8, 9, 11, 14, 16].includes(id);
   if (boot) {
     box(x - 3, y - 9, 7, 7, ink);
     box(x - 2, y - 8, 5, 5, base);
@@ -98,7 +108,8 @@ function shoe(b, id, x, y, back) {
     box(x - 2, y, 7, 1, cream);
     line(id === 1 ? red : cream, 0, x - 1, y - 4, x, y - 3);
   } else box(x - 2, y, 7, 1, id === 0 ? "#6f3823" : "#492126");
-  if (id >= 9) {
+  if (style) kicks(b, style, x, y, back);
+  else if (id >= 9) {
     const trim = [
       cream,
       ink,
@@ -120,8 +131,9 @@ function shoe(b, id, x, y, back) {
 function legs(b, p, show, back, step, lift, bend, seat) {
   const { line, poly, box } = b;
   const kind = p.pants || 0,
-    skirt = [3, 6, 8, 12, 14].includes(kind);
-  const [dark, main, light] = pants[kind];
+    cut = lower[kind - 17],
+    skirt = cut?.skirt || [3, 6, 8, 12, 14].includes(kind);
+  const [dark, main, light] = cut?.colors ?? pants[kind];
   function leg(s) {
     const seated = !!seat;
     const swing = s * (back ? -1 : 1) * step.x;
@@ -142,12 +154,13 @@ function legs(b, p, show, back, step, lift, bend, seat) {
         line(skin, 1, kx + 1, ky, x + 1, y - 3);
       }
       if (!skirt) {
-        const short = kind === 13 || kind === 2 || kind === 5;
+        const short =
+          cut?.style === "short" || kind === 13 || kind === 2 || kind === 5;
         const endX = short ? kx : x,
           endY = short ? ky + (kind === 5 ? -1 : 1) : y - 5;
         const path = [start, -19 - lift + bend, kx, ky, endX, endY];
-        line(ink, [4, 9, 15].includes(kind) ? 5 : 4, ...path);
-        line(dark, [4, 9, 15].includes(kind) ? 4 : 3, ...path);
+        line(ink, cut?.wide || [4, 9, 15].includes(kind) ? 5 : 4, ...path);
+        line(dark, cut?.wide || [4, 9, 15].includes(kind) ? 4 : 3, ...path);
         line(main, 2, ...path);
         line(light, 0, start + 1, -17 - lift, kx + 2, ky);
         box(endX - 3, endY, 7, 2, dark);
@@ -169,7 +182,9 @@ function legs(b, p, show, back, step, lift, bend, seat) {
             endX + s * 2,
             endY,
           );
-        if (!short) line(dark, 0, kx - 2, ky - 1, kx, ky, kx - 2, ky + 1);
+        if (cut)
+          trouser(b, cut, kx, ky, endX, endY, s, start, -17 - lift + bend);
+        else if (!short) line(dark, 0, kx - 2, ky - 1, kx, ky, kx - 2, ky + 1);
       }
     }
     if (show("shoes")) shoe(b, p.shoes || 0, x, y, back);
@@ -177,6 +192,7 @@ function legs(b, p, show, back, step, lift, bend, seat) {
   if (!seat) leg(back ? -1 : 1);
   leg(back ? 1 : -1);
   if (show("pants") && skirt) {
+    if (cut) return dress(b, cut, seat, step, lift, bend);
     const right = seat ? Math.max(14, seat.foot.x + 6) : 12;
     poly(ink, -7, -20, 7, -20, right, -10, right, -8, 0, -6, -12, -8);
     poly(main, -6, -19, 6, -19, right - 2, -10, right - 2, -9, 0, -7, -10, -9);
@@ -193,8 +209,10 @@ function blouse(b, p, only, back, step, seat, bend) {
   const { line, box, poly, oval, flower } = b;
   const top = p.outfit || 0,
     male = p.model === "m";
-  const [dark, base, lit] =
-    top >= 9
+  const fabric = fabrics[top - 21];
+  const [dark, base, lit] = fabric
+    ? fabric.colors
+    : top >= 9
       ? modern[top - 9]
       : shirts[top || (p.coat ? 8 + p.coat : male ? 12 : 0)];
   const long = [1, 4, 5, 7].includes(top);
@@ -217,7 +235,8 @@ function blouse(b, p, only, back, step, seat, bend) {
       sy = -13;
     const ex = Math.round((sx + x) / 2),
       ey = Math.round((sy + y) / 2) + (reach ? 2 : 0);
-    const rolled = [0, 2, 6, 12, 15, 19].includes(top);
+    const rolled =
+      fabric?.sleeve === "short" || [0, 2, 6, 12, 15, 19].includes(top);
     const cuffX = reach ? x - 4 : Math.round(x + (ex - x) * 0.45),
       handY = reach ? y : y - 4;
     if (!only) {
@@ -231,6 +250,22 @@ function blouse(b, p, only, back, step, seat, bend) {
     line(dark, 3, ...path);
     line(top === 9 || top === 13 ? cream : base, 2, ...path);
     line(lit, 1, sx - 1, sy, ex - 1, ey - 1);
+    if (fabric) {
+      const accent = fabric.colors[3];
+      if (fabric.sleeve === "puff") {
+        oval(ex, ey, 5, 5, ink);
+        oval(ex, ey, 4, 4, base);
+        line(lit, 1, ex - 2, ey - 1, ex, ey - 3);
+      }
+      if (fabric.sleeve === "stripe") {
+        line(accent, 0, sx, sy - 2, ex, ey - 2, cuffX, handY - 1);
+        box(ex - 2, ey, 5, 2, lit);
+      }
+      if (fabric.sleeve === "contrast") line(accent, 2, ...path);
+      if (!reach)
+        box((rolled ? ex : cuffX) - 2, (rolled ? ey : handY) + 2, 5, 1, accent);
+      return;
+    }
     if (rolled) {
       if (reach) line(male ? cream : lit, 0, ex, ey - 2, ex, ey + 2);
       else box(ex - 2, ey + 1, 5, 1, male ? cream : lit);
@@ -346,7 +381,8 @@ function blouse(b, p, only, back, step, seat, bend) {
       box(3, y + 2, 1, 3, "#fa8125");
     } else box(4, -4, 2, 2, gold);
   }
-  if (top >= 9) {
+  if (fabric) jacket(b, fabric, back, step, seat);
+  else if (top >= 9) {
     const lime = "#baff39";
     box(-6, -13, 13, 14, base);
     box(-7, 0, 15, 2, dark);

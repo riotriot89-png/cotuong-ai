@@ -1,5 +1,5 @@
 import { fishStock } from "./orchard.js";
-import { crops } from "./rice.js";
+import { crops, fruit } from "./rice.js";
 // The same 90-second session applies to every account. Quantities are per farm.
 export const period = 90000;
 export const buyers = [
@@ -39,6 +39,7 @@ export const buyers = [
       "watermelon",
       "eggplant",
       "jam",
+      ...Object.keys(fruit),
     ],
     face: "dao",
   },
@@ -56,7 +57,10 @@ export const goods = {
   compost: ["Phân hữu cơ", "bao"],
   ...Object.fromEntries(
     Object.entries(crops)
-      .filter(([k]) => !["paddy", "corn", "tomato"].includes(k))
+      .filter(
+        ([k]) =>
+          !["paddy", "corn", "tomato"].includes(k) && !Object.hasOwn(fruit, k),
+      )
       .map(([k, c]) => [k, [c.name, "kg"]]),
   ),
   goatmilk: ["Sữa dê", "lít"],
@@ -70,6 +74,8 @@ export const goods = {
     Object.entries(fishStock).map(([k, v]) => [k, [v[0], "con"]]),
   ),
 };
+// Append to preserve existing goods indices in the price cycle.
+for (const [k, c] of Object.entries(fruit)) goods[k] = [c.name, "kg"];
 export const items = Object.keys(goods);
 export function shareOfCost(p, item, quantity) {
   const total = p.basis?.[item];

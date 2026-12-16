@@ -1,3 +1,5 @@
+import { guide } from "./guide";
+import { progressXP } from "../shared/rice";
 import { googleButton, resetGoogle } from "./google";
 import { phone } from "./phone";
 import { timing } from "../shared/workers";
@@ -253,6 +255,7 @@ function showAction(id, label) {
 function refresh(near = game.near()) {
   document.body.classList.toggle("welcome", !p);
   if (p) portrait(p);
+  $("#profile").dataset.level = p ? progressXP(p).level : "";
   $("#name").textContent = p?.name || "";
   $("#cash").innerHTML = p ? img("coins") + money(p.money) : "";
   $("#energy").innerHTML = p
@@ -538,6 +541,7 @@ function wardrobe() {
     "</select></label></div></div>"
   );
 }
+let chapter = 0;
 function go(k, redraw = false) {
   if (!p && !["login", "register", "googleRegister"].includes(k)) k = "login";
   if (k === "sail") {
@@ -658,12 +662,8 @@ function go(k, redraw = false) {
           estate.animalMap();
         break;
       case "guide":
-        html =
-          "<p>Chọn nhãn địa điểm để đi đến đó. Dùng cần ảo hoặc WASD và phím mũi tên để đi bộ. Chụm hai ngón hoặc dùng − và + để thu phóng. La bàn đưa bạn về nhân vật.</p><p>Vào Bếp làng để nấu. Chọn món trong Túi đồ để ăn hoặc mang ra chợ bán. Thỏ ăn cà rốt, dê ăn bắp cải, vịt ăn bắp. Chạm thùng ong để lấy mật. Giá vốn không tính công sức và phí xây dựng.</p>" +
-          btn(goal()[0], goal()[1], "Navigation", "visit") +
-          "<p>Điện thoại nhận đơn theo phiên 90 giây. Chọn người làm theo chuyên môn. Ca tính theo giờ thực và không tự gia hạn. Giảm thời gian cho các lượt bắt đầu trong ca, tối đa 50%. Nhà vườn thêm một chỗ, nhà lầu thêm hai chỗ.</p><p>Mở ba lô để xem sức chứa. Mỗi kg, lít, vật phẩm hoặc túi giống dùng một chỗ. Lúa ký gửi vẫn giữ chỗ. Đầy kho thì bán bớt hoặc xây và nâng cấp kho. Sản phẩm chưa nhận vẫn chờ tại nơi sản xuất.</p><p>Chạm đồng hồ để xem thiên tai. Bốn luống thu đầu được miễn. Từ lúc có cảnh báo, dùng 6 thể lực để bảo vệ cả đợt hoặc chờ qua 90 giây. Không mất hàng khi vắng mặt.</p>" +
-          "<p>Trong nông trại, chọn Xây để đặt vật thể. Kéo bản đồ để tìm đất trống. Chạm công trình rồi chọn Dời, Xoay hoặc Cất. Chọn Làm ruộng để quét nhiều luống cùng lúc, sau đó nhấn Làm.</p>" +
-          "<p>Chạm một luống đất để tới gần. Chạm lại hoặc nhấn nút tương tác để cuốc, gieo, tưới và thu hoạch. Dùng 2 kg bắp cho đàn vật nuôi ăn để thu sữa và trứng. Trong lúc đợi lúa chín, hãy đến bến đò nhận hàng và giao cho chợ. Bán lúa để dành 165.000 Xu mở xưởng tại nhà.</p><p>Mở bảng Giá chợ để xem giá của ba thương lái. Mỗi 90 giây chợ đổi giá và hạn mức. Nút Canh giá báo khi giá tốt nhất tăng trong lúc chơi. Chạm Ra chợ bán để gặp thương lái. Chọn người mua và số lượng, kiểm tra lãi lỗ rồi xác nhận. Giá lúa và gạo giảm khi nhiều người bán. Bạn có thể giữ hàng hoặc ký gửi cho người chơi khác.</p>";
+        if (!redraw) chapter = 0;
+        html = guide(p, chapter);
         break;
       case "sky":
         [title, html] = weatherPanel(p, now(), pending);
@@ -672,6 +672,9 @@ function go(k, redraw = false) {
         title = "Kho & túi đồ";
         const owned = ["seed", ...produce].filter((k) => p.items[k]);
         html =
+          (offers[0]
+            ? act("cancel:" + offers[0].id, "Nhận lại 6 kg lúa ký gửi cũ")
+            : "") +
           storePanel(p, offers) +
           '<div class="baggrid">' +
           owned
@@ -801,34 +804,8 @@ function go(k, redraw = false) {
           trade.board(false, redraw) +
           '<div class="tradefoot">' +
           act("seed", "Túi giống · 9.000 Xu", "Sprout") +
-          visit("exchange") +
           "</div>";
         break;
-      case "exchange":
-        html =
-          "<b>Ký gửi · Lô 6 kg lúa</b>" +
-          btn("reload", "Cập nhật giá và lô hàng") +
-          (p.items.paddy >= 6
-            ? '<label>Giá lô (Xu)<input id="price" type="number" min="12000" max="60000" value="26000" aria-label="Giá lô lúa"></label>' +
-              act("list", "Ký gửi theo giá trên")
-            : "") +
-          (offers.length
-            ? offers
-                .map((o) =>
-                  act(
-                    (o.owner === p.id ? "cancel" : "take") + ":" + o.id,
-                    (o.owner === p.id ? "Rút lô" : "Mua của " + o.name) +
-                      " · " +
-                      money(o.price),
-                  ),
-                )
-                .join("")
-            : "<p>Chưa có lô ký gửi.</p>");
-        break;
-      case "reload":
-        screen = "exchange";
-        call("state");
-        return;
       case "settings": {
         title = "Cài đặt";
         const select = (id, n, values) =>
@@ -914,8 +891,12 @@ function go(k, redraw = false) {
   $("h2").textContent = title;
   const previous = redraw &&
     $(".goods") && [$(".goods").scrollLeft, $(".goods").scrollTop];
+  const previousPage =
+    redraw && k === "guide" ? $("#guidebook .pages")?.scrollTop : 0;
   const position = redraw ? $("#mobile .stream")?.scrollTop : 0;
   $("section").innerHTML = html;
+  if (previousPage && $("#guidebook .pages"))
+    $("#guidebook .pages").scrollTop = previousPage;
   if (position && $("#mobile:not(.entering) .stream"))
     $("#mobile .stream").scrollTop = position;
   tick();
@@ -960,6 +941,11 @@ document.onclick = (e) => {
   if (!el) return;
   const { go: k, visit: v, act: a } = el.dataset;
 
+  if (el.dataset.chapter !== undefined) {
+    chapter = Number(el.dataset.chapter);
+    $("#guidebook .pages").scrollTop = 0;
+    return go("guide", true);
+  }
   if (el.dataset.life) return !busy && life.click(el.dataset.life);
   if (el.id === "reveal") {
     const input = $(".access [name=password]");
@@ -1006,9 +992,7 @@ document.onclick = (e) => {
             ? { id: Number(value) }
             : action === "sow"
               ? { crop: value, cell: game.cell() }
-              : action === "list"
-                ? { price: Number($("#price").value) }
-                : { id: value },
+              : { id: value },
     );
   }
 };

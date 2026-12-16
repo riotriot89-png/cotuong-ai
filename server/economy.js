@@ -19,7 +19,13 @@ import { goods, dishes } from "../shared/trade.js";
 import { sell, receive, consume, fulfill } from "./trade.js";
 import { manage, landActions } from "./land.js";
 import { initialLand } from "../shared/land.js";
-import { plots, crops } from "../shared/rice.js";
+import {
+  plots,
+  crops,
+  progressXP,
+  awardXP,
+  orchardPrice,
+} from "../shared/rice.js";
 import { rares } from "../shared/life.js";
 import { randomUUID, randomInt } from "node:crypto";
 export const deliveryPay = 12500;
@@ -49,37 +55,31 @@ export function player(name, coat, now, model = "f") {
     staff: false,
     batch: 0,
     harvests: 0,
+    xp: 0,
     version: 0,
     place: "",
     at: 0,
     history: [],
   };
 }
+const fieldPrices = Object.fromEntries(
+  Object.entries(crops).map(([key, c]) => [key, c.price]),
+);
 const pondPrices = Object.fromEntries(
   Object.entries(fishStock).map(([k, v]) => [k, v[5]]),
 );
 export function prices(w, t) {
   const stock = Math.max(0, w.supply - Math.floor((t - w.last) / 60000));
   return {
-    paddy: Math.max(2200, 4800 - stock * 50),
+    ...fieldPrices,
+    paddy: Math.max(2200, crops.paddy.price - stock * 50),
     rice: Math.max(11500, 17300 - stock * 70),
     milk: 5300,
     eggs: 2400,
-    corn: 4000,
-    tomato: 4200,
-    mango: 3800,
-    coconut: 3600,
+    ...orchardPrice,
     compost: 1800,
     ...pondPrices,
     fish: 7200 + (Math.floor(t / 120000) % 5) * 400,
-    carrot: 2900,
-    cabbage: 3450,
-    pumpkin: 4750,
-    strawberry: 7650,
-    potato: 3100,
-    watermelon: 4950,
-    eggplant: 4250,
-    wheat: 3150,
     goatmilk: 6450,
     duckegg: 3100,
     honey: 8950,
@@ -100,16 +100,16 @@ const places = {
   field: ["hoe", "sow", "water", "harvest"],
   pen: ["feed", "gather"],
   dock: ["shift", "fish", "catch"],
-  market: ["deliver", "seed", "sell", "list", "take", "cancel"],
+  market: ["deliver", "seed", "sell", "cancel"],
 };
 function log(p, t, msg, delta) {
   p.history.unshift({ t, msg, delta });
   p.history.length = Math.min(p.history.length, 20);
   p.version++;
 }
-// Receipts can fail for lack of space. Commit the whole action only after
-// every item fits, including combined milk/egg and multi-plot receipts.
-const receipts = new Set([
+// Validate sowing and complete receipts on a draft before committing plot, XP and inventory changes.
+const stagedActions = new Set([
+  "sow",
   "collect",
   "serve",
   "pickup",
@@ -119,7 +119,7 @@ const receipts = new Set([
   "gather",
 ]);
 export function act(w, p, b, t) {
-  if (!receipts.has(b.action)) return perform(w, p, b, t);
+  if (!stagedActions.has(b.action)) return perform(w, p, b, t);
   const draft = structuredClone(p);
   const result = perform(w, draft, b, t);
   for (const key of Object.keys(p)) if (!(key in draft)) delete p[key];
@@ -164,6 +164,7 @@ function perform(w, p, b, t, weather = risk(p, t)) {
         new Set(b.cells).size === b.cells.length,
       "Chọn 1–12 ô khác nhau",
     );
+    const before = progressXP(p);
     const draft = structuredClone(p),
       local = { ...w, ledger: [] };
     for (const cell of b.cells) {
@@ -186,7 +187,14 @@ function perform(w, p, b, t, weather = risk(p, t)) {
     Object.assign(p, draft);
     w.ledger.push(...local.ledger);
     w.ledger = w.ledger.slice(-1000);
-    return "Đã làm xong " + b.cells.length + " luống";
+    const after = progressXP(p);
+    return (
+      "Đã làm xong " +
+      b.cells.length +
+      " luống" +
+      (after.xp > before.xp ? " · +" + (after.xp - before.xp) + " EXP" : "") +
+      (after.level > before.level ? " · Lên cấp " + after.level + "!" : "")
+    );
   }
   const site = Object.keys(places).find((k) => places[k].includes(a));
   check(site, "Thao tác không hợp lệ");
@@ -374,11 +382,17 @@ function perform(w, p, b, t, weather = risk(p, t)) {
       case "sow":
         check(cell.stage === 1, "Cần cuốc đất");
         check(
-          Object.hasOwn(crops, b.crop ?? "paddy") &&
+          typeof (b.crop ?? "paddy") === "string" &&
+            Object.hasOwn(crops, b.crop ?? "paddy") &&
             typeof (b.crop ?? "paddy") === "string",
           "Giống không hợp lệ",
         );
         cell.crop = b.crop ?? "paddy";
+        const unlock = crops[cell.crop].level;
+        check(
+          progressXP(p).level >= unlock,
+          "Cần cấp " + unlock + " để gieo " + crops[cell.crop].name,
+        );
         if (cell.crop === "paddy") cell.cost = need("seed", 1);
         else {
           cell.cost = crops[cell.crop].cost;
@@ -426,7 +440,7 @@ function perform(w, p, b, t, weather = risk(p, t)) {
           delete cell.duration;
           delete cell.crop;
           delete cell.fertilized;
-          msg = "Thu " + n + " kg " + crops[k].name;
+          msg = "Thu " + n + " kg " + crops[k].name + awardXP(p, crops[k].xp);
         }
         break;
       case "open":
@@ -461,41 +475,13 @@ function perform(w, p, b, t, weather = risk(p, t)) {
       case "sell":
         msg = sell(w, p, b, t, price, check, need);
         break;
-      case "list":
-        check(
-          Number.isInteger(b.price) && b.price >= 12000 && b.price <= 60000,
-          "Giá từ 12.000 đến 60.000 Xu",
-        );
-        check(!w.offers.some((o) => o.owner === p.id), "Đã có lô rao bán");
-        const basis = need("paddy", 6);
-        w.offers.push({
-          basis,
-          id: randomUUID(),
-          name: p.name,
-          owner: p.id,
-          price: b.price,
-        });
-        msg = "Ký gửi 6 kg lúa";
-        break;
-      case "take":
       case "cancel": {
-        const o = w.offers.find((x) => x.id === b.id);
-        check(o, "Lô này đã đóng");
-        if (a === "cancel") {
-          check(o.owner === p.id, "Không phải lô của bạn");
-          msg = "Rút lô lúa";
-        } else {
-          check(o.owner !== p.id, "Không thể mua lô của mình");
-          room(6);
-          pay(o.price);
-          const seller = w.users.find((x) => x.p.id === o.owner).p;
-          seller.money += o.price;
-          w.ledger.push([t, seller.id, "soldLot", o.price, o.id]);
-          log(seller, t, "Bán lúa cho " + p.name, o.price);
-          msg = "Mua lúa của " + seller.name;
-        }
-        receive(p, "paddy", 6, a === "cancel" ? o.basis : o.price);
-        w.offers = w.offers.filter((x) => x !== o);
+        // Allow only the original owner to reclaim a pre-retirement lot.
+        const lot = w.offers.find((x) => x.id === b.id && x.owner === p.id);
+        check(lot, "Không có lô lúa cần hoàn");
+        receive(p, "paddy", 6, lot.basis);
+        w.offers = w.offers.filter((o) => o !== lot);
+        msg = "Đã nhận lại 6 kg lúa";
         break;
       }
     }
@@ -504,13 +490,7 @@ function perform(w, p, b, t, weather = risk(p, t)) {
   p.place = site;
   p.at = t;
   log(p, t, msg, p.money - start);
-  w.ledger.push([
-    t,
-    p.id,
-    a,
-    p.money - start,
-    ["take", "cancel"].includes(a) ? b.id : null,
-  ]);
+  w.ledger.push([t, p.id, a, p.money - start, a === "cancel" ? b.id : null]);
   if (w.ledger.length > 1000) w.ledger.splice(0, w.ledger.length - 1000);
   return msg;
 }

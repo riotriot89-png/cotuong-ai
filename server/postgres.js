@@ -142,9 +142,9 @@ export async function importWorld(db, world) {
 }
 
 export async function pgTransaction(db, ctx, fn) {
-  const { action, session, handle, google, item, offer } = ctx;
+  const { action, session, handle, google, item } = ctx;
   const write = !["state", "visit", "neighbors"].includes(action);
-  const changesLots = ["take", "cancel", "list"].includes(action);
+  const changesLots = action === "cancel";
   const changesPrice =
     ["sell", "order"].includes(action) && ["paddy", "rice"].includes(item);
   const registration = ["register", "googleRegister"].includes(action);
@@ -152,7 +152,7 @@ export async function pgTransaction(db, ctx, fn) {
     db,
     async (c) => {
       // Always lock the common market before any farm. Independent farm jobs
-      // only lock their own row. Matching buyers/sellers are locked in UUID order.
+      // only lock their own row. Social actions lock both farms in UUID order.
       const shared =
         ["publish", "acquire"].includes(action) ||
         changesLots ||
@@ -168,8 +168,6 @@ export async function pgTransaction(db, ctx, fn) {
       const offers = (
         await c.query("SELECT lot FROM cnv.offers ORDER BY id")
       ).rows.map((r) => r.lot);
-      const seller =
-        action === "take" ? offers.find((o) => o.id === offer)?.owner : null;
       const matches = [],
         args = [];
       function where(col, val) {
@@ -181,7 +179,7 @@ export async function pgTransaction(db, ctx, fn) {
       if (action === "neighbors") matches.push("true");
       if (["visit", "social"].includes(action)) where("id =", ctx.target);
       where("id =", ctx.ownerTarget);
-      where("id =", seller);
+
       where("handle =", handle);
       where("google_id =", google);
       if (session) where("(doc->'sessions') @>", json([{ hash: session }]));

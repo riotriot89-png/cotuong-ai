@@ -111,7 +111,8 @@ test("mixed costs preserve all Xu and legacy lots stay unknown until empty", () 
 
 test("cancel restores the exact cost of consigned goods", () => {
   const { w, p, t } = setup();
-  act(w, p, { action: "list", price: 20000, version: 0 }, t);
+  w.offers.push({ id: "old", owner: p.id, basis: consume(p, "paddy", 6) });
+  p.version = 1;
   assert.equal(p.basis.paddy, 0);
   act(w, p, { action: "cancel", version: 1, id: w.offers[0].id }, t + 1000);
   assert.equal(p.basis.paddy, 9000);

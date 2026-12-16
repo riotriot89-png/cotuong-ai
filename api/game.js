@@ -95,7 +95,7 @@ export default async function game(req, res) {
       handle: ["register", "login", "googleRegister"].includes(a)
         ? name.toLowerCase()
         : null,
-      offer: b.id,
+
       item: b.item,
     };
     const fresh = nonce(),
@@ -138,13 +138,15 @@ export default async function game(req, res) {
       const rates = prices(w, t);
       return {
         p: u.p,
-        shop: storefront(w),
+        shop: storefront(w, u.p),
         guest,
         community,
         googleLinked: !!u.google,
         prices: rates,
         market: market(u.p, rates, t),
-        offers: w.offers.map(({ basis, ...listing }) => listing),
+        offers: w.offers
+          .filter((o) => o.owner === u.p.id)
+          .map(({ id, owner }) => ({ id, owner })),
         t,
         msg,
       };

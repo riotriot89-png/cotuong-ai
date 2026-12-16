@@ -6,14 +6,17 @@ const valid = (n) => Number.isSafeInteger(n) && n >= 0;
 export function safeguard(w, p, b, run) {
   const a = b.action,
     sale = a === "sell" || a === "order";
-  const lot = a === "take" ? w.offers.find((o) => o.id === b.id) : null;
-  const seller = lot ? w.users.find((o) => o.p.id === lot.owner)?.p : null;
+  check(a !== "list" && a !== "take", "Chỉ bán cho thương lái");
+  const lot =
+    a === "cancel"
+      ? w.offers.find((o) => o.id === b.id && o.owner === p.id)
+      : null;
+  if (a === "cancel") check(lot, "Không có lô lúa cần hoàn");
   const neighbor =
     a === "social" ? w.users.find((o) => o.p.id === b.target)?.p : null;
   const neighborMoney = neighbor?.money;
   const money = p.money,
     version = p.version,
-    other = seller?.money,
     sales = p.sales ?? 0;
   const refund = a === "returnSeed" ? (shareOfCost(p, "seed", 1) ?? 0) : 0;
   const item = sale ? b.item : a === "returnSeed" ? "seed" : "paddy";
@@ -22,15 +25,6 @@ export function safeguard(w, p, b, run) {
     valid(money) && valid(sales) && valid(version) && version === b.version,
     "Dữ liệu đã đổi, hãy làm mới.",
   );
-  if (a === "take")
-    check(
-      seller &&
-        seller !== p &&
-        valid(other) &&
-        valid(lot.price) &&
-        lot.price > 0,
-      "Lô hàng không hợp lệ",
-    );
   const msg = run();
   check(
     valid(p.money) &&
@@ -43,12 +37,10 @@ export function safeguard(w, p, b, run) {
   const delta = p.money - money;
   if (lot) {
     check(
-      valid(seller.money) &&
-        seller.money - other === lot.price &&
-        delta === -lot.price &&
+      delta === 0 &&
         p.items.paddy === (quantity ?? 0) + 6 &&
         !w.offers.includes(lot),
-      "Chuyển Xu không hợp lệ",
+      "Hoàn lúa không hợp lệ",
     );
   } else if (a === "acquire") {
     check(
@@ -71,7 +63,7 @@ export function safeguard(w, p, b, run) {
     );
   } else if (a === "deliver") {
     check(delta === deliveryPay && !p.shift, "Sai tiền giao hàng");
-  } else if (["social", "appearance", "list", "cancel"].includes(a)) {
+  } else if (["social", "appearance"].includes(a)) {
     check(
       delta === 0 && neighbor?.money === neighborMoney,
       "Không thể chuyển Xu",

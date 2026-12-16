@@ -1,3 +1,4 @@
+import { headpiece } from "./fashion.js";
 import { ink, cream, skin, blush, red, gold } from "./pixels.js";
 const hairTones = [
   ["#331d1b", "#503129", "#784437", "#ab6442"],
@@ -420,6 +421,7 @@ function glasses(b, id) {
   }
 }
 function hat(b, id, back) {
+  if (id >= 13) return headpiece(b, id, back);
   const { box, oval, line, poly, flower } = b;
   const sand = "#f8c35b",
     brown = "#a45222",
@@ -510,7 +512,7 @@ export function head(c, b, p, back, only, blink, sway) {
   const h = p.hat || 0;
   if (!only || only === "hair") {
     c.save();
-    if (h && ![5, 6].includes(h)) {
+    if (h && ![5, 6, 14, 15, 18, 19].includes(h)) {
       c.beginPath();
       c.rect(-20, 6, 74, 55);
       c.clip();

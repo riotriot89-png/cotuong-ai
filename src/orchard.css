@@ -452,3 +452,19 @@ body.c .pens {
     padding: 0 12px 12px;
   }
 }
+body.c dialog:has(.seedtray) #close {
+  top: 3px;
+  height: 30px;
+  width: 30px;
+  padding: 3px;
+  min-height: 30px;
+  border-radius: 50%;
+  box-shadow: none;
+  border: 1px solid #90311d;
+  background: #ab472d;
+  color: #fff8dc;
+}
+body.c dialog .seedtray button:disabled {
+  cursor: not-allowed;
+  opacity: 0.82;
+}

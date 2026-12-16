@@ -118,7 +118,7 @@ test("Modern pieces stay unpublished and profile saves preserve wardrobe", () =>
       ["hat", "hair", "outfit", "pants", "glasses", "shoes"].includes(o.type) &&
       o.id >= 9,
   );
-  assert.equal(items.length, 40);
+  assert.equal(items.length, 120);
   assert.ok(items.every((o) => o.mode === "hidden"));
   p.owned = items.map((o) => o.key);
   const base = {
@@ -148,4 +148,15 @@ test("Modern pieces stay unpublished and profile saves preserve wardrobe", () =>
   run({ ...base, section: "profile", avatar: 2 });
   assert.equal(p.outfit, 20);
   assert.equal(p.avatar, 2);
+});
+test("Each storefront omits purchased, claimed and equipped legacy items", () => {
+  const { p, w, buy } = fixture();
+  p.hat = 1;
+  assert.ok(storefront(w, p)["outfit-1"]);
+  buy("outfit-1");
+  buy("plate-1");
+  for (const key of ["outfit-1", "plate-1", "hat-1"]) {
+    assert.equal(storefront(w, p)[key], undefined);
+    assert.ok(storefront(w, {})[key]);
+  }
 });

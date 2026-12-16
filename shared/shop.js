@@ -52,6 +52,48 @@ export const wear = {
     "Cardigan đào",
     "Thun sấm sét",
     "Phao tím",
+    // Soái ca
+    "Sơ mi cà vạt",
+    "Gile học viện",
+    "Măng tô caramel",
+    "Suit bạch kim",
+    "Biker da đen",
+    "Tuxedo đêm",
+    // Tiểu thư
+    "Tweed trà hồng",
+    "Blouse nơ lụa",
+    "Thủy thủ ngọc trai",
+    "Corsage đỏ",
+    "Len dâu sữa",
+    "Bolero ballet",
+    // Đường phố
+    "Áo đua số 5",
+    "Hoodie gấu trúc",
+    "Thun pixel 8 bit",
+    "Khoác bóng chày",
+    "Áo lưới graffiti",
+    "Puffer băng cực",
+    // Dã ngoại
+    "Áo len matcha",
+    "Sơ mi picnic",
+    "Polo cà phê",
+    "Khoác vườn nắng",
+    "Áo yếm cúc họa mi",
+    "Cardigan mèo",
+    // Cổ tích
+    "Hoàng tử pha lê",
+    "Công nương tuyết",
+    "Bá tước nhung",
+    "Nữ hoàng hồng",
+    "Kỵ sĩ bình minh",
+    "Tiên rừng",
+    // Sân khấu
+    "Phi hành bạc",
+    "DJ sóng âm",
+    "Áo choàng tinh tú",
+    "Thần tượng K-pop",
+    "Lân sư neon",
+    "Phù thủy trăng",
   ],
   pants: [
     "Quần nâu",
@@ -71,6 +113,36 @@ export const wear = {
     "Váy punk",
     "Ống rộng kem",
     "Track xanh",
+    // Soái ca
+    "Âu than chì",
+    "Kaki xếp ly",
+    "Da khóa bạc",
+    "Quần lễ phục",
+    // Tiểu thư
+    "Váy tweed đào",
+    "Tutu mây",
+    "Váy thủy thủ",
+    "Váy nhung đỏ",
+    // Đường phố
+    "Quần đua sọc",
+    "Baggy loang",
+    "Short bóng rổ",
+    "Parachute bạc",
+    // Dã ngoại
+    "Ống suông bơ",
+    "Váy picnic",
+    "Lửng cà phê",
+    "Váy hoa đồng",
+    // Cổ tích
+    "Quần hoàng gia",
+    "Váy tuyết tầng",
+    "Váy hồng ngọc",
+    "Váy cánh lá",
+    // Sân khấu
+    "Techwear đen",
+    "Váy sao băng",
+    "Quần sân khấu",
+    "Váy trăng tím",
   ],
   hair: [
     "Tóc tự nhiên",
@@ -116,6 +188,15 @@ export const wear = {
     "Bucket denim",
     "Cap đêm",
     "Beanie kem",
+    // Phụ kiện
+    "Fedora cà phê",
+    "Nơ nhung",
+    "Tai nghe DJ",
+    "Mũ mèo đen",
+    "Mũ dâu",
+    "Vương miện băng",
+    "Vành trăng",
+    "Mũ phù thủy",
   ],
   shoes: [
     "Dép da",
@@ -135,5 +216,23 @@ export const wear = {
     "Bốt rêu",
     "Runner biển",
     "High top tím",
+    // Soái ca
+    "Oxford nâu",
+    "Chelsea đen",
+    // Tiểu thư
+    "Mary Jane đào",
+    "Ballet lụa",
+    // Đường phố
+    "Runner lửa",
+    "Chunky bạc",
+    // Dã ngoại
+    "Moccasin trà",
+    "Sandal cúc",
+    // Cổ tích
+    "Bốt hoàng gia",
+    "Hài pha lê",
+    // Sân khấu
+    "Bốt laser",
+    "Bốt ánh sao",
   ],
 };

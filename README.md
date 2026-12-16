@@ -14,7 +14,7 @@ Trên điện thoại, xoay ngang để chơi. Nếu vẫn thấy thông báo, h
 
 ## Nông trại riêng
 
-Đăng nhập để tới nông trại. Dùng **Về làng** để đến chợ và bến đò. Nút **Nông trại** đưa bạn trở lại. Nếu vào từ một địa điểm trong làng, trò chơi giữ ngữ cảnh đó. Làng có chợ quê, chợ người chơi, bến giao hàng và bếp làng phía đông. Mọi luống, kể cả sáu luống cũ, đều thuộc nông trại riêng. Mở Bản đồ để về nhà, chăm vật nuôi hoặc câu cá. Chạm ảnh đại diện để đổi nhân vật nam, nữ và màu áo.
+Đăng nhập để tới nông trại. Dùng **Về làng** để đến chợ và bến đò. Nút **Nông trại** đưa bạn trở lại. Nếu vào từ một địa điểm trong làng, trò chơi giữ ngữ cảnh đó. Làng có chợ quê, bến giao hàng và bếp làng phía đông. Mọi luống, kể cả sáu luống cũ, đều thuộc nông trại riêng. Mở Bản đồ để về nhà, chăm vật nuôi hoặc câu cá. Chạm tên để xem cấp và EXP. Mở Sổ tay → Cây trồng để tra thời gian, sản lượng, EXP và giá chuẩn.
 
 - Chọn **Xây**, chọn công trình rồi chạm đất trống. Kéo bản đồ để xem khu vực khác. Kiểm tra giá và hướng trước khi chọn **Đặt**. Vùng đỏ là vị trí không thể xây.
 - Trong **Xây**, chọn **Dời, xoay hoặc cất đồ**, chạm nền của vật thể và chọn thao tác. Có thể đặt lại miễn phí từ danh sách mua. Không cất nhà, kho nông sản, luống hay công trình còn sản phẩm. Có thể dời luống khi cây đang lớn.
@@ -24,7 +24,7 @@ Trên điện thoại, xoay ngang để chơi. Nếu vẫn thấy thông báo, h
 
 ## Phiên chợ quê
 
-Tài khoản mới có bắp chín ở ô 2. Cà rốt, cà chua và lúa mì đang lớn ở các ô 4, 5 và 6. Chạm vào luống rồi chọn **Thu hoạch**. Chạm ảnh đại diện để thử màu áo, nón trơn, hoa nắng hay nơ đỏ.
+Tài khoản mới có bắp chín ở ô 2. Cà rốt, cà chua và lúa mì đang lớn ở các ô 4, 5 và 6. Chạm vào luống rồi chọn **Thu hoạch**. Dùng Shop để thử đồ mới và Tủ đồ để mặc món đã có.
 
 Chạm ô nông sản có đồng hồ ở góc phải để so ba mức giá cho từng mặt hàng. **Canh giá** theo dõi một mặt hàng trong phiên chơi và báo khi giá tốt nhất tăng ở phiên chợ sau. Chọn **Ra chợ bán**, chọn người mua, điều chỉnh số lượng và xem lãi lỗ trước khi xác nhận. Nếu bán dưới vốn, nút xác nhận ghi **Chấp nhận lỗ**. Xem lại giao dịch trong **Điện thoại**.
 

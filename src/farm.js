@@ -1,7 +1,7 @@
 import { growth } from "../shared/rice.js";
 export const sites = {
   market: [1112, 360, "Chợ quê", "Store"],
-  exchange: [496, 360, "Chợ người chơi", "Coins"],
+
   dock: [1120, 808, "Bến giao hàng", "Anchor"],
   kitchen: [1744, 360, "Bếp làng", "House"],
   home: [null, null, "Nhà & xưởng", "House"],
@@ -50,7 +50,7 @@ function prop(id, x, y, w, h, bw, bh, key) {
   props.push({ id, x, y, w, h, key });
   if (bw) obstacles.push([x - bw / 2, y - bh, x + bw / 2, y + 4]);
 }
-prop("house", 496, 334, 332, 246, 246, 138, "exchange");
+prop("house", 496, 334, 332, 246, 246, 138);
 prop("vendor", 1112, 334, 223, 202, 220, 104, "market");
 prop("market", 650, 684, 238, 172, 180, 88, "market");
 prop("cart", 695, 333, 115, 98, 75, 39);

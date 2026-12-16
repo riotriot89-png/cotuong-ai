@@ -1,3 +1,4 @@
+import { levelBar } from "./guide";
 import { tailoredFace } from "./tailor";
 import { wear, owns, progress, goals, groups } from "../shared/shop";
 import { observeBadges } from "./spirits";
@@ -361,7 +362,9 @@ export function community({ get, send, go, now, toast, estate }) {
           ? "Miễn phí"
           : goals[o.mode] + " · " + num(o.value);
     const cards = ids
-      .filter((i) => (page === "shop" ? !!sku(i) : !locked(inner, i)))
+      .filter((i) =>
+        page === "shop" ? locked(inner, i) && !!sku(i) : !locked(inner, i),
+      )
       .map((i) => {
         const owned = !locked(inner, i);
         return button(
@@ -428,7 +431,7 @@ export function community({ get, send, go, now, toast, estate }) {
           : part === "ride" && garage === 2
             ? "<p>Xuồng dùng ở bến giao hàng.</p>"
             : "";
-    return `<div class="studio"><div class="mirror ${part === "avatar" ? "jewel" : ""}">${portrait({ ...p, ...draft, model: m })}${part === "outfit" ? '<button type="button" class="turnModel" data-life="turn" aria-label="Xoay nhân vật" aria-pressed="' + turned + '"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M8 8L4 5l4-3 M4 5c12-1 18 3 18 7s-4 6-7 6 M16 16l4 3-4 3 M20 19C8 20 2 16 2 12s4-6 7-6"/></svg></button>' : ""}${part !== "avatar" ? '<canvas width="435" height="354" id="fit"></canvas>' : ""}${nameBadge({ ...p, ...draft })}<small>${titles[draft.title]}</small></div><div class="closet">${page === "profile" ? "" : tabs((page === "shop" ? ["outfit", "ride", "avatar"] : ["outfit", "ride", "pet"]).map((k) => button("part:" + k, group[k][0], part === k)))}${filter}<div class="roll">${inner === "avatar" ? detail : ""}<div class="samples ${inner}Set">${cards || empty("outfit", "Chưa có món nào đang mở")}</div>${inner === "avatar" ? "" : detail}</div><div class="foot">${foot}</div></div></div>`;
+    return `<div class="studio"><div class="mirror ${part === "avatar" ? "jewel" : ""}">${portrait({ ...p, ...draft, model: m })}${part === "outfit" ? '<button type="button" class="turnModel" data-life="turn" aria-label="Xoay nhân vật" aria-pressed="' + turned + '"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M8 8L4 5l4-3 M4 5c12-1 18 3 18 7s-4 6-7 6 M16 16l4 3-4 3 M20 19C8 20 2 16 2 12s4-6 7-6"/></svg></button>' : ""}${part !== "avatar" ? '<canvas width="435" height="354" id="fit"></canvas>' : ""}${nameBadge({ ...p, ...draft })}<small>${titles[draft.title]}</small></div><div class="closet">${page === "profile" ? "" : tabs((page === "shop" ? ["outfit", "ride", "avatar"] : ["outfit", "ride", "pet"]).map((k) => button("part:" + k, group[k][0], part === k)))}${filter}<div class="roll">${inner === "avatar" ? detail : ""}<div class="samples ${inner}Set">${cards || empty("outfit", page === "shop" ? "Chưa có món mới trong mục này" : "Mục này còn trống")}</div>${inner === "avatar" ? "" : detail}</div><div class="foot">${foot}</div></div></div>`;
   }
 
   function album(p) {
@@ -451,7 +454,7 @@ export function community({ get, send, go, now, toast, estate }) {
     ];
     return `<div class="studio"><div class="mirror">${portrait(p)}<canvas width="435" height="354" id="fit"></canvas>${nameBadge(p)}<small>${titles[p.title || 0]}</small></div>
     <div class="dossier"><div class="intro"><strong>Hồ sơ</strong><span>Ngày thứ ${o.days} · ♥ ${o.hearts}</span></div>
-    <div class="roll"><p>${safe(p.bio || "Chưa có tiểu sử")}</p>
+    <div class="roll">${levelBar(p)}<p>${safe(p.bio || "Chưa có tiểu sử")}</p>
     <div class="farmStats">${fields.map(([label, value]) => `<div>${label}<b>${value}</b></div>`).join("")}</div></div>
     <div class="accountActions">${button("tab:profile", "Chỉnh hồ sơ")}${controls}</div></div></div>`;
   }

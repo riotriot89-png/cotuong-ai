@@ -65,6 +65,7 @@ export function actor(c, p, t, f, back, fx, boat = false) {
   if (ride) {
     boat = ride === 5;
     c.save();
+    if (ride >= 13) c.scale(1.12, 1.12);
     const bounce = Math.sin(t / (boat ? 540 : f ? 105 : 590));
     if (boat) {
       c.strokeStyle = "#c8ffffaa";

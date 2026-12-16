@@ -6,12 +6,12 @@ import pg from "pg";
 import { randomUUID } from "node:crypto";
 import { importWorld, pgTransaction } from "../server/postgres.js";
 import { newWorld, player, act } from "../server/economy.js";
-import { receive } from "../server/trade.js";
+
 import { digest } from "../server/google.js";
 
 const endpoint = process.env.CNV_TEST_POSTGRES;
 test(
-  "PostgreSQL import, 100 independent farms, simultaneous sale and rollback",
+  "PostgreSQL import, 100 independent farms, simultaneous legacy refunds and rollback",
   { skip: !endpoint },
   async (t) => {
     const url = new URL(endpoint);
@@ -35,8 +35,14 @@ test(
       });
     }
     const seller = world.users[0].p;
-    receive(seller, "paddy", 6, 7000);
-    act(world, seller, { action: "list", price: 20000, version: 0 }, 4000);
+    world.offers.push({
+      owner: seller.id,
+      id: randomUUID(),
+      basis: 7000,
+      price: 20000,
+    });
+    seller.version = 1;
+    world.ledger.push([4000, seller.id, "list", 0]);
     const offer = world.offers[0].id;
     assert.deepEqual(await importWorld(db, world), {
       farms: 100,
@@ -90,18 +96,18 @@ test(
         " ms",
     );
     const batch = await Promise.allSettled([
-      perform(1, "take", 1, { id: offer }),
-      perform(2, "take", 1, { id: offer }),
+      perform(0, "cancel", 2, { id: offer }),
+      perform(0, "cancel", 2, { id: offer }),
     ]);
     assert.equal(batch.filter((x) => x.status === "fulfilled").length, 1);
     const [owner, a, b] = await Promise.all(
       [0, 1, 2].map((i) => perform(i, "state")),
     );
-    assert.equal(owner.money, 55000);
-    assert.equal(a.money + b.money, 50000);
-    assert.equal(a.items.paddy + b.items.paddy, 6);
+    assert.equal(owner.money, 35000);
+    assert.equal(a.money + b.money, 70000);
+    assert.equal(owner.items.paddy, 6);
     assert.equal((await db.query("SELECT * FROM cnv.offers")).rowCount, 0);
-    assert.equal((await db.query("SELECT * FROM cnv.ledger")).rowCount, 103);
+    assert.equal((await db.query("SELECT * FROM cnv.ledger")).rowCount, 102);
     await assert.rejects(perform(3, "hoe", 0));
     assert.equal((await perform(3, "state")).version, 1);
     const replay = await Promise.allSettled([

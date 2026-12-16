@@ -29,21 +29,16 @@ test("Grow with server clock and consume supplies", () => {
   run("sow");
   run("water");
   assert.throws(() => run("harvest"));
-  run("harvest", {}, p, 45000);
+  run("harvest", {}, p, 90000);
   assert.equal(p.items.paddy, 6);
   assert.equal(p.items.seed, 0);
   assert.throws(() => run("sell", { version: 0, item: "paddy" }));
 });
-test("Reserve a lot, settle once and credit seller", () => {
-  run("list", { price: 23000 });
-  const id = w.offers[0].id;
-  assert.throws(() => run("take", { id }));
-  assert.throws(() => run("cancel", { id }, q));
-  run("take", { id }, q);
-  assert.equal(q.items.paddy, 6);
-  assert.equal(p.money, 58000);
-  assert.equal(q.money, 12000);
-  assert.throws(() => run("take", { id }, q));
+test("Player listings are closed and produce stays in inventory", () => {
+  assert.throws(() => run("list", { price: 23000 }));
+  assert.throws(() => run("take", { id: "old" }, q));
+  assert.equal(p.items.paddy, 6);
+  assert.equal(w.offers.length, 0);
 });
 test("Delivery, ownership, milling and staff costs", () => {
   assert.throws(() => run("open", {}, q));
@@ -55,8 +50,10 @@ test("Delivery, ownership, milling and staff costs", () => {
   }
   run("open", {}, q);
   run("hire", {}, q);
+  q.items.paddy = 6;
+  q.basis.paddy = 23000;
   run("mill", {}, q);
-  assert.equal(q.money, 13000);
+  assert.equal(q.money, 36000);
   assert.equal(q.items.paddy, 0);
   assert.throws(() => run("collect", {}, q));
   run("collect", {}, q, 12500);

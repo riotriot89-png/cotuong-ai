@@ -1,11 +1,11 @@
 import { timing, cropJobs } from "../shared/workers";
 import { goods } from "../shared/trade";
-import { crops } from "../shared/rice";
+import { crops, progressXP, growTime } from "../shared/rice";
 const paths = {
   shop: "hud/basket",
   closet: "life/outfit",
   market: "hud/market",
-  exchange: "cart",
+
   dock: "boat",
   kitchen: "kitchen",
   pen: "cow",
@@ -24,17 +24,19 @@ export function pictureButton(key, command, id, label) {
   return `<button data-${key}="${command}" title="${label}" aria-label="${label}">${img(id)}</button>`;
 }
 export function seedTray(p, multi = false, clock = Date.now()) {
+  const { level, xp, next } = progressXP(p);
   return (
-    '<div class="seedtray">' +
+    `<div class="farmLevel">Cấp ${level} · ${xp.toLocaleString("vi-VN")}${next ? " / " + next.toLocaleString("vi-VN") : ""} EXP</div><div class="seedtray">` +
     Object.entries(crops)
       .map(([k, c]) => {
         const seed = k === "paddy",
           sec = timing(p, clock, c.ms, ...cropJobs(k)) / 1000;
-        const missing = seed ? !p.items.seed : p.money < c.cost;
+        const locked = level < c.level;
+        const missing = locked || (seed ? !p.items.seed : p.money < c.cost);
         const action = multi
           ? 'data-plan="task-' + k + '"'
           : 'data-act="sow:' + k + '"';
-        return `<button ${action} ${missing ? "disabled" : ""} title="${c.name} · ${sec}s · ${c.yield} kg">${img(k)}<b>${c.name}</b><span>${seed ? img("seed") + "×1" : img("coins") + c.cost.toLocaleString("vi-VN")}</span><small>◷ ${sec}s · ${c.yield}kg</small></button>`;
+        return `<button ${action} ${missing ? "disabled" : ""} title="${c.name} · ${growTime(sec)} · ${c.yield} kg">${img(k)}<b>${c.name}</b><span>${locked ? "Mở cấp " + c.level : seed ? img("seed") + "×1" : img("coins") + c.cost.toLocaleString("vi-VN")}</span><small>◷ ${growTime(sec)} · ${c.yield}kg</small><small>+${c.xp} EXP</small></button>`;
       })
       .join("") +
     "</div>"

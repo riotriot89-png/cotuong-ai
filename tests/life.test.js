@@ -48,7 +48,7 @@ test("Daily neighbor help respects Vietnam midnight and keeps owner inventory in
   const before = structuredClone(q.items);
   q.plots[0].stage = 2;
   run("water");
-  assert.equal(q.plots[0].ready, 47500);
+  assert.equal(q.plots[0].ready, 92500);
   assert.throws(() => run("water"));
   run("feed");
   assert.equal(q.land.pieces.find((o) => o.kind === "coop").until, 62500);

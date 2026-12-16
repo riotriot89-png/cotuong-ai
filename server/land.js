@@ -1,3 +1,4 @@
+import { orchardXP, awardXP } from "../shared/rice.js";
 import { bulkDecor } from "../shared/orchard.js";
 import { timing, jobAt } from "../shared/workers.js";
 import { fees, villaPrice, fishTypes, pondRecipe } from "../shared/seasons.js";
@@ -173,5 +174,11 @@ export function manage(p, b, t, check, pay, work, need, put) {
   delete o.cost;
   delete o.until;
   delete o.duration;
-  return "Thu " + total + " " + produce[item];
+  return (
+    "Thu " +
+    total +
+    " " +
+    produce[item] +
+    (orchardXP[item] ? awardXP(p, orchardXP[item]) : "")
+  );
 }

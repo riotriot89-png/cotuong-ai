@@ -18,14 +18,14 @@ test("legacy harvest, independent planting, maturity and invalid indices", () =>
   for (const a of ["hoe", "sow", "water"]) run(a, 4);
   assert.equal(p.plots[0].ready, 50000);
   assert.equal(p.items.seed, 0);
-  assert.equal(growth(p.plots[4], t + 22500), 0.5);
+  assert.equal(growth(p.plots[4], t + 45000), 0.5);
   assert.throws(() => run("harvest", 4));
   t = 50000;
   assert.equal(priority(p, t), 0);
   run("harvest", 0);
   assert.equal(p.plots[4].stage, 3);
   assert.throws(() => run("harvest", 0));
-  t = 60000;
+  t = p.plots[4].ready;
   run("harvest", 4);
   assert.equal(p.items.paddy, 12);
 });
@@ -39,7 +39,7 @@ test("corn feeds livestock, products can be sold only once", () => {
   run("hoe");
   run("sow", { crop: "corn" });
   run("water");
-  t += 35000;
+  t += 70000;
   run("harvest");
   assert.equal(p.items.corn, 5);
   run("feed");
