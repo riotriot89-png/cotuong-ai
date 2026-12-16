@@ -207,3 +207,14 @@ output:not(:empty) {
 #summary {
   font-size: 14px;
 }
+td button[data-task] {
+  margin-right: 5px;
+  padding: 7px 10px;
+}
+td button[data-task="ban"] {
+  background: #93392d;
+}
+td button[data-task="kick"] {
+  background: #fff5d9;
+  color: #664320;
+}

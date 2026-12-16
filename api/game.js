@@ -102,13 +102,16 @@ export default async function game(req, res) {
       age = 30 * 86400;
     const result = await transaction(ctx, async (w) => {
       const t = Date.now();
-      let u = w.users.find((x) =>
-          x.sessions.some((s) => s.hash === ctx.session && s.exp > t),
+      let u = w.users.find(
+          (x) =>
+            !x.banned &&
+            x.sessions.some((s) => s.hash === ctx.session && s.exp > t),
         ),
         msg = "";
       if (auth) {
         u = await authenticate(w, ctx, b, t, u);
         if (!u) return { newGoogle: true };
+        check(!u.banned, "Tài khoản đã bị khóa");
         u.sessions = [
           ...u.sessions.slice(-3),
           { hash: hash(fresh), exp: t + age * 1000 },
@@ -118,6 +121,8 @@ export default async function game(req, res) {
         u.sessions = u.sessions.filter((s) => s.hash !== hash(token));
         return { p: null };
       }
+      if (a === "state" && b.poll === true)
+        return { id: u.p.id, version: u.p.version };
       u.p.land = widen(u.p.land ?? initialLand());
       u.p.born ??= u.p.history?.at(-1)?.t ?? t;
       const q = ctx.target

@@ -55,7 +55,8 @@ const menu = [
   ["board", "cup", "Xếp hạng"],
   ["village", "gate", "Thăm trại"],
   ["inbox", "mail", "Hòm thư"],
-  ["profile", "outfit", "Shop"],
+  ["closet", "outfit", "Tủ đồ"],
+  ["profile", "ring4", "Hồ sơ"],
   ["album", "tank", "Sưu tầm"],
   ["photo", "photo", "Chụp ảnh"],
 ];
@@ -119,8 +120,8 @@ export function community({ get, send, go, now, toast, estate }) {
     fashion = "outfit";
     guest = null;
     draft = null;
-    part = "outfit";
-    portraitTab = "frame";
+    part = tab === "profile" ? "avatar" : "outfit";
+    portraitTab = "avatar";
     garage = 0;
     people = null;
     keep = 0;
@@ -159,7 +160,6 @@ export function community({ get, send, go, now, toast, estate }) {
     }
     if (op === "style") {
       draft = null;
-      page = "profile";
     }
     if (people)
       people = people.map((o) =>
@@ -371,7 +371,7 @@ export function community({ get, send, go, now, toast, estate }) {
             (Object.hasOwn(groups, inner)
               ? '<small class="tag">' +
                 (owned
-                  ? p[inner] === i
+                  ? (p[inner] ?? 0) === i
                     ? "Đang dùng"
                     : "Đã có"
                   : label(sku(i))) +
@@ -406,7 +406,11 @@ export function community({ get, send, go, now, toast, estate }) {
           false,
           !ready,
         )
-      : (blocked ? "Chọn món đã có" : metrics(o)) +
+      : (blocked
+          ? "Chọn món đã có"
+          : page === "profile"
+            ? metrics(o)
+            : `<span class="wallet">${img("goods/coins")}${num(p.money)} Xu</span>`) +
         button("save", "Lưu", false, blocked);
     const detail =
       inner === "avatar"
@@ -420,7 +424,7 @@ export function community({ get, send, go, now, toast, estate }) {
           : part === "ride" && garage === 2
             ? "<p>Xuồng dùng ở bến giao hàng.</p>"
             : "";
-    return `<div class="studio"><div class="mirror ${part === "avatar" ? "jewel" : ""}">${portrait({ ...p, ...draft, model: m })}${part === "outfit" ? '<button type="button" class="turnModel" data-life="turn" aria-label="Xoay nhân vật" aria-pressed="' + turned + '"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M8 8L4 5l4-3 M4 5c12-1 18 3 18 7s-4 6-7 6 M16 16l4 3-4 3 M20 19C8 20 2 16 2 12s4-6 7-6"/></svg></button>' : ""}${part !== "avatar" ? '<canvas width="435" height="354" id="fit"></canvas>' : ""}${nameBadge({ ...p, ...draft })}<small>${titles[draft.title]}</small></div><div class="closet">${tabs(["outfit", "ride", "pet", "avatar"].map((k) => button("part:" + k, group[k][0], part === k)))}${filter}<div class="roll"><div class="samples ${inner}Set">${cards}</div>${detail}</div><div class="foot">${foot}</div></div></div>`;
+    return `<div class="studio"><div class="mirror ${part === "avatar" ? "jewel" : ""}">${portrait({ ...p, ...draft, model: m })}${part === "outfit" ? '<button type="button" class="turnModel" data-life="turn" aria-label="Xoay nhân vật" aria-pressed="' + turned + '"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M8 8L4 5l4-3 M4 5c12-1 18 3 18 7s-4 6-7 6 M16 16l4 3-4 3 M20 19C8 20 2 16 2 12s4-6 7-6"/></svg></button>' : ""}${part !== "avatar" ? '<canvas width="435" height="354" id="fit"></canvas>' : ""}${nameBadge({ ...p, ...draft })}<small>${titles[draft.title]}</small></div><div class="closet">${page === "profile" ? "" : tabs(["outfit", "ride", "pet"].map((k) => button("part:" + k, group[k][0], part === k)))}${filter}<div class="roll">${inner === "avatar" ? detail : ""}<div class="samples ${inner}Set">${cards}</div>${inner === "avatar" ? "" : detail}</div><div class="foot">${foot}</div></div></div>`;
   }
 
   function album(p) {
@@ -436,6 +440,7 @@ export function community({ get, send, go, now, toast, estate }) {
       visit: tour,
       write: compose,
       inbox: mail,
+      closet: style,
       profile: style,
       album,
       photo: () =>
@@ -445,7 +450,7 @@ export function community({ get, send, go, now, toast, estate }) {
     const active = ["visit", "write"].includes(page) ? "village" : page;
     return [
       menu.find((o) => o[0] === active)[2],
-      `<div id="life"><div class="rail">${menu.map(([k, icon, label]) => button("tab:" + k, art(icon) + label + (k === "inbox" && p.letters?.length ? " •" : ""), active === k)).join("")}</div><div class="sheet ${page}">${body[page](p)}</div></div>`,
+      `<div id="life"><div class="rail">${menu.map(([k, icon, label]) => button("tab:" + k, art(icon) + label + (k === "inbox" && p.letters?.length ? " •" : ""), active === k)).join("")}</div><div class="sheet ${page === "closet" ? "wardrobe" : page}">${body[page](p)}</div></div>`,
     ];
   }
   function mounted() {
@@ -484,6 +489,9 @@ export function community({ get, send, go, now, toast, estate }) {
           draft[type] = player()[type] || 0;
     if (op === "tab") {
       page = key;
+      part = key === "profile" ? "avatar" : "outfit";
+      portraitTab = "avatar";
+      turned = false;
       draft = null;
       if (["village", "board"].includes(key)) send("neighbors");
       if (key === "inbox") send("state");
@@ -507,7 +515,8 @@ export function community({ get, send, go, now, toast, estate }) {
         part === "outfit" ? fashion : part === "avatar" ? portraitTab : part
       ] = Number(key);
       keep = $("#life .roll").scrollTop;
-    } else if (op === "save") return send("social", { op: "style", ...draft });
+    } else if (op === "save")
+      return send("social", { op: "style", section: page, ...draft });
     else if (op === "sound") {
       sound = !sound;
       chirps(sound).catch(() => {

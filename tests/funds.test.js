@@ -96,11 +96,14 @@ test("Owner report limits the ledger and exposes only summary fields", () => {
     delta: -9000,
   });
   assert.deepEqual(Object.keys(data.players[0]).sort(), [
+    "banned",
     "catches",
     "days",
+    "id",
     "land",
     "money",
     "name",
     "sales",
+    "version",
   ]);
 });

@@ -14,7 +14,10 @@ const rate = new Map();
 export function report(w) {
   const t = Date.now();
   const players = w.users
-    .map(({ p }) => ({
+    .map(({ p, banned, ownerRevision }) => ({
+      id: p.id,
+      version: ownerRevision ?? 0,
+      banned: !!banned,
       name: p.name,
       money: p.money,
       days: age(p, t),
@@ -78,6 +81,7 @@ export default async function owner(req, res) {
       "report",
       "catalog",
       "publish",
+      "manage",
     ].includes(op)
   )
     return fail(400);
@@ -181,6 +185,53 @@ export default async function owner(req, res) {
     if (auth) {
       issue(result.fresh, ttl);
       return send(200, { valid: true });
+    }
+    if (op === "manage") {
+      if (
+        !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(b.id) ||
+        !["kick", "ban", "unban", "grant"].includes(b.task)
+      )
+        return fail(400);
+      const result = await transaction(
+        { action: "manage", ownerTarget: b.id },
+        (w) => {
+          const u = w.users.find((x) => x.p.id === b.id);
+          if (
+            !u ||
+            !Number.isSafeInteger(b.version) ||
+            (u.ownerRevision ?? 0) !== b.version
+          )
+            return {
+              skipWrite: true,
+              error: "Dữ liệu đã đổi. Tải lại danh sách.",
+            };
+          const p = u.p,
+            delta = b.task === "grant" ? b.amount : 0;
+          if (b.task === "grant") {
+            if (
+              !Number.isSafeInteger(delta) ||
+              delta <= 0 ||
+              !Number.isSafeInteger(p.money + delta)
+            )
+              return {
+                skipWrite: true,
+                error: "Nhập số Xu nguyên dương hợp lệ",
+              };
+            p.money += delta;
+            p.history.unshift({ t: now, msg: "Quản trị tặng Xu", delta });
+            p.history = p.history.slice(0, 20);
+          } else {
+            u.sessions = [];
+            if (b.task !== "kick") u.banned = b.task === "ban";
+          }
+          u.ownerRevision = b.version + 1;
+          p.version++;
+          w.ledger.push([now, p.id, b.task, delta]);
+          w.ledger = w.ledger.slice(-1000);
+          return { ok: true };
+        },
+      );
+      return send(result.error ? 400 : 200, result);
     }
     if (op === "catalog")
       return send(

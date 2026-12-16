@@ -9,6 +9,10 @@ const hairTones = [
   ["#595070", "#8d869d", "#cdc4c8", "#fff6dd"],
   ["#4b1929", "#832339", "#bb3841", "#eb6e52"],
   ["#142038", "#24395b", "#345782", "#5896a7"],
+  ["#6e412f", "#a26747", "#dca979", "#ffe4b8"],
+  ["#791e4d", "#c54574", "#ff88ae", "#ffdadc"],
+  ["#104049", "#23756a", "#4ecea7", "#b5ffe8"],
+  ["#341a58", "#68409b", "#b282ef", "#e8dbff"],
 ];
 const brick = "#a62328";
 // All styles use the same eye anchors, regardless of fringe or headgear.
@@ -63,6 +67,7 @@ function braid(b, x, y, d, tone) {
 function hair(b, id, male, back, blink, sway, hat) {
   const { oval, box, poly, line, flower } = b;
   const [a, m, h, l] = hairTones[id];
+  if (id >= 9) id = [3, 4, 6, 2][id - 9];
   const short = (!id && male) || id === 6 || id === 8;
   if (id === 4) {
     const x = back ? 13 : 6;
@@ -74,8 +79,8 @@ function hair(b, id, male, back, blink, sway, hat) {
     oval(x, 6, 4, 3, brick);
   }
   if (id === 2 || (!id && !male))
-    braid(b, back ? 16 : 8, 24, (back ? 0 : -1) + sway, hairTones[id]);
-  if (id === 2) braid(b, back ? 8 : 26, 24, 1, hairTones[id]);
+    braid(b, back ? 16 : 8, 24, (back ? 0 : -1) + sway, [a, m, h, l]);
+  if (id === 2) braid(b, back ? 8 : 26, 24, 1, [a, m, h, l]);
   if (id === 3) {
     oval(15, 19, 15, 9, ink);
     oval(15, 19, 14, 8, a);
@@ -370,6 +375,10 @@ function glasses(b, id) {
     "#5a2821",
     "#296386",
     "#b36b13",
+    ink,
+    "#007a7c",
+    "#912e4c",
+    "#777594",
   ][id];
   const lens = [
     null,
@@ -381,16 +390,20 @@ function glasses(b, id) {
     "#984c33",
     "#379abc",
     null,
+    "#6c43ff",
+    null,
+    "#ff9c78",
+    null,
   ][id];
   line(rim, 0, 9, 17, 13, 16, 14, 16);
   box(20, 16, 4, 1, rim);
   for (const x of [17, 26]) {
-    const r = id === 2 ? 3 : 4;
+    const r = id === 9 ? 2 : id === 2 ? 3 : 4;
     if (lens) {
       oval(x, 17, 4, r, rim);
       oval(x, 17, 3, r - 1, lens);
     }
-    if (id === 4) {
+    if ([4, 10].includes(id)) {
       box(x - 4, 14, 9, 1, rim);
       box(x - 4, 20, 9, 1, rim);
       box(x - 4, 15, 1, 5, rim);
@@ -413,7 +426,16 @@ function hat(b, id, back) {
     light = "#ffe698",
     navy = "#25417c",
     blue = "#3981ba";
-  if (id === 1) {
+  if (id === 9 || id === 12) {
+    const wool = id === 9 ? red : cream,
+      rib = id === 9 ? brick : "#be9067";
+    oval(15, 8, 16, 12, ink);
+    oval(15, 8, 15, 11, wool);
+    box(-1, 6, 33, 7, ink);
+    box(0, 7, 31, 5, rib);
+    for (let x = 2; x < 31; x += 3) box(x, 8, 1, 4, wool);
+    if (!back) box(21, 8, 6, 4, id === 9 ? cream : navy);
+  } else if (id === 1) {
     poly(ink, -6, 11, 14, -6, 17, -6, 38, 11, 38, 13, 15, 10, -6, 13);
     poly(sand, -4, 11, 15, -5, 36, 11, 15, 8);
     poly(light, -3, 10, 15, -4, 13, 7);
@@ -451,9 +473,18 @@ function hat(b, id, back) {
     line(ink, 1, 4, 11, 18, 9, 28, 10);
     flower(6, 8);
   } else {
-    const cap = id === 2;
-    const base = cap ? blue : id === 4 ? sand : "#ffc122",
-      deep = cap ? navy : id === 4 ? brick : "#d87518";
+    const cap = id === 2 || id === 11;
+    const base =
+        id === 10
+          ? blue
+          : id === 11
+            ? "#39374a"
+            : cap
+              ? blue
+              : id === 4
+                ? sand
+                : "#ffc122",
+      deep = id >= 10 ? ink : cap ? navy : id === 4 ? brick : "#d87518";
     oval(15, 9, 16, 11, ink);
     oval(15, 9, 15, 10, base);
     box(0, 9, 30, 3, deep);
@@ -463,7 +494,8 @@ function hat(b, id, back) {
       if (!back) {
         oval(26, 10, 10, 2, ink);
         oval(26, 10, 9, 1, navy);
-        flower(16, 6);
+        if (id === 11) line("#baff39", 1, 13, 4, 16, 7, 20, 3);
+        else flower(16, 6);
       }
     } else {
       oval(15, 10, 20, 3, ink);

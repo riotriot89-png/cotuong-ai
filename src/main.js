@@ -38,6 +38,7 @@ import {
   CloudRain,
   Zap,
   UserRound,
+  Shirt,
   Hammer,
   Moon,
   Navigation,
@@ -74,6 +75,7 @@ const icons = {
   CloudRain,
   Zap,
   UserRound,
+  Shirt,
   Hammer,
   Moon,
   Navigation,
@@ -542,8 +544,8 @@ function go(k, redraw = false) {
     game.sail();
     return;
   }
-  if (k === "personal") {
-    life.reset("profile");
+  if (k === "personal" || k === "closet") {
+    life.reset(k === "personal" ? "profile" : "closet");
     k = "life";
     redraw = true;
   }
@@ -625,7 +627,8 @@ function go(k, redraw = false) {
       case "account":
         title = p.name;
         html =
-          btn("personal", "Shop · Xe, trang phục và hồ sơ", "UserRound") +
+          btn("closet", "Tủ đồ", "Shirt") +
+          btn("personal", "Hồ sơ", "UserRound") +
           row("Vốn hiện có", money(p.money)) +
           row("Vụ lúa", p.harvests) +
           row("Tài sản", "Nhà, ruộng" + (p.mill ? ", xưởng" : "")) +
@@ -1047,6 +1050,29 @@ document.onchange = (e) => {
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) call("state");
 });
+// Check revocation without blocking player input or redrawing open dialogs.
+setInterval(async () => {
+  if (!p || document.hidden || busy || offline) return;
+  const current = p;
+  try {
+    const r = await fetch("/api/game", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "state", poll: true }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!r.ok) return;
+    const data = await r.json();
+    if (
+      p === current &&
+      !busy &&
+      (data.id !== p.id || data.version !== p.version)
+    )
+      call("state");
+  } catch {
+    /* The next foreground action handles connectivity errors. */
+  }
+}, 30000);
 window.addEventListener("online", () => call("state"));
 setInterval(() => {
   if (!document.hidden) tick();

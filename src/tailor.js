@@ -2,6 +2,20 @@ import { pen, ink, cream, gold, skin, blush, red } from "./pixels.js";
 import { head } from "./head.js";
 
 // Each material has a shadow, midtone and highlight. Preserve shop IDs.
+const modern = [
+  ["#671932", "#b82843", "#ff6870"],
+  ["#12656a", "#38bdac", "#a0ffe1"],
+  ["#21365d", "#3873ae", "#90d9ff"],
+  ["#151832", "#39347a", "#8769ff"],
+  ["#722f49", "#b16c59", "#f3b989"],
+  ["#151729", "#303149", "#636685"],
+  ["#226184", "#5dc8e4", "#ccfaff"],
+  ["#3d206b", "#7447be", "#c6aaff"],
+  ["#966b55", "#e2bf98", "#fff6dc"],
+  ["#a73858", "#ed7897", "#ffbdb6"],
+  ["#132d38", "#204658", "#498299"],
+  ["#442479", "#9955c5", "#f1a3ff"],
+];
 const shirts = [
   ["#123637", "#21665c", "#389886"],
   ["#781626", "#c0242a", "#ef4334"],
@@ -27,6 +41,14 @@ const pants = [
   ["#9f254e", "#e35a82", "#ffb9ad"],
   ["#181925", "#333443", "#545872"],
   ["#17332d", "#396548", "#6ba35b"],
+  ["#293824", "#637346", "#a3b679"],
+  ["#22436c", "#568bc7", "#a7dfff"],
+  ["#191623", "#343143", "#817b94"],
+  ["#84738e", "#e1dbea", "#fffaf7"],
+  ["#006674", "#10b5b5", "#87ffdd"],
+  ["#49233b", "#9c2354", "#ff689b"],
+  ["#926851", "#eac6a2", "#fff1db"],
+  ["#202952", "#3451ad", "#86baff"],
 ];
 const shoes = [
   "#b85a29",
@@ -38,12 +60,20 @@ const shoes = [
   "#2868ae",
   "#fa767a",
   "#65331c",
+  "#e63445",
+  "#bafa32",
+  "#fff6e2",
+  "#292936",
+  "#ff8dc0",
+  "#658044",
+  "#27b6ef",
+  "#9256ff",
 ];
 const rust = "#8c2423";
 function shoe(b, id, x, y, back) {
   const { box, oval, line } = b;
   const base = shoes[id];
-  const boot = [2, 5, 8].includes(id);
+  const boot = [2, 5, 8, 9, 11, 14, 16].includes(id);
   if (boot) {
     box(x - 3, y - 9, 7, 7, ink);
     box(x - 2, y - 8, 5, 5, base);
@@ -68,12 +98,29 @@ function shoe(b, id, x, y, back) {
     box(x - 2, y, 7, 1, cream);
     line(id === 1 ? red : cream, 0, x - 1, y - 4, x, y - 3);
   } else box(x - 2, y, 7, 1, id === 0 ? "#6f3823" : "#492126");
+  if (id >= 9) {
+    const trim = [
+      cream,
+      ink,
+      "#bb8252",
+      cream,
+      "#973166",
+      gold,
+      "#12377a",
+      cream,
+    ][id - 9];
+    box(x - 2, y, 7, 1, trim);
+    if (id % 2) box(x - 2, y - 1, 7, 1, cream);
+    line(trim, 0, x - 2, y - 3, x, y - 2, x + 2, y - 4);
+    if (boot) box(x - 3, y - 8, 7, id === 11 ? 3 : 1, trim);
+    else box(x + 3, y - 2, 2, 2, trim);
+  }
   if (id === 7) box(x, y - 4, 2, 2, cream);
 }
 function legs(b, p, show, back, step, lift, bend, seat) {
   const { line, poly, box } = b;
   const kind = p.pants || 0,
-    skirt = [3, 6, 8].includes(kind);
+    skirt = [3, 6, 8, 12, 14].includes(kind);
   const [dark, main, light] = pants[kind];
   function leg(s) {
     const seated = !!seat;
@@ -95,16 +142,33 @@ function legs(b, p, show, back, step, lift, bend, seat) {
         line(skin, 1, kx + 1, ky, x + 1, y - 3);
       }
       if (!skirt) {
-        const short = kind === 2 || kind === 5;
+        const short = kind === 13 || kind === 2 || kind === 5;
         const endX = short ? kx : x,
           endY = short ? ky + (kind === 5 ? -1 : 1) : y - 5;
         const path = [start, -19 - lift + bend, kx, ky, endX, endY];
-        line(ink, kind === 4 ? 5 : 4, ...path);
-        line(dark, kind === 4 ? 4 : 3, ...path);
+        line(ink, [4, 9, 15].includes(kind) ? 5 : 4, ...path);
+        line(dark, [4, 9, 15].includes(kind) ? 4 : 3, ...path);
         line(main, 2, ...path);
         line(light, 0, start + 1, -17 - lift, kx + 2, ky);
         box(endX - 3, endY, 7, 2, dark);
         box(endX - 2, endY, 5, 1, kind === 1 ? "#73adce" : light);
+        if (kind === 9) {
+          box(kx - 3, ky - 3, 7, 5, dark);
+          box(kx - 2, ky - 2, 5, 3, main);
+          box(kx - 2, ky - 2, 5, 1, light);
+        }
+        if (kind === 10 || kind === 15) box(kx - 2, ky + 1, 5, 1, cream);
+        if ([11, 13, 16].includes(kind))
+          line(
+            kind === 11 ? "#bbff45" : cream,
+            0,
+            start + s * 2,
+            -17 - lift,
+            kx + s * 2,
+            ky,
+            endX + s * 2,
+            endY,
+          );
         if (!short) line(dark, 0, kx - 2, ky - 1, kx, ky, kx - 2, ky + 1);
       }
     }
@@ -118,6 +182,9 @@ function legs(b, p, show, back, step, lift, bend, seat) {
     poly(main, -6, -19, 6, -19, right - 2, -10, right - 2, -9, 0, -7, -10, -9);
     for (let i = -2; i <= 2; i++) line(dark, 0, i * 2, -17, i * 4, -10);
     line(cream, 0, -10, -10, 0, -9, right - 2, -10);
+    if (kind === 12 || kind === 14)
+      line(kind === 12 ? "#3553ab" : ink, 0, -9, -12, 0, -11, right - 3, -12);
+    if (kind === 14) for (let j = -7; j < 9; j += 4) box(j, -16, 1, 7, light);
     if (kind === 8) line(gold, 0, -8, -13, 0, -12, right - 4, -13);
     if (kind === 6) b.flower(-5, -12);
   }
@@ -127,7 +194,9 @@ function blouse(b, p, only, back, step, seat, bend) {
   const top = p.outfit || 0,
     male = p.model === "m";
   const [dark, base, lit] =
-    shirts[top || (p.coat ? 8 + p.coat : male ? 12 : 0)];
+    top >= 9
+      ? modern[top - 9]
+      : shirts[top || (p.coat ? 8 + p.coat : male ? 12 : 0)];
   const long = [1, 4, 5, 7].includes(top);
   const shift = seat ? seat.shift : bend;
   const sleeve = (s) => {
@@ -148,7 +217,7 @@ function blouse(b, p, only, back, step, seat, bend) {
       sy = -13;
     const ex = Math.round((sx + x) / 2),
       ey = Math.round((sy + y) / 2) + (reach ? 2 : 0);
-    const rolled = [0, 2, 6].includes(top);
+    const rolled = [0, 2, 6, 12, 15, 19].includes(top);
     const cuffX = reach ? x - 4 : Math.round(x + (ex - x) * 0.45),
       handY = reach ? y : y - 4;
     if (!only) {
@@ -160,7 +229,7 @@ function blouse(b, p, only, back, step, seat, bend) {
     const path = rolled ? [sx, sy, ex, ey] : [sx, sy, ex, ey, cuffX, handY];
     line(ink, 4, ...path);
     line(dark, 3, ...path);
-    line(base, 2, ...path);
+    line(top === 9 || top === 13 ? cream : base, 2, ...path);
     line(lit, 1, sx - 1, sy, ex - 1, ey - 1);
     if (rolled) {
       if (reach) line(male ? cream : lit, 0, ex, ey - 2, ex, ey + 2);
@@ -276,6 +345,79 @@ function blouse(b, p, only, back, step, seat, bend) {
       line("#fff09a", 0, 3, y - 2, 3, y + 1);
       box(3, y + 2, 1, 3, "#fa8125");
     } else box(4, -4, 2, 2, gold);
+  }
+  if (top >= 9) {
+    const lime = "#baff39";
+    box(-6, -13, 13, 14, base);
+    box(-7, 0, 15, 2, dark);
+    if ([9, 11, 14, 17, 18, 20].includes(top) && !back) {
+      box(0, -13, 1, 14, cream);
+      for (let y = -10; y < 0; y += 4) box(1, y, 1, 1, gold);
+    }
+    switch (top) {
+      case 9:
+        box(-7, 1, 15, 1, cream);
+        line(cream, 0, 2, -10, 4, -6, 6, -10);
+        break;
+      case 10:
+        line(dark, 2, -6, -14, 0, -10, 6, -14);
+        if (!back) {
+          for (const x of [-2, 2]) box(x, -10, 1, 5, cream);
+          poly(dark, -5, -1, -3, -5, 3, -5, 5, -1);
+        }
+        break;
+      case 11:
+        for (const x of [-6, 2]) {
+          box(x, -9, 5, 5, dark);
+          box(x, -9, 5, 2, lit);
+          box(x + 2, -7, 1, 1, gold);
+        }
+        break;
+      case 12:
+        box(-5, -10, 4, 7, cream);
+        box(-4, -9, 2, 5, base);
+        line(cream, 0, 1, -10, 5, -10, 2, -4);
+        box(-7, -1, 15, 1, lit);
+        break;
+      case 13:
+        for (const x of [-4, 0, 4])
+          poly(x ? cream : dark, x, -12, x + 2, -7, x, -3, x - 2, -7);
+        break;
+      case 14:
+        line("#ff7d29", 1, -6, -10, 0, -4, 6, -10);
+        box(-7, 0, 15, 1, gold);
+        break;
+      case 15:
+        for (let y = -11; y < 0; y += 4) box(-6, y, 13, 2, cream);
+        line(dark, 1, -5, -14, 0, -10, 5, -14);
+        break;
+      case 16:
+        poly(dark, -7, -11, 6, -5, 7, 0, -7, 0);
+        line(lime, 0, -6, -12, 6, -6);
+        box(0, -13, 1, 14, cream);
+        break;
+      case 17:
+        if (!back) {
+          poly(cream, -5, -14, 5, -14, 0, -3);
+          line(ink, 1, 0, -12, 0, -7);
+          for (const s of [-1, 1])
+            line(dark, 0, 6 * s, -13, 3 * s, -10, 5 * s, -9, 0, -2);
+        }
+        break;
+      case 18:
+        for (const x of [-5, 3]) box(x, -5, 4, 4, lit);
+        flower(-3, -9);
+        break;
+      case 19:
+        poly(lime, 1, -13, -5, -6, 0, -6, -2, -1, 5, -9, 1, -9);
+        break;
+      case 20:
+        for (let y = -12; y < 0; y += 4) {
+          box(-7, y, 15, 1, lit);
+          box(-7, y + 3, 15, 1, dark);
+        }
+        break;
+    }
   }
   if (top === 2) {
     line(cream, 1, -5, -15, 2, -11, 5, -14);

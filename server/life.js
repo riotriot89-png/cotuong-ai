@@ -93,7 +93,7 @@ export function social(w, p, q, b, t) {
   let msg;
   if (op === "mount") {
     const ride = p.ride || p.lastRide;
-    check(ride && owns(p, "ride", ride), "Chọn xe trong hồ sơ");
+    check(ride && owns(p, "ride", ride), "Chọn xe trong Tủ đồ");
     remember(p);
     p.lastRide = ride;
     p.ride = p.ride ? 0 : ride;
@@ -107,21 +107,27 @@ export function social(w, p, q, b, t) {
       "Chưa mở danh hiệu này",
     );
     remember(p);
-    if (b.ride || p.ride) p.lastRide = b.ride || p.ride;
-    Object.assign(p, {
+    const clothes = {
       pet: setting(b.pet, pets.length),
       ride: setting(b.ride, rides.length),
       ...Object.fromEntries(
         Object.keys(wear).map((k) => [k, setting(b[k] ?? 0, wear[k].length)]),
       ),
+      petName: line(b.petName, 16),
+    };
+    const identity = {
       avatar: setting(b.avatar, 9),
       frame: setting(b.frame, frames.length),
       plate: setting(b.plate ?? 0, plates.length),
       title: b.title,
       bio: line(b.bio, 64),
-      petName: line(b.petName, 16),
-    });
-    msg = "Đã lưu hồ sơ";
+    };
+    if (b.section !== "profile") {
+      if (b.ride || p.ride) p.lastRide = b.ride || p.ride;
+      Object.assign(p, clothes);
+    }
+    if (b.section !== "closet") Object.assign(p, identity);
+    msg = b.section === "closet" ? "Đã lưu tủ đồ" : "Đã lưu hồ sơ";
   } else if (op === "claim" || op === "discard") {
     const m = p.letters?.find((o) => o.id === b.id);
     check(m, "Thư không còn ở đây");

@@ -180,6 +180,7 @@ export async function pgTransaction(db, ctx, fn) {
       }
       if (action === "neighbors") matches.push("true");
       if (["visit", "social"].includes(action)) where("id =", ctx.target);
+      where("id =", ctx.ownerTarget);
       where("id =", seller);
       where("handle =", handle);
       where("google_id =", google);

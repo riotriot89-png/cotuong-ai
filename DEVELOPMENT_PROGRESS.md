@@ -97,3 +97,9 @@ Khách thấy tranh riêng, thông báo phi thương mại và biểu mẫu đă
 - Áp dụng mẫu pixel cuối trong đợt duyệt mẫu. Vẽ lại bằng lớp pixel cho người chơi, duy trì ID trang bị, hỗ trợ góc trước và sau, dáng làm ruộng, ngồi và tám nhịp đi. Mặt và tóc độc lập. Áo mặc định nam đổi từ xanh ngọc sang kem với khăn đỏ. Có 54 ảnh thu nhỏ tái tạo bằng scripts/wardrobe.js. Bỏ hai bảng ảnh ghép mặt và tóc cũ.
 - Không đổi kinh tế, dữ liệu người chơi, phong cảnh, tranh xe hay nhân vật phụ. Chưa làm quán cà phê và hiệu ứng trang phục, không thêm tính năng lưu bộ đồ.
 - npm run build và 60/60 kiểm thử với PostgreSQL cục bộ đạt. Kiểm tra bằng Chromium ở 568 × 320, thử mua và phối đồ, xem lưng, lưu, lên và xuống xe. Đối chiếu ba mẫu mặt trên 24 phương tiện và khi đi bộ, cả 54 ảnh khớp công cụ tạo. Chưa thử trên thiết bị di động thật.
+
+## Tủ đồ, hồ sơ và quản lý người chơi
+
+- Tách hai trang và phạm vi lưu. Thêm 40 món pixel chưa phát hành gồm 12 áo, 8 quần hoặc váy, 8 đôi giày, 4 kiểu tóc, 4 kính và 4 mũ. [Xem 12 cách phối](docs/wardrobe.png). Mở từng món trong Kho phát hành. Giá áo mặc định bắt đầu ở 58.500 Xu, cao hơn vốn 35.000 Xu của trại mới.
+- Quản trị có thể kết thúc mọi phiên, khóa, mở khóa và tặng Xu theo tài khoản. Máy chủ thu hồi phiên ngay. Tab đang mở kiểm tra mỗi 30 giây và khi quay lại. Đối chiếu phiên bản quản lý riêng để người chơi vẫn có thể canh tác khi quản trị mở bảng.
+- Build đạt. 60 kiểm thử đạt, bỏ qua 1 kiểm thử PostgreSQL do chưa có máy chủ thử nghiệm. Chromium cục bộ ở 568 × 320, 844 × 336 và 1366 × 768 đã thử chuyển trang, xoay nhân vật, lưu tiểu sử và thú cưng. Đã thử cả bốn nút quản lý và kiểm tra nhật ký với tài khoản tạm. API cục bộ thu 5 kg bắp, bán 1 kg, cuốc, gieo, tưới và thu 6 kg lúa sau 45 giây. Chưa thử thiết bị thật, Google thật, cân bằng dài hạn hoặc Production.

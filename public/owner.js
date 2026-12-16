@@ -43,6 +43,10 @@ function lock() {
 }
 const actions = {
   acquire: "Shop",
+  kick: "Đăng xuất",
+  ban: "Khóa",
+  unban: "Mở khóa",
+  grant: "Tặng Xu",
   sell: "Bán cho thương lái",
   order: "Giao đơn",
   deliver: "Tiền công giao hàng",
@@ -77,7 +81,15 @@ function draw() {
     body = table.createTBody();
   for (const label of ledger
     ? ["Thời điểm", "Người chơi", "Thao tác", "Thay đổi Xu"]
-    : ["Người chơi", "Xu", "Doanh thu", "Ngày thứ", "Đất", "Lượt kéo lưới"])
+    : [
+        "Người chơi",
+        "Quản lý",
+        "Xu",
+        "Doanh thu",
+        "Ngày thứ",
+        "Đất",
+        "Lượt kéo lưới",
+      ])
     cell(head, "th", label);
   for (const o of ledger ? data.ledger : data.players) {
     if (!o.name.toLowerCase().includes(term)) continue;
@@ -98,6 +110,52 @@ function draw() {
           num(o.catches),
         ])
       cell(tr, "td", text);
+    if (!ledger) {
+      const controls = tr.insertCell(1);
+      if (o.banned) cell(controls, "strong", "Đã khóa ");
+      for (const task of [
+        ...(o.banned ? ["unban"] : ["kick", "ban"]),
+        "grant",
+      ]) {
+        const btn = cell(
+          controls,
+          "button",
+          task === "kick" ? "Kick" : actions[task],
+        );
+        btn.dataset.task = task;
+        btn.onclick = async () => {
+          const raw = task === "grant" ? prompt("Số Xu tặng " + o.name) : "0";
+          if (raw === null) return;
+          const amount = /^\d+$/.test(raw.trim()) ? Number(raw) : NaN;
+          if (
+            task === "grant" &&
+            (!Number.isSafeInteger(amount) || amount <= 0)
+          )
+            return notice("Nhập số Xu nguyên dương.");
+          const label =
+            task === "grant"
+              ? "Tặng " + num(amount) + " Xu cho"
+              : task === "kick"
+                ? "Đăng xuất mọi thiết bị của"
+                : actions[task] + " tài khoản";
+          if (!confirm(label + " " + o.name + "?")) return;
+          btn.disabled = true;
+          try {
+            await request("manage", {
+              task,
+              id: o.id,
+              version: o.version,
+              amount,
+            });
+            await load();
+          } catch (e) {
+            notice(e.message);
+          } finally {
+            btn.disabled = false;
+          }
+        };
+      }
+    }
   }
   if (!body.rows.length)
     cell(

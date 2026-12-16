@@ -111,3 +111,41 @@ test("Bulk decorations charge once and stored pieces can be placed independently
     8,
   );
 });
+test("Modern pieces stay unpublished and profile saves preserve wardrobe", () => {
+  const { w, p, run } = fixture();
+  const items = inventory(w).filter(
+    (o) =>
+      ["hat", "hair", "outfit", "pants", "glasses", "shoes"].includes(o.type) &&
+      o.id >= 9,
+  );
+  assert.equal(items.length, 40);
+  assert.ok(items.every((o) => o.mode === "hidden"));
+  p.owned = items.map((o) => o.key);
+  const base = {
+    action: "social",
+    op: "style",
+    ride: 0,
+    pet: 0,
+    avatar: 1,
+    title: 0,
+    frame: 0,
+    bio: "Lúa xanh",
+    petName: "",
+  };
+  run({ ...base, section: "profile" });
+  run({
+    ...base,
+    section: "closet",
+    bio: "",
+    outfit: 20,
+    pants: 16,
+    shoes: 16,
+    hat: 12,
+    hair: 12,
+    glasses: 12,
+  });
+  assert.equal(p.bio, "Lúa xanh");
+  run({ ...base, section: "profile", avatar: 2 });
+  assert.equal(p.outfit, 20);
+  assert.equal(p.avatar, 2);
+});
