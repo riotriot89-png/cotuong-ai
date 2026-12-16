@@ -15,6 +15,9 @@ import { illustrate } from "./themes";
 import { img, seedTray, recipe } from "./pictures";
 import {
   createElement,
+  Eye,
+  EyeOff,
+  LockKeyhole,
   Wheat,
   House,
   Store,
@@ -42,7 +45,11 @@ import {
 import { scene, sites, portrait, settings, save } from "./world";
 import "./trade.css";
 import "./orchard.css";
+import "./welcome.css";
 const icons = {
+  Eye,
+  EyeOff,
+  LockKeyhole,
   Wheat,
   House,
   Store,
@@ -134,7 +141,6 @@ let p = null,
   screen = "",
   retry,
   notice,
-  returnTo,
   offline = false;
 const dialog = $("dialog"),
   now = () => Date.now() + offset,
@@ -236,9 +242,10 @@ function showAction(id, label) {
   use.innerHTML = img(id);
 }
 function refresh(near = game.near()) {
+  document.body.classList.toggle("welcome", !p);
   portrait(p?.coat || 0, p?.model);
-  $("#name").textContent = p?.name || "Tạo nhân vật";
-  $("#cash").innerHTML = p ? icon("Coins") + money(p.money) : "Đăng nhập  ›";
+  $("#name").textContent = p?.name || "";
+  $("#cash").innerHTML = p ? icon("Coins") + money(p.money) : "";
   $("#energy").innerHTML = p
     ? icon("Zap") +
       '<meter max="100" value="' +
@@ -339,8 +346,8 @@ async function call(action, extra = {}) {
       estate.sync(p, action);
     trade.sync(p, data.market, prices);
     mobile.sync(p, data.market);
-    if (!p && entered) dialog.close();
-    if (p && entered && !returnTo) estate.switchMap(true);
+    if (entered) dialog.close();
+    if (p && entered) estate.switchMap(true);
     if (action === "guard") {
       pending = null;
       dialog.close();
@@ -359,7 +366,7 @@ async function call(action, extra = {}) {
       ["register", "login"].includes(screen) &&
       !$("#googleButton")
     ) {
-      $("section").insertAdjacentHTML("afterbegin", googleSlot);
+      $(".identity").innerHTML = googleSlot;
       googleButton($("#googleButton"), googleSignIn);
     }
     if (
@@ -375,15 +382,12 @@ async function call(action, extra = {}) {
       googleProof = null;
       resetGoogle();
       dialog.close();
-      toast(
-        action === "googleLink"
-          ? "Đã liên kết Google với " + p.name
-          : p
-            ? "Chào " + p.name + " đến làng An Bình"
-            : "Đã đăng xuất",
-      );
-      if (p && returnTo) go(returnTo);
-      returnTo = null;
+      if (p)
+        toast(
+          action === "googleLink"
+            ? "Đã liên kết Google với " + p.name
+            : "Chào " + p.name + " đến làng An Bình",
+        );
     } else if (
       dialog.open &&
       screen !== "account" &&
@@ -394,6 +398,7 @@ async function call(action, extra = {}) {
       document.activeElement.tagName !== "INPUT"
     )
       go(screen, true);
+    if (!p && !dialog.open) go("login");
   } catch {
     offline = true;
     toast("Mất kết nối · Đang thử lại");
@@ -403,7 +408,16 @@ async function call(action, extra = {}) {
   }
 }
 function btn(key, s, i = "ChevronRight", kind = "go") {
-  return "<button data-" + kind + '="' + key + '">' + icon(i) + s + "</button>";
+  return (
+    '<button type="button" data-' +
+    kind +
+    '="' +
+    key +
+    '">' +
+    icon(i) +
+    s +
+    "</button>"
+  );
 }
 const act = (a, s, i) => btn(a, s, i, "act"),
   visit = (k) => btn(k, sites[k][2], sites[k][3], "visit"),
@@ -445,8 +459,42 @@ function tick() {
       p.energy + Math.floor((t - p.rest) / 5000),
     );
 }
-const noticeXu =
-  '<aside class="xu"><b>Trò chơi miễn phí, phi lợi nhuận</b>Xu chỉ dùng trong Cơ Nghiệp Việt Online. Không thể nạp, rút hay quy đổi Xu và vật phẩm thành tiền thật. Không mua bán bằng tiền thật giữa người chơi.</aside>';
+function entrance(reg) {
+  const tab = (key, label) =>
+    '<button type="button" aria-pressed="' +
+    (screen === key) +
+    '" data-go="' +
+    key +
+    '">' +
+    label +
+    "</button>";
+  return (
+    '<div class="authTabs">' +
+    tab("login", "Đăng nhập") +
+    tab("register", "Tạo nhân vật") +
+    "</div>" +
+    '<form class="access"><label>' +
+    icon("UserRound") +
+    '<input required name="name" aria-label="Tên nhân vật" minlength="3" maxlength="20" placeholder="Tên nhân vật" autocomplete="username"></label>' +
+    "<label>" +
+    icon("LockKeyhole") +
+    '<input type="password" required name="password" aria-label="Mật khẩu" minlength="10" maxlength="100" placeholder="' +
+    (reg ? "Mật khẩu từ 10 ký tự" : "Mật khẩu") +
+    '" autocomplete="' +
+    (reg ? "new" : "current") +
+    '-password"><button type="button" id="reveal" aria-label="Hiện mật khẩu">' +
+    icon("Eye") +
+    "</button></label>" +
+    (reg ? wardrobe() : "") +
+    '<button class="start">' +
+    (reg ? "Tạo nông trại" : "Vào làng") +
+    icon("ChevronRight") +
+    "</button></form>" +
+    '<div class="identity">' +
+    (googleEnabled ? googleSlot : "") +
+    "</div>"
+  );
+}
 function wardrobe() {
   return (
     '<div class="fitting"><canvas id="outfit" width="240" height="240" aria-label="Thử trang phục"></canvas><div><div class="models">' +
@@ -494,16 +542,13 @@ function wardrobe() {
   );
 }
 function go(k, redraw = false) {
+  if (!p && !["login", "register", "googleRegister"].includes(k)) k = "login";
   if (k === "use") {
     if (game.near()) go(game.near());
     else direct(goal()[0]);
     return;
   }
-  if (sites[k] && !p) {
-    returnTo = k;
-    k = "register";
-  }
-  if (!p && ["bag", "sky", "phone", "account"].includes(k)) k = "register";
+
   if (k === "full") {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen?.();
@@ -563,22 +608,7 @@ function go(k, redraw = false) {
       case "login": {
         const reg = k === "register";
         title = reg ? "Tạo nhân vật" : "Đăng nhập";
-        html =
-          (googleEnabled ? googleSlot : "") +
-          '<p>Cơ Nghiệp Việt Online</p><form><input required name="name" minlength="3" maxlength="20" placeholder="Tên nhân vật" autocomplete="username"><input required type="password" name="password" autocomplete="' +
-          (reg ? "new" : "current") +
-          '-password" minlength="10" maxlength="100" placeholder="Mật khẩu từ 10 ký tự">' +
-          (reg
-            ? wardrobe() + "<p>35.000 Xu · 6 luống · Thu bắp ở ô 2</p>"
-            : noticeXu) +
-          "<button>" +
-          (reg ? "Vào nông trại" : "Đăng nhập") +
-          "</button></form>" +
-          btn(
-            reg ? "login" : "register",
-            reg ? "Đã có nhân vật" : "Tạo nhân vật mới",
-            "UserRound",
-          );
+        html = entrance(reg);
         break;
       }
       case "account":
@@ -879,7 +909,7 @@ function go(k, redraw = false) {
   if (position && $("#mobile:not(.entering) .stream"))
     $("#mobile .stream").scrollTop = position;
   tick();
-  if (!dialog.open) dialog.showModal();
+  if (!dialog.open) p ? dialog.showModal() : dialog.show();
   if (!redraw) dialog.scrollTop = 0;
   const productList = $(".goods");
   if (productList) {
@@ -903,7 +933,8 @@ function direct(k) {
   if (sites[k]) game.visit(k);
   else go(k);
 }
-dialog.oncancel = () => {
+dialog.oncancel = (event) => {
+  if (!p) return event.preventDefault();
   pending = null;
   if (screen === "catalog") estate.dispatch("done");
 };
@@ -917,6 +948,15 @@ document.onclick = (e) => {
   const el = e.target.closest("button");
   if (!el) return;
   const { go: k, visit: v, act: a } = el.dataset;
+
+  if (el.id === "reveal") {
+    const input = $(".access [name=password]");
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    el.setAttribute("aria-label", show ? "Ẩn mật khẩu" : "Hiện mật khẩu");
+    el.innerHTML = icon(show ? "EyeOff" : "Eye");
+    return;
+  }
   if (el.dataset.mobile)
     return !busy && mobile.select(el.dataset.mobile, Number(el.dataset.id));
   if (el.dataset.accept) {
@@ -938,7 +978,6 @@ document.onclick = (e) => {
   }
   if (el.id === "close") {
     if (screen === "catalog") estate.dispatch("done");
-    returnTo = null;
     dialog.close();
   } else if (el.id === "quest") direct(goal()[0]);
   else if (k) go(k);
@@ -997,4 +1036,5 @@ setInterval(() => {
 }, 500);
 refresh();
 tick();
+go("login");
 call("state");

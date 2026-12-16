@@ -48,3 +48,7 @@ Trại mới bắt đầu với 24 × 24 ô, mở rộng tối đa 96 × 96. Tr�
 ## Lưu theo trại và đăng nhập Google
 
 Đã thêm lựa chọn dùng Supabase PostgreSQL, công cụ nhập Blob có đối chiếu, Google Identity Services và liên kết trại cũ. Khi chưa có cấu hình thì tiếp tục dùng Blob và mật khẩu. Kiểm thử PostgreSQL 17 cục bộ với 100 thao tác trên 100 trại giả, hai người mua cùng một lô và giao dịch lặp. Đã thử giao diện Google bằng phản hồi mô phỏng. Cần kiểm tra tài khoản Google thực và tải mạng sau khi kết nối dịch vụ.
+
+## Màn hình vào làng
+
+Khách thấy tranh riêng, thông báo phi thương mại và biểu mẫu đăng nhập. Chỉ hiện bản đồ sau khi API trả hồ sơ đã xác thực. Đăng xuất quay về biểu mẫu. Đã thử đăng ký, tải lại, đăng xuất, đăng nhập lại và khóa phím tắt khi chưa đăng nhập trên Chromium. Bản đồ làng thay đổi cụm cây, bờ sông, bóng vật thể và tỷ lệ người đi chợ.

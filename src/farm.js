@@ -9,34 +9,41 @@ export const sites = {
   pen: [null, null, "Chuồng trại", "Sprout"],
   fishing: [null, null, "Câu cá", "Fish"],
 };
-const trees = [
-  [274, 265, 0.94],
-  [705, 270, 0.9],
-  [877, 248, 0.87],
-  [1320, 302, 1],
-  [1440, 435, 0.77],
-  [290, 803, 0.8],
-  [85, 343, 1],
-  [1034, 138, 0.8],
-  [380, 129, 0.82],
-  [150, 120, 1],
-  [1264, 146, 0.9],
-  [576, 140, 0.8],
-  [1470, 178, 1],
-  [802, 96, 1],
-  [102, 812, 0.8],
+// Frame the village in small groves and keep the sightlines to the stalls open.
+const groves = [
+  ["palm", 135, 340, 152, 202],
+  ["mango", 267, 270, 175, 166],
+  ["bamboo", 365, 166, 155, 184],
+  ["peach", 636, 219, 161, 160],
+  ["bamboo", 891, 220, 149, 182],
+  ["palm", 1294, 330, 159, 211],
+  ["bamboo", 1452, 350, 132, 161],
+  ["mango", 1480, 140, 182, 172],
+  ["bamboo", 188, 723, 137, 166],
+  ["palm", 84, 808, 156, 212],
+  ["peach", 1362, 813, 153, 152],
+  ["palm", 1475, 850, 142, 181],
+  ["bougain", 955, 354, 86, 82],
+  ["lotus", 382, 336, 69, 55],
+  ["lantern", 586, 348, 65, 96],
+  ["lantern", 1226, 342, 65, 96],
+  ["bench", 851, 331, 110, 80],
+  ["rose", 1282, 366, 68, 45],
+  ["wheel", 492, 858, 138, 141],
+  ["bamboo", 430, 830, 114, 145],
 ];
-const palms = [
-  [330, 343, 1],
-  [801, 317, 0.84],
-  [1275, 390, 0.82],
-  [1355, 842, 0.76],
-  [343, 845, 0.76],
-  [50, 738, 1],
-  [200, 298, 1],
-  [1478, 881, 0.94],
-  [926, 343, 0.8],
+const canopy = [
+  ["mango", 178, 167],
+  ["bamboo", 149, 190],
+  ["peach", 156, 158],
+  ["palm", 148, 196],
+  ["mango", 146, 139],
 ];
+function grove(x, y, i) {
+  const [id, w, h] = canopy[(i * 7 + Math.floor(i / 3)) % canopy.length];
+  const scale = 0.85 + 0.18 * Math.sin(i * 47);
+  prop(id, x, y, w * scale, h * scale, 0, 0);
+}
 const obstacles = [];
 export const props = [];
 function prop(id, x, y, w, h, bw, bh, key) {
@@ -44,38 +51,29 @@ function prop(id, x, y, w, h, bw, bh, key) {
   if (bw) obstacles.push([x - bw / 2, y - bh, x + bw / 2, y + 4]);
 }
 prop("house", 496, 334, 332, 246, 246, 138, "exchange");
-prop("vendor", 1112, 334, 244, 232, 220, 104, "market");
+prop("vendor", 1112, 334, 223, 202, 220, 104, "market");
 prop("market", 650, 684, 238, 172, 180, 88, "market");
-prop("cart", 712, 385, 128, 109, 86, 48, "market");
-prop("straw", 595, 342, 91, 74, 0, 0);
+prop("cart", 695, 333, 115, 98, 75, 39);
+prop("straw", 755, 338, 75, 60, 0, 0);
 prop("scarecrow", 932, 705, 86, 100, 0, 0);
 prop("straw", 782, 760, 111, 90, 0, 0);
-for (const [x, y] of [
-  [542, 628],
-  [745, 645],
-  [995, 375],
-  [620, 379],
-  [901, 763],
-  [966, 766],
-  [1044, 759],
-  [510, 764],
-  [477, 755],
-  [1052, 510],
-  [1057, 552],
-  [613, 825],
-  [390, 379],
+for (const [x, y, id] of [
+  [536, 657, "sunflower"],
+  [748, 665, "basket"],
+  [797, 740, "rose"],
+  [971, 741, "sunflower"],
+  [460, 767, "bougain"],
+  [1014, 745, "rose"],
+  [550, 834, "lotus"],
+  [1200, 789, "basket"],
 ]) {
-  prop("sunflower", x, y, 57, 60, 0, 0);
+  prop(id, x, y, 58, 52, 0, 0);
 }
-for (const x of [465, 825, 985]) prop("flowers", x, 630, 74, 55, 48, 24);
-prop("mango", 320, 720, 190, 176, 43, 32);
-prop("palm", 1290, 700, 174, 225, 34, 24);
-for (const [x, y, s] of trees) prop("mango", x, y, 178 * s, 167 * s, 45, 42);
-for (const [x, y, s] of palms) prop("palm", x, y, 162 * s, 213 * s, 29, 26);
+for (const [id, x, y, w, h] of groves) prop(id, x, y, w, h, w * 0.28, 24);
 for (const [a, b, y] of [
   [338, 424, 378],
-  [566, 716, 378],
-  [932, 1040, 378],
+  [580, 737, 378],
+  [946, 1034, 378],
   [1198, 1258, 378],
   [75, 308, 547],
   [1248, 1440, 550],
@@ -96,15 +94,13 @@ for (let i = 0; i < 8; i++) {
   prop("sunflower", 1510 + i * 55, 741, 63, 64, 0, 0);
   prop("fence", 1510 + i * 43, 766, 46, 44, 43, 10);
 }
-for (let i = 0; i < 33; i++) {
-  const x = -720 + i * 117;
-  prop(i % 5 ? "mango" : "palm", x, 48 + Math.sin(i * 7) * 31, 179, 168, 0, 0);
-  if (i % 3) prop("mango", x - 39, -80 + Math.sin(i) * 45, 219, 206, 0, 0);
+for (let i = 0; i < 26; i++) {
+  const x = -720 + i * 155 + Math.sin(i * 5) * 33;
+  grove(x, 48 + Math.sin(i * 7) * 43, i);
+  if (i % 3) grove(x - 63, -104 + Math.sin(i) * 45, i + 7);
 }
-for (let i = 0; i < 9; i++) {
-  for (const x of [-42, 2495])
-    prop(i % 3 ? "mango" : "palm", x, 99 + i * 87, 165, 159, 0, 0);
-}
+for (let i = 0; i < 7; i++)
+  for (const x of [-48, 2495]) grove(x, 110 + i * 122, 10 + i);
 for (let i = 0; i < 4; i++) {
   prop("mango", 1920 + i * 137, 177, 163, 154, 42, 26);
   prop("palm", 1948 + i * 137, 584, 137, 183, 30, 20);
@@ -222,8 +218,7 @@ export function terrain(cx, cy, privateFarm = false, distant = false) {
       Math.abs(y - 440 - 10 * Math.sin(x / 122)) - 46,
       Math.abs(x - 1112 + 10 * Math.sin(y / 112)) - 48,
       Math.abs(x - 1744) - 38 + Math.max(0, y - 440),
-      Math.abs(x - 490) - 37 + Math.max(0, y - 446),
-      Math.abs(x - 780) - 35 + Math.max(0, y - 427),
+      Math.abs(x - 490) - 37 + Math.max(0, y - 446, 280 - y),
     );
     const d =
       lane + 5 * Math.sin(y / 23 + x / 31) + 4 * Math.cos(y / 13 - x / 21);
@@ -232,9 +227,9 @@ export function terrain(cx, cy, privateFarm = false, distant = false) {
         ? "#916035"
         : y < river(x) + 15
           ? "#84dac0"
-          : y < river(x) + 46
+          : y < river(x) + 52
             ? "#4ab9aa"
-            : "#279a97";
+            : "#368e92";
     if (d < 0) return d < -10 ? "#efbd77" : "#dbac62";
 
     return d < 5
@@ -243,7 +238,7 @@ export function terrain(cx, cy, privateFarm = false, distant = false) {
         ? "#a3c749"
         : "#8fbb49";
   }
-  const step = distant ? 8 : 4;
+  const step = distant ? 4 : 2;
   for (let y = Y; y < Y + 256; y += step)
     for (let x = X; x < X + 256; x += step) {
       c.fillStyle = ground(x, y);
@@ -294,6 +289,38 @@ export function terrain(cx, cy, privateFarm = false, distant = false) {
     }
   }
   if (privateFarm) return c.canvas;
+  // A continuous bank hides the raster edge even at reduced camera resolution.
+  if (Y + 256 > 830 && Y < 940) {
+    c.lineJoin = "round";
+    for (const [dy, width, color] of [
+      [7, 24, "#749842"],
+      [11, 20, "#775032"],
+      [12, 14, "#c68d52"],
+      [17, 9, "#245e58"],
+      [20, 9, "#6bd0b5"],
+      [17, 2, "#d1f7d4"],
+    ]) {
+      c.beginPath();
+      for (let x = X - 20; x < X + 280; x += 3) c.lineTo(x, river(x) + dy);
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      c.stroke();
+    }
+    for (let i = 0; i < 32; i++) {
+      const x = X + r() * 256,
+        y = river(x) - r() * 6;
+      for (let j = -2; j <= 2; j++)
+        stroke(
+          c,
+          x,
+          y,
+          x + j * 4,
+          y - 4 - r() * 13,
+          j % 2 ? "#649435" : "#b5d357",
+          2,
+        );
+    }
+  }
   for (let yy = Math.floor(Y / 24) * 24; yy < Y + 256; yy += 24)
     for (let xx = X; xx < X + 256; xx += 32) {
       const x = xx + 15,
@@ -302,7 +329,11 @@ export function terrain(cx, cy, privateFarm = false, distant = false) {
         y > 807 ||
         (Math.abs(y - 440) > 31 &&
           Math.abs(x - 1112) > 31 &&
-          !(y < 440 && (Math.abs(x - 490) < 21 || Math.abs(x - 1744) < 28)))
+          !(
+            y > 260 &&
+            y < 440 &&
+            (Math.abs(x - 490) < 21 || Math.abs(x - 1744) < 28)
+          ))
       )
         continue;
       box(c, xx, yy, 31, 23, 5, "#8e7258");
@@ -413,10 +444,10 @@ export function groundLayer(c, left, top, right, bottom, t, water) {
         "#c9ffe5a3",
       );
     }
-  for (let i = 0; i < 105; i++) {
-    const x = (i * 137) % 2450;
+  for (let i = 0; i < 60; i++) {
+    const x = Math.floor(i / 5) * 217 + 38 * Math.cos(i * 7);
     if (x > 972 && x < 1350) continue;
-    const y = river(x) + 23 + ((i * 57) % 75);
+    const y = river(x) + 55 + Math.sin(i * 4) * 18;
     ellipse(c, x, y, 10, 5, "#2c7557");
     ellipse(c, x, y - 2, 9, 4, "#86bf47");
     if (i % 4 === 0)
@@ -462,7 +493,14 @@ export function drawProp(c, o, t) {
   }
   const img = asset(id);
   if (!img.naturalWidth) return;
-  ellipse(c, x + 7, y - 5, w * 0.44, h * 0.087, "#43370748");
+  c.save();
+  c.translate(x + 5, y - 3);
+  c.scale(w * 0.54, h * 0.14);
+  const shade = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+  shade.addColorStop(0, "#362a167a");
+  shade.addColorStop(1, "#362a1600");
+  ellipse(c, 0, 0, 1, 1, shade);
+  c.restore();
   c.save();
   c.translate(x, y);
   if (

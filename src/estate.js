@@ -1003,7 +1003,15 @@ export function createEstate({ player, getOffers, now, go, send, toast }) {
         )
           continue;
         if ((i + 3 * b) % 4 === 1) continue;
-        const kind = i % 3 === 0 ? "palm" : "mango";
+        const kind = [
+          "mango",
+          "bamboo",
+          "palm",
+          "peach",
+          "palm",
+          "bamboo",
+          "mango",
+        ][Math.abs(i * 3 + a * 9 + b * 7) % 7];
         sprites.push([
           u,
           v,
@@ -1011,7 +1019,13 @@ export function createEstate({ player, getOffers, now, go, send, toast }) {
           0,
           0,
           0,
-          { id: kind, w: 124, h: kind === "palm" ? 158 : 105 },
+          {
+            id: kind,
+            w: 106 + 14 * Math.cos(i * 23),
+            h:
+              (kind === "palm" || kind === "bamboo" ? 142 : 106) +
+              14 * Math.cos(i * 23),
+          },
         ]);
       }
     // These small flourishes vanish on built tiles and while planning.

@@ -90,6 +90,7 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
   window.addEventListener("keyup", (e) => delete keys[e.key.toLowerCase()]);
   window.addEventListener("keydown", (e) => {
     if (
+      !getPlayer() ||
       rotate.open ||
       $("dialog").open ||
       e.ctrlKey ||
@@ -229,7 +230,7 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
       h = innerHeight,
       p = getPlayer(),
       inMenu = $("dialog").open;
-    if (inMenu) {
+    if (!p || inMenu) {
       stop();
       return;
     }
@@ -246,10 +247,12 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
       frames = 0;
     }
     frames++;
-    const ratio =
-      Math.min(devicePixelRatio, [0.75, 1, 1.25, 1.5, 2][q]) *
-      (settings.res || 1) *
-      (1 - slow);
+    const ratio = Math.max(
+      settings.quality == null ? Math.min(devicePixelRatio, 1.25) : 0,
+      Math.min(devicePixelRatio, [0.75, 1.4, 1.5, 1.8, 2][q]) *
+        (settings.res || 1) *
+        (1 - slow),
+    );
     const rw = Math.round(w * ratio),
       rh = Math.round(h * ratio);
     if (cv.width !== rw || cv.height !== rh) {
@@ -425,16 +428,16 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
       }
       for (let n = 0; n < (settings.npc ?? q + 1); n++) {
         const [a, b] = project(
-          765 + Math.sin(t / 6300 + n * 11) * 402,
+          1010 + Math.sin(t / 8400 + n * 2.4) * 645,
           434 + (n % 3) * 10,
         );
         sprites.push([
           a,
           b,
-          0.65,
+          1.02,
           n % 4,
           1 + (Math.floor(t / 145 + n) % 8),
-          Math.sign(Math.cos(t / 6300 + n * 11)) || 1,
+          Math.sign(Math.cos(t / 8400 + n * 2.4)) || 1,
         ]);
       }
     }
