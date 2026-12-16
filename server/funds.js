@@ -50,6 +50,13 @@ export function safeguard(w, p, b, run) {
         !w.offers.includes(lot),
       "Chuyển Xu không hợp lệ",
     );
+  } else if (a === "acquire") {
+    check(
+      delta === (b.mode === "sale" ? -b.value : 0) &&
+        delta <= 0 &&
+        p.owned.includes(b.key),
+      "Sai giao dịch shop",
+    );
   } else if (sale) {
     check(
       delta > 0 &&

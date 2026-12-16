@@ -50,6 +50,18 @@ test("Admin onboarding, read-only report, logout and login in an isolated local 
     ledger: [],
     offers: 0,
   });
+  const catalog = await request("catalog");
+  assert.equal(catalog.items.find((o) => o.key === "outfit-8").mode, "hidden");
+  await request("publish", {
+    key: "outfit-8",
+    mode: "sale",
+    value: 5000,
+    revision: catalog.revision,
+  });
+  assert.equal(
+    (await request("catalog")).items.find((o) => o.key === "outfit-8").value,
+    5000,
+  );
   await request("logout");
   assert.equal((await request("status")).valid, false);
   await request("login", credentials);

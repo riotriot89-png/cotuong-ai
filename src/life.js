@@ -1,3 +1,5 @@
+import { tailoredFace } from "./tailor";
+import { wear, owns, progress, goals, groups } from "../shared/shop";
 import { observeBadges } from "./spirits";
 import "@fontsource/be-vietnam-pro/latin-700.css";
 import "@fontsource/be-vietnam-pro/vietnamese-700.css";
@@ -5,7 +7,6 @@ import "@fontsource/baloo-2/latin-800.css";
 import "@fontsource/baloo-2/vietnamese-800.css";
 import {
   titles,
-  suits,
   rides,
   pets,
   frames,
@@ -48,13 +49,13 @@ const plateClass = (id) => (id ? "nameplate plate" + id : "plate0");
 const nameBadge = (p) =>
   `<b class="${plateClass(p.plate)}" title="${safe(p.name)}"><span>${safe(p.name)}</span>${magic(p.plate)}</b>`;
 const portrait = (p) =>
-  `<span class="faceRing frame${p.frame || 0}">${img(face(p))}${ornament(p.frame)}</span>`;
+  `<span class="faceRing frame${p.frame || 0}">${p.avatar ? img(face(p)) : '<img alt="" src="' + tailoredFace(p) + '">'}${ornament(p.frame)}</span>`;
 const num = (n) => n.toLocaleString("vi-VN");
 const menu = [
   ["board", "cup", "Xếp hạng"],
   ["village", "gate", "Thăm trại"],
   ["inbox", "mail", "Hòm thư"],
-  ["profile", "outfit", "Cá nhân"],
+  ["profile", "outfit", "Shop"],
   ["album", "tank", "Sưu tầm"],
   ["photo", "photo", "Chụp ảnh"],
 ];
@@ -93,6 +94,8 @@ const options = (list, selected, blocked = []) =>
     )
     .join("");
 export function community({ get, send, go, now, toast, estate }) {
+  let fashion = "outfit",
+    shop = {};
   let page = "board",
     category = "worth",
     people = null,
@@ -111,6 +114,7 @@ export function community({ get, send, go, now, toast, estate }) {
   function reset(tab) {
     category = "worth";
     page = tab;
+    fashion = "outfit";
     guest = null;
     draft = null;
     part = "outfit";
@@ -133,6 +137,16 @@ export function community({ get, send, go, now, toast, estate }) {
       draft = null;
       return;
     }
+    shop = data.shop || {};
+    const mount = $("#mount");
+    const ride = p.ride || p.lastRide;
+    mount.hidden = !ride;
+    if (ride)
+      mount.innerHTML =
+        art(rideArt(ride, p.model || "f")) +
+        "<span>" +
+        (p.ride ? "Xuống" : "Lên") +
+        "</span>";
     if (data.community) people = data.community;
     if (data.guest) {
       guest = data.guest;
@@ -241,7 +255,7 @@ export function community({ get, send, go, now, toast, estate }) {
   function style(p) {
     draft ??= Object.fromEntries(
       [
-        "outfit",
+        ...Object.keys(wear),
         "pet",
         "ride",
         "frame",
@@ -258,11 +272,17 @@ export function community({ get, send, go, now, toast, estate }) {
     const m = p.model || "f",
       o = stats(p, now());
     const group = {
-      outfit: [
-        "Áo quần",
-        suits,
-        (i) => (i ? art("suit" + i + m + "0") : img(m)),
-      ],
+      ...Object.fromEntries(
+        Object.entries(wear).map(([type, labels]) => [
+          type,
+          [
+            type === "outfit" ? "Thời trang" : groups[type],
+            labels,
+            (i) =>
+              !i && ["hat", "glasses"].includes(type) ? "—" : art(type + i),
+          ],
+        ]),
+      ),
       ride: ["Đi lại", rides, (i) => (i ? art(rideArt(i, m)) : img(m))],
       pet: [
         "Thú cưng",
@@ -277,31 +297,38 @@ export function community({ get, send, go, now, toast, estate }) {
         (i) => portrait({ ...p, ...draft, avatar: i }),
       ],
     };
-    const inner = part === "avatar" ? portraitTab : part;
+    const inner =
+      part === "outfit" ? fashion : part === "avatar" ? portraitTab : part;
     const [, names, thumb] = group[inner];
     const filter =
-      part === "avatar"
-        ? tabs(
-            [
-              ["frame", "Khung"],
-              ["plate", "Viền tên"],
-              ["avatar", "Ảnh và tiểu sử"],
-            ].map(([id, label]) =>
-              button("portrait:" + id, label, inner === id),
-            ),
-          )
-        : part === "ride"
+      part === "outfit"
+        ? '<div class="fashionTabs">' +
+          Object.keys(wear)
+            .map((k) => button("wear:" + k, groups[k], fashion === k))
+            .join("") +
+          "</div>"
+        : part === "avatar"
           ? tabs(
-              ["Xe máy", "Ô tô", "Nhà nông"].map((n, i) =>
-                button("garage:" + i, n, i === garage),
+              [
+                ["frame", "Khung"],
+                ["plate", "Viền tên"],
+                ["avatar", "Ảnh và tiểu sử"],
+              ].map(([id, label]) =>
+                button("portrait:" + id, label, inner === id),
               ),
             )
-          : "";
+          : part === "ride"
+            ? tabs(
+                ["Xe máy", "Ô tô", "Nhà nông"].map((n, i) =>
+                  button("garage:" + i, n, i === garage),
+                ),
+              )
+            : "";
     const ids =
       part === "ride"
         ? [
             [0, 7, 8, 9, 10, 11, 12, 2],
-            [0, 13, 14, 15, 16],
+            [0, ...rides.slice(13).map((_, i) => i + 13)],
             [0, 1, 3, 4, 5, 6],
           ][garage]
         : inner === "frame"
@@ -309,6 +336,65 @@ export function community({ get, send, go, now, toast, estate }) {
           : inner === "plate"
             ? [...plates.slice(1).map((_, i) => i + 1), 0]
             : names.map((_, i) => i);
+    const locked = (type, id) =>
+      Object.hasOwn(groups, type) && !owns(p, type, id);
+    const sku = (i) => shop[inner + "-" + i];
+    const label = (o) =>
+      o.mode === "sale"
+        ? num(o.value) + " Xu"
+        : o.mode === "free"
+          ? "Miễn phí"
+          : goals[o.mode] + " · " + num(o.value);
+    const cards = ids
+      .filter((i) => !locked(inner, i) || sku(i))
+      .map((i) => {
+        const owned = !locked(inner, i);
+        return button(
+          "pick:" + i,
+          thumb(i) +
+            "<small>" +
+            names[i] +
+            "</small>" +
+            (Object.hasOwn(groups, inner)
+              ? '<small class="tag">' +
+                (owned
+                  ? p[inner] === i
+                    ? "Đang dùng"
+                    : "Đã có"
+                  : label(sku(i))) +
+                "</small>"
+              : ""),
+          draft[inner] === i,
+        );
+      })
+      .join("");
+    const key = inner + "-" + draft[inner],
+      oBuy = locked(inner, draft[inner]) && shop[key];
+    const blocked = Object.keys(groups).some((type) =>
+      locked(type, draft[type]),
+    );
+    const ready =
+      oBuy &&
+      (oBuy.mode === "free" ||
+        (oBuy.mode === "sale" ? p.money : progress(p, oBuy.mode)) >=
+          oBuy.value);
+    const foot = oBuy
+      ? '<span class="wallet">' +
+        img("goods/coins") +
+        num(p.money) +
+        " Xu</span>" +
+        button(
+          "get:" + key,
+          oBuy.mode === "sale"
+            ? "Mua · " + label(oBuy)
+            : oBuy.mode === "free"
+              ? "Nhận miễn phí"
+              : "Nhận · " + num(progress(p, oBuy.mode)) + "/" + num(oBuy.value),
+          false,
+          !ready,
+        )
+      : (blocked ? "Chọn món đã có" : metrics(o)) +
+        button("save", "Lưu", false, blocked);
     const detail =
       inner === "avatar"
         ? `<label>Danh hiệu<select id="titlePick">${options(
@@ -320,10 +406,8 @@ export function community({ get, send, go, now, toast, estate }) {
           ? `<input id="petName" aria-label="Tên thú cưng" maxlength="16" placeholder="Tên thú cưng" value="${safe(draft.petName)}"><p>${["Chọn một người bạn đồng hành.", "Quấn chủ, chạy sát bên bạn.", "Tò mò, hay tách ra khám phá."][draft.pet]}</p>`
           : part === "ride" && garage === 2
             ? "<p>Xuồng dùng ở bến giao hàng.</p>"
-            : part === "outfit"
-              ? '<button data-go="account">Chỉnh áo bà ba và nón lá</button>'
-              : "";
-    return `<div class="studio"><div class="mirror ${part === "avatar" ? "jewel" : ""}">${portrait({ ...draft, model: m })}${part !== "avatar" ? '<canvas width="540" height="354" id="fit"></canvas>' : ""}${nameBadge({ ...p, ...draft })}<small>${titles[draft.title]}</small></div><div class="closet">${tabs(["outfit", "ride", "pet", "avatar"].map((k) => button("part:" + k, group[k][0], part === k)))}${filter}<div class="roll"><div class="samples ${inner}Set">${ids.map((i) => button("pick:" + i, thumb(i) + `<small>${names[i]}</small>`, draft[inner] === i)).join("")}</div>${detail}</div><div class="foot">${metrics(o)}${button("save", "Lưu")}</div></div></div>`;
+            : "";
+    return `<div class="studio"><div class="mirror ${part === "avatar" ? "jewel" : ""}">${portrait({ ...p, ...draft, model: m })}${part !== "avatar" ? '<canvas width="540" height="354" id="fit"></canvas>' : ""}${nameBadge({ ...p, ...draft })}<small>${titles[draft.title]}</small></div><div class="closet">${tabs(["outfit", "ride", "pet", "avatar"].map((k) => button("part:" + k, group[k][0], part === k)))}${filter}<div class="roll"><div class="samples ${inner}Set">${cards}</div>${detail}</div><div class="foot">${foot}</div></div></div>`;
   }
 
   function album(p) {
@@ -367,6 +451,15 @@ export function community({ get, send, go, now, toast, estate }) {
   }
   function click(input) {
     const [op, key] = input.split(":");
+    if (op === "mount") return send("social", { op });
+    if (op === "get" && shop[key]) {
+      keep = $("#life .roll").scrollTop;
+      return send("acquire", { key, ...shop[key] });
+    }
+    if (["part", "portrait", "garage", "wear"].includes(op) && draft)
+      for (const type of Object.keys(groups))
+        if (!owns(player(), type, draft[type]))
+          draft[type] = player()[type] || 0;
     if (op === "tab") {
       page = key;
       draft = null;
@@ -383,11 +476,14 @@ export function community({ get, send, go, now, toast, estate }) {
     else if (op === "zoom") wide = !wide;
     else if (op === "cancel") page = "visit";
     else if (op === "write") page = "write";
+    else if (op === "wear") fashion = key;
     else if (op === "part") part = key;
     else if (op === "garage") garage = Number(key);
     else if (op === "portrait") portraitTab = key;
     else if (op === "pick") {
-      draft[part === "avatar" ? portraitTab : part] = Number(key);
+      draft[
+        part === "outfit" ? fashion : part === "avatar" ? portraitTab : part
+      ] = Number(key);
       keep = $("#life .roll").scrollTop;
     } else if (op === "save") return send("social", { op: "style", ...draft });
     else if (op === "sound") {

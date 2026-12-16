@@ -82,6 +82,7 @@ test("A gift debits once and remains claimable even if storage is full", () => {
 });
 test("Profile respects locked badges, appearance choices and time-based tree growth", () => {
   const { p, run } = pair();
+  p.owned = ["outfit-4", "frame-9", "plate-6", "ride-16"];
   const style = {
     pet: 1,
     ride: 6,
@@ -93,7 +94,7 @@ test("Profile respects locked badges, appearance choices and time-based tree gro
     petName: "Mít",
   };
   assert.throws(() => run("style", style));
-  assert.throws(() => run("style", { ...style, title: 0, ride: 17 }));
+  assert.throws(() => run("style", { ...style, title: 0, ride: 25 }));
   assert.throws(() => run("style", { ...style, title: 0, plate: 21 }));
   run("style", { ...style, title: 0, plate: 6, frame: 9, ride: 16 });
   assert.equal(profile(p, 2700).plate, 6);
@@ -150,6 +151,6 @@ test("All ride choices keep a finite speed and both character models have art", 
   }
   assert.equal(plates.length, 21);
   for (let i = 1; i <= 20; i++) await exists("banner" + i);
-  assert.deepEqual(plates.slice(1), frames.slice(4));
+  assert.deepEqual(plates.slice(1), frames.slice(4, 24));
   for (let i = 4; i < frames.length; i++) await exists("ring" + i);
 });

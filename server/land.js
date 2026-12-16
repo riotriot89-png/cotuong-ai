@@ -1,3 +1,4 @@
+import { bulkDecor } from "../shared/orchard.js";
 import { timing, jobAt } from "../shared/workers.js";
 import { fees, villaPrice, fishTypes, pondRecipe } from "../shared/seasons.js";
 
@@ -44,12 +45,19 @@ export function manage(p, b, t, check, pay, work, need, put) {
         !land.pieces.some((o) => o.kind === kind),
         "Công trình đã có, hãy chọn nâng cấp",
       );
+    const count = b.count ?? 1;
+    check(
+      Number.isSafeInteger(count) &&
+        count >= 1 &&
+        count <= (bulkDecor(kind) ? 50 : 1),
+      "Số lượng không hợp lệ",
+    );
     const o = { kind, x, y, turn, id: land.next };
     if (kind === "warehouse") o.level = 1;
     const error = placementError(land, o);
     check(!error, error);
     check(
-      land.pieces.length < 1200 || kind === "warehouse",
+      land.pieces.length + count <= 1200 || kind === "warehouse",
       "Đã đạt giới hạn 1200 vật thể",
     );
     if (kind === "bed") {
@@ -57,13 +65,19 @@ export function manage(p, b, t, check, pay, work, need, put) {
       check(cells.length < 96, "Đã có 96 luống");
       o.cell = cells.length;
     }
-    pay(catalog[kind][3]);
+    pay(catalog[kind][3] * count);
     if (kind === "bed") {
       p.plots = plots(p);
       p.plots.push({ stage: 0, ready: 0 });
     }
     land.pieces.push(o);
     land.next++;
+    for (let i = 1; i < count; i++)
+      land.pieces.push({ ...o, id: land.next++, stored: true });
+    if (count > 1)
+      return (
+        "Đã mua " + count + " · Còn " + (count - 1) + " trong kho xây dựng"
+      );
     return "Đã đặt " + catalog[kind][0];
   }
   const o = land.pieces.find((o) => o.id === b.id);

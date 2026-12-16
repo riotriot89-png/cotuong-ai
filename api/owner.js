@@ -1,3 +1,5 @@
+import { inventory, configure } from "../server/shop.js";
+import { goals } from "../shared/shop.js";
 import { randomBytes, createHash, timingSafeEqual, scrypt } from "node:crypto";
 import { promisify } from "node:util";
 import { transaction } from "../server/store.js";
@@ -67,7 +69,17 @@ export default async function owner(req, res) {
     return fail(403);
   const op = b.op,
     auth = op === "setup" || op === "login";
-  if (!["setup", "login", "status", "logout", "report"].includes(op))
+  if (
+    ![
+      "setup",
+      "login",
+      "status",
+      "logout",
+      "report",
+      "catalog",
+      "publish",
+    ].includes(op)
+  )
     return fail(400);
   const token = req.headers.cookie
     ?.split(/; */)
@@ -169,6 +181,21 @@ export default async function owner(req, res) {
     if (auth) {
       issue(result.fresh, ttl);
       return send(200, { valid: true });
+    }
+    if (op === "catalog")
+      return send(
+        200,
+        await transaction({ action: "state" }, (w) => ({
+          items: inventory(w),
+          revision: w.shopRevision ?? 0,
+          goals,
+        })),
+      );
+    if (op === "publish") {
+      const saved = await transaction({ action: "publish" }, (w) =>
+        configure(w, b),
+      );
+      return send(saved.error ? 400 : 200, saved);
     }
     return send(
       200,

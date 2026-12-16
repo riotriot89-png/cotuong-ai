@@ -1,3 +1,4 @@
+import { acquire } from "./shop.js";
 import {
   workers,
   timing,
@@ -130,6 +131,13 @@ function perform(w, p, b, t, weather = risk(p, t)) {
     start = p.money,
     price = prices(w, t);
   check(b.version === p.version, "Dữ liệu đã đổi, hãy làm mới.");
+  if (a === "acquire") {
+    const msg = acquire(w, p, b, check);
+    log(p, t, msg, p.money - start);
+    w.ledger.push([t, p.id, a, p.money - start, b.key]);
+    if (w.ledger.length > 1000) w.ledger.shift();
+    return msg;
+  }
   if (a === "appearance") {
     check(
       ["m", "f"].includes(b.model) && [0, 1, 2, 3].includes(b.coat),

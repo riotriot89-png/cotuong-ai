@@ -1,3 +1,4 @@
+import { storefront } from "../server/shop.js";
 import { safeguard } from "../server/funds.js";
 import { social, profile, tour } from "../server/life.js";
 import { widen, initialLand } from "../shared/land.js";
@@ -132,6 +133,7 @@ export default async function game(req, res) {
       const rates = prices(w, t);
       return {
         p: u.p,
+        shop: storefront(w),
         guest,
         community,
         googleLinked: !!u.google,

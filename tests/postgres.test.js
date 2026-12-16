@@ -50,6 +50,14 @@ test(
         { action, session: digest("8"), target: world.users[9].p.id },
         fn,
       );
+    await load("publish", (w) => {
+      w.shop = { "hat-8": { mode: "sale", value: 3000 } };
+      w.shopRevision = 1;
+    });
+    await load("state", (w) => {
+      assert.equal(w.shopRevision, 1);
+      assert.equal(w.shop["hat-8"].value, 3000);
+    });
     const count = await load("neighbors", async (w) => w.users.length);
     assert.equal(count, 100);
     const between = async (w) => {

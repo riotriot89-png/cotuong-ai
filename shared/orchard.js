@@ -31,3 +31,6 @@ export const fishStock = {
   prawn: ["Tôm càng", 4, 210, 2, "wheat", 11900],
   crab: ["Cua đồng", 5, 180, 2, "potato", 8250],
 };
+export const bulkDecor = (kind) =>
+  typeof kind === "string" &&
+  (Object.hasOwn(decor, kind) || ["flowers", "path", "fence"].includes(kind));

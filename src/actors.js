@@ -1,6 +1,6 @@
 import { rideArt } from "../shared/life";
 import { asset } from "./farm";
-import { drawPerson } from "./characters";
+import { tailor } from "./tailor";
 function stamp(c, id, height, bottom = 0) {
   const img = asset("life/" + id);
   if (!img.naturalWidth) return;
@@ -138,19 +138,7 @@ export function actor(c, p, t, f, back, fx, boat = false) {
       }
     }
     c.restore();
-  } else if (p.outfit) {
-    c.save();
-    const step = f && f !== 9 ? Math.sin(t / 90) : 0;
-    const lift = Math.abs(step) * 3 + Math.sin(t / 440) * 0.8;
-    c.rotate(f === 9 ? 0.14 * Math.sin(t / 108) : step * 0.032);
-    stamp(
-      c,
-      "suit" + p.outfit + model + Number(Math.abs(step) > 0.63),
-      96,
-      -lift,
-    );
-    c.restore();
-  } else drawPerson(c, model, p.coat || 0, f, back, t, p.charm ?? 1, fx);
+  } else tailor(c, p, t, f, back);
 }
 export function companion(c, type, t, running, d) {
   c.save();

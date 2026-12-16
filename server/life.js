@@ -1,18 +1,12 @@
+import { wear, groups, owns } from "../shared/shop.js";
+import { remember } from "./shop.js";
 import { randomUUID } from "node:crypto";
 import { check } from "./economy.js";
 import { storage } from "../shared/seasons.js";
 import { plots, crops } from "../shared/rice.js";
 import { widen, initialLand, production } from "../shared/land.js";
 import { consume, receive } from "./trade.js";
-import {
-  stats,
-  canFeed,
-  suits,
-  pets,
-  rides,
-  frames,
-  plates,
-} from "../shared/life.js";
+import { stats, canFeed, pets, rides, frames, plates } from "../shared/life.js";
 
 export function profile(p, t) {
   const {
@@ -46,6 +40,7 @@ export function profile(p, t) {
     petName,
     outfit,
     ride,
+    ...Object.fromEntries(Object.keys(wear).map((k) => [k, p[k] ?? 0])),
     ...stats(p, t),
   };
 }
@@ -96,16 +91,29 @@ export function social(w, p, q, b, t) {
   check(p.version === b.version, "Dữ liệu đã đổi, hãy làm mới.");
   const op = b.op;
   let msg;
-  if (op === "style") {
+  if (op === "mount") {
+    const ride = p.ride || p.lastRide;
+    check(ride && owns(p, "ride", ride), "Chọn xe trong hồ sơ");
+    remember(p);
+    p.lastRide = ride;
+    p.ride = p.ride ? 0 : ride;
+    msg = p.ride ? "Đã lên xe" : "Đã xuống xe";
+  } else if (op === "style") {
+    for (const type of Object.keys(groups))
+      check(owns(p, type, b[type]), "Bạn chưa sở hữu món này");
     const badges = stats(p, t).badges;
     check(
       Number.isInteger(b.title) && badges[b.title],
       "Chưa mở danh hiệu này",
     );
+    remember(p);
+    if (b.ride || p.ride) p.lastRide = b.ride || p.ride;
     Object.assign(p, {
       pet: setting(b.pet, pets.length),
       ride: setting(b.ride, rides.length),
-      outfit: setting(b.outfit, suits.length),
+      ...Object.fromEntries(
+        Object.keys(wear).map((k) => [k, setting(b[k] ?? 0, wear[k].length)]),
+      ),
       avatar: setting(b.avatar, 9),
       frame: setting(b.frame, frames.length),
       plate: setting(b.plate ?? 0, plates.length),

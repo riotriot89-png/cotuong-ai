@@ -70,7 +70,7 @@ function paint(t) {
   if (visible.size) loop = requestAnimationFrame(paint);
 }
 function draw(c, t, w, h, id, round) {
-  const gold = colors[id],
+  const gold = colors[id] || "#ffec83",
     tau = 2 * Math.PI;
   const scale = round ? w * 0.24 : h * 0.55;
   const orbit = (t / (5000 + id * 155)) * tau + id;

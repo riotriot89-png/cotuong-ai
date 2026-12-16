@@ -1,6 +1,7 @@
+import { tailor, drawFace } from "./tailor";
 // Cache only the outfit combinations that actually appear on screen.
 const outfits = new Map();
-let profile;
+
 function sheet(model, coat, head = false) {
   const key = model + coat + (head ? "portrait" : "");
   if (outfits.has(key)) return outfits.get(key);
@@ -34,7 +35,6 @@ function sheet(model, coat, head = false) {
       sprite = cv;
     }
     outfits.set(key, sprite);
-    if (profile?.key === key) portrait(coat, model);
   };
   img.src = head
     ? "/" + model + ".webp"
@@ -43,13 +43,8 @@ function sheet(model, coat, head = false) {
       : "/farmer.webp";
   return null;
 }
-export function portrait(coat, model = "f") {
-  profile = { key: model + coat + "portrait" };
-  const img = sheet(model, coat, true);
-  if (!img) return;
-  const c = document.querySelector("#face").getContext("2d");
-  c.clearRect(0, 0, 96, 96);
-  c.drawImage(img, -6, -1, 108, 108);
+export function portrait(p) {
+  drawFace(document.querySelector("#face"), p);
 }
 // Decorations follow the hat brim and the step of the selected sprite.
 function accessory(c, style, back, t, walk, work, lift) {
@@ -164,14 +159,11 @@ export function previewOutfit() {
     c.ellipse(0, 0, 27, 6, 0, 0, 7);
     c.fill();
     const time = t % 6500;
-    drawPerson(
+    tailor(
       c,
-      e.model.value,
-      Number(e.coat.value),
-      time > 1800 && time < 5000 ? 1 + (Math.floor(t / 115) % 8) : 0,
-      time > 3400 && time < 5000,
+      { model: e.model.value, coat: Number(e.coat.value) },
       t,
-      Number(e.charm.value),
+      time > 1800 && time < 5000 ? 1 : 0,
     );
     c.restore();
   }

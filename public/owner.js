@@ -18,7 +18,7 @@ async function request(op, fields = {}) {
   });
   const result = await r.json();
   if (!r.ok) {
-    if (r.status === 401 && op === "report") lock();
+    if (r.status === 401) lock();
     throw Error(result.error || "Không thể kết nối");
   }
   return result;
@@ -32,6 +32,8 @@ function cell(node, kind, s) {
 function lock() {
   clearTimeout(expire);
   data = null;
+  $("#stock").replaceChildren();
+  inventory = null;
   $("article").hidden = $("#exit").hidden = true;
   $("table").replaceChildren();
   $("#totals").replaceChildren();
@@ -40,6 +42,7 @@ function lock() {
   form.hidden = false;
 }
 const actions = {
+  acquire: "Shop",
   sell: "Bán cho thương lái",
   order: "Giao đơn",
   deliver: "Tiền công giao hàng",
@@ -108,6 +111,7 @@ function draw() {
 async function load() {
   try {
     data = await request("report");
+    await stock();
     const totals = $("#totals");
     totals.replaceChildren();
     for (const [label, value] of [
@@ -185,4 +189,108 @@ $("#refresh").onclick = load;
 window.addEventListener("pageshow", (e) => {
   if (e.persisted) location.reload();
 });
+let inventory = null;
 init();
+async function stock() {
+  inventory = await request("catalog");
+  const select = $("#group");
+  if (!select.options.length)
+    for (const name of new Set(inventory.items.map((o) => o.group)))
+      select.add(new Option(name, name));
+  showStock();
+}
+function showStock() {
+  const root = $("#stock");
+  root.replaceChildren();
+  if (!inventory) return;
+  const { items, goals, revision } = inventory,
+    filter = $("#visibility").value;
+  const visible = items.filter(
+    (o) =>
+      o.group === $("#group").value &&
+      (!filter || (o.mode === "hidden") === (filter === "hidden")),
+  );
+  $("#summary").textContent =
+    visible.length +
+    " món trong nhóm · " +
+    items.filter((o) => o.mode !== "hidden").length +
+    "/" +
+    items.length +
+    " món đang mở. Ẩn món vẫn giữ quyền dùng của người đã có.";
+  for (const o of visible) {
+    const tile = cell(root, "div", "");
+    const art = cell(tile, "img", "");
+    art.src = "/life/" + o.art + ".webp";
+    art.alt = "";
+    cell(tile, "strong", o.name);
+    const mode = cell(tile, "select", "");
+    for (const [id, label] of Object.entries(goals))
+      mode.add(new Option(label, id, false, id === o.mode));
+    const value = cell(tile, "input", "");
+    value.type = "number";
+    value.min = 1;
+    value.max = 999999999;
+    mode.setAttribute("aria-label", "Cách nhận " + o.name);
+    const info = cell(tile, "small", "");
+    const save = cell(tile, "button", "Lưu");
+    function update() {
+      const id = mode.value;
+      value.hidden = id === "hidden" || id === "free";
+      value.value =
+        id === o.mode
+          ? o.value
+          : id === "sale"
+            ? o.price
+            : id === "sales"
+              ? 50000
+              : 10;
+      info.textContent =
+        id === "hidden"
+          ? "Đang chọn ẩn"
+          : id === "free"
+            ? "Nhận một lần"
+            : id === "sale"
+              ? "Giá bán (Xu)"
+              : "Mốc " + goals[id].toLowerCase();
+      value.setAttribute("aria-label", info.textContent);
+    }
+    update();
+    mode.onchange = update;
+    save.onclick = async () => {
+      save.disabled = true;
+      try {
+        const patch = {
+          key: o.key,
+          mode: mode.value,
+          value: value.hidden ? 0 : value.valueAsNumber,
+        };
+        if (!value.hidden && (!value.value || !value.checkValidity()))
+          throw Error("Nhập số nguyên dương");
+        const res = await request("publish", {
+          ...patch,
+          revision: inventory.revision,
+        });
+        if (!inventory) return;
+        inventory.revision = res.revision;
+        Object.assign(o, patch);
+        save.textContent = "Đã lưu ✓";
+        if (filter) showStock();
+        else
+          $("#summary").textContent =
+            o.name +
+            " · Đã cập nhật · " +
+            items.filter((i) => i.mode !== "hidden").length +
+            "/" +
+            items.length +
+            " món đang mở";
+      } catch (e) {
+        info.textContent = e.message;
+        notice(e.message);
+      } finally {
+        save.disabled = false;
+      }
+    };
+    tile.oninput = () => (save.textContent = "Lưu");
+  }
+}
+$("#group").onchange = $("#visibility").onchange = showStock;

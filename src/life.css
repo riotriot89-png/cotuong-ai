@@ -1615,3 +1615,163 @@ body.c dialog:has(#life) section {
     transform: rotate(2deg) scale(1.035);
   }
 }
+#life .samples button .tag {
+  color: #83410d;
+  font-size: 0.82em;
+  line-height: 1.25;
+  background: #ffe7ab;
+  border-radius: 6px;
+  padding: 2px 4px;
+  white-space: normal;
+}
+#life .wallet {
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  gap: 4px;
+}
+#life .wallet img {
+  width: 22px;
+}
+#life .foot [data-life^="get:"] {
+  background: linear-gradient(#b94d21, #843417);
+  border-color: #6f2e16;
+}
+#life .foot button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+#life .plateSet button {
+  gap: 0.4em;
+}
+#mount[hidden],
+.planning #mount {
+  display: none;
+}
+#mount {
+  position: fixed;
+  bottom: var(--b);
+  right: calc(var(--x) + 100px);
+  background: linear-gradient(#fff6d1, #ffc769);
+  color: #57311d;
+  border: 2px solid #66391f;
+  box-shadow: 0 3px #5b3424;
+  padding: 3px 7px;
+  gap: 1px;
+  font-size: 11px;
+  flex-direction: column;
+  font-weight: 700;
+  z-index: 3;
+}
+#mount img {
+  height: 30px;
+  width: 42px;
+  object-fit: contain;
+}
+#workbench div {
+  align-items: center;
+}
+@media (max-height: 560px), (max-width: 920px) {
+  #mount {
+    right: calc(var(--x) + 66px);
+    font-size: 10px;
+    padding: 1px 3px;
+  }
+  #mount img {
+    width: 35px;
+    height: 26px;
+  }
+}
+@media (max-width: 550px) {
+  #mount {
+    right: var(--x);
+    bottom: calc(var(--b) + 110px);
+  }
+}
+.frame24 {
+  --wreath: url(/life/ring24.webp);
+  --shine: #ffeb96;
+}
+.frame24 .ornament {
+  inset: -33%;
+}
+.frame25 {
+  --wreath: url(/life/ring25.webp);
+  --shine: #ffeb96;
+}
+.frame25 .ornament {
+  inset: -33%;
+}
+.frame26 {
+  --wreath: url(/life/ring26.webp);
+  --shine: #ffeb96;
+}
+.frame26 .ornament {
+  inset: -33%;
+}
+.frame27 {
+  --wreath: url(/life/ring27.webp);
+  --shine: #ffeb96;
+}
+.frame27 .ornament {
+  inset: -33%;
+}
+.frame28 {
+  --wreath: url(/life/ring28.webp);
+  --shine: #ffeb96;
+}
+.frame28 .ornament {
+  inset: -33%;
+}
+.frame29 {
+  --wreath: url(/life/ring29.webp);
+  --shine: #ffeb96;
+}
+.frame29 .ornament {
+  inset: -33%;
+}
+.frame30 {
+  --wreath: url(/life/ring30.webp);
+  --shine: #ffeb96;
+}
+.frame30 .ornament {
+  inset: -33%;
+}
+.frame31 {
+  --wreath: url(/life/ring31.webp);
+  --shine: #ffeb96;
+}
+.frame31 .ornament {
+  inset: -33%;
+}
+#life .fashionTabs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3px;
+  padding: 0 7px 4px;
+}
+#life .fashionTabs button {
+  min-height: 30px;
+  font-size: 0.92em;
+  padding: 2px;
+  border-radius: 9px;
+}
+#life .fashionTabs button[aria-pressed="false"] {
+  background: #fff8e6;
+  border-color: #cb9654;
+  color: #704224;
+  box-shadow: none;
+}
+#life .fashionTabs + .roll .samples img {
+  object-fit: contain;
+  max-height: 14dvh;
+}
+@media (max-width: 690px) {
+  #life .fashionTabs button {
+    font-size: 10px;
+  }
+  #life .closet .choices:first-child {
+    padding-right: 37px;
+    gap: 3px;
+  }
+}

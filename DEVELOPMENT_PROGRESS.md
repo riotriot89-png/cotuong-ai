@@ -78,3 +78,10 @@ Khách thấy tranh riêng, thông báo phi thương mại và biểu mẫu đă
 - Hiệu chỉnh riêng tâm phần nền đặt chữ của cả 20 ảnh banner. Dùng chung cách căn tên có dấu trên bản đồ, trong hồ sơ, bảng hạng và khi thăm trại. Căn giữa số Xu và danh hiệu theo tên. Tên dài được rút gọn bằng dấu …, chạm ảnh đại diện trên bản đồ để xem tên đầy đủ.
 - Ở 568 × 320, thẻ hồ sơ Rồng ngọc từ 202 × 56 còn 161 × 46 px, viền tên từ 134 còn 106 px. Điều chỉnh theo chiều cao màn hình, vùng an toàn, giữ nút chính rộng ít nhất 40 px trên điện thoại ngang. Chuyển nút zoom lên trên khi làm ruộng nhiều ô hoặc xây dựng. Núm điều khiển di chuyển theo bán kính thực tế của cần ảo.
 - npm run build và 55/55 kiểm thử với PostgreSQL cục bộ đạt. Đo vị trí 20 mẫu và chụp thử tên tiếng Việt có dấu ở mật độ điểm ảnh cao. Chromium mô phỏng cảm ứng kiểm tra các nút ở 568 × 320, 640 × 300, 667 × 375, 740 × 360, 844 × 336, 844 × 390, 932 × 430, 1024 × 540 và 1366 × 768. Thử bảng hạng dùng dữ liệu minh họa, trại, thao tác cần ảo, điện thoại, tủ đồ, làm nhiều ô và vùng nút Google mô phỏng. Chưa thử trên iOS hoặc Android thật.
+
+## Tủ phối đồ, phương tiện và kho phát hành
+
+- Bỏ nút chỉnh áo cũ và bộ nhân vật liền hình. Ghép sáu lớp thời trang khi đi bộ, xem thử, thăm trại và hiển thị chân dung mặc định. Tranh người lái trên xe máy chưa ghép trang phục riêng.
+- Kho phát hành có 48 món thời trang, 24 phương tiện, 28 khung và 20 viền. Mặc định 56 món mở và 64 món ẩn. Quản trị chọn bán bằng Xu, nhận miễn phí, theo thành tích hoặc ẩn. Người sở hữu vẫn dùng được sau khi ẩn. Không thay đổi cấu hình quản trị thật.
+- Mua nhiều đồ trang trí trong một lần, đặt tiếp từ kho. Có nút lên và xuống xe trên bản đồ.
+- Đạt 59/59 kiểm thử kể cả PostgreSQL cục bộ và npm run build. Chromium cảm ứng mô phỏng 568 × 320 thử phối đồ, mua, lưu, lên xuống xe và chọn 11 hàng rào. Giao diện quản trị thử với dữ liệu mô phỏng ở 844 × 336, API quản trị thử riêng với kho tạm. Chưa thử điện thoại thật hoặc đăng nhập quản trị Production.

@@ -248,7 +248,7 @@ function showAction(id, label) {
 }
 function refresh(near = game.near()) {
   document.body.classList.toggle("welcome", !p);
-  portrait(p?.coat || 0, p?.model);
+  if (p) portrait(p);
   $("#name").textContent = p?.name || "";
   $("#cash").innerHTML = p ? img("coins") + money(p.money) : "";
   $("#energy").innerHTML = p
@@ -362,7 +362,7 @@ async function call(action, extra = {}) {
     refresh();
     if (data.msg) {
       toast(data.msg);
-      if (action !== "social")
+      if (action !== "social" && action !== "acquire")
         game.work(action, extra.cell, previousCrop, gains);
       if (tasks.includes(action) && dialog.open && screen === "field")
         dialog.close();
@@ -532,19 +532,6 @@ function wardrobe() {
           "</option>",
       )
       .join("") +
-    '</select></label><label>Phụ kiện<select name="charm">' +
-    ["Nón trơn", "Hoa nắng", "Nơ đỏ"]
-      .map(
-        (n, i) =>
-          '<option value="' +
-          i +
-          '" ' +
-          ((p?.charm ?? 1) === i ? "selected" : "") +
-          ">" +
-          n +
-          "</option>",
-      )
-      .join("") +
     "</select></label></div></div>"
   );
 }
@@ -638,13 +625,10 @@ function go(k, redraw = false) {
       case "account":
         title = p.name;
         html =
-          btn("personal", "Hồ sơ, thú cưng và trang phục", "UserRound") +
+          btn("personal", "Shop · Xe, trang phục và hồ sơ", "UserRound") +
           row("Vốn hiện có", money(p.money)) +
           row("Vụ lúa", p.harvests) +
           row("Tài sản", "Nhà, ruộng" + (p.mill ? ", xưởng" : "")) +
-          "<form data-look>" +
-          wardrobe() +
-          "<button>Lưu nhân vật</button></form>" +
           (googleLinked
             ? "<p>✓ Đã liên kết Google</p>"
             : googleEnabled

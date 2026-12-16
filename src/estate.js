@@ -1,5 +1,5 @@
 import { tree } from "../shared/life";
-import { decor } from "../shared/orchard";
+import { bulkDecor, decor } from "../shared/orchard";
 import { timing, jobAt, present } from "../shared/workers";
 import {
   pondRecipe,
@@ -501,6 +501,8 @@ export function createEstate({ player, getOffers, now, go, send, toast }) {
     const end = button("done", "Xong");
     if (mode === "edit") {
       const item = draft || focus;
+      const bulk = draft && !draft.id && bulkDecor(draft.kind);
+      const count = draft?.count || 1;
       const label = item
         ? item.kind === "bed" && item.cell != null
           ? "Luống " + (item.cell + 1)
@@ -512,10 +514,17 @@ export function createEstate({ player, getOffers, now, go, send, toast }) {
         (draft
           ? " · " +
             (problem ||
-              (!draft.id ? cost(catalog[draft.kind][3]) : "Vị trí mới"))
+              (!draft.id ? cost(catalog[draft.kind][3] * count) : "Vị trí mới"))
           : "") +
         "</span><div>" +
-        button("catalog", "Xây mới") +
+        (bulk
+          ? button("less", "−") +
+            "<b>×" +
+            count +
+            "</b>" +
+            button("more", "+") +
+            button("ten", "+10")
+          : button("catalog", "Xây mới")) +
         (item
           ? button("rotate", "Xoay") +
             (focus && !draft
@@ -526,7 +535,10 @@ export function createEstate({ player, getOffers, now, go, send, toast }) {
               : "")
           : "") +
         (draft
-          ? button("apply", "Đặt") + button("cancel", "Hủy")
+          ? button(
+              "apply",
+              bulk ? "Mua · " + cost(catalog[draft.kind][3] * count) : "Đặt",
+            ) + button("cancel", "Hủy")
           : button("expand", "Mở đất")) +
         end +
         "</div>";
@@ -610,7 +622,13 @@ export function createEstate({ player, getOffers, now, go, send, toast }) {
       return { ...person, points };
     });
     if (["build", "relocate", "store", "expand"].includes(action)) {
-      draft = focus = null;
+      const next =
+        (action === "build" || action === "relocate") &&
+        draft?.repeat &&
+        bulkDecor(draft.kind) &&
+        land.pieces.find((o) => o.stored && o.kind === draft.kind);
+      if (next) preview({ ...next, repeat: true });
+      else draft = focus = null;
       selection = null;
     }
     if (action === "sweep") chosen.clear();
@@ -787,6 +805,21 @@ export function createEstate({ player, getOffers, now, go, send, toast }) {
       go(cmd);
       return;
     }
+    if (
+      ["more", "less", "ten"].includes(cmd) &&
+      draft &&
+      !draft.id &&
+      bulkDecor(draft.kind)
+    ) {
+      draft.count = Math.max(
+        1,
+        Math.min(
+          50,
+          (draft.count || 1) + (cmd === "more" ? 1 : cmd === "ten" ? 10 : -1),
+        ),
+      );
+      draft.repeat = draft.count > 1;
+    }
     if (cmd === "cancel") draft = focus = null;
     if (cmd === "move" && focus) preview(focus);
     if (cmd === "rotate" && (draft || focus)) {
@@ -797,7 +830,14 @@ export function createEstate({ player, getOffers, now, go, send, toast }) {
     if (cmd === "store" && focus) send("store", { id: focus.id });
     if (cmd === "apply" && draft && !problem) {
       const { x, y, kind, id, turn } = draft;
-      send(id ? "relocate" : "build", { kind, id, x, y, turn });
+      send(id ? "relocate" : "build", {
+        kind,
+        id,
+        x,
+        y,
+        turn,
+        count: draft.count,
+      });
     }
     if (cmd.startsWith("task-")) {
       if (crops[cmd.slice(5)]) document.querySelector("dialog").close();
@@ -816,6 +856,8 @@ export function createEstate({ player, getOffers, now, go, send, toast }) {
     if (k === "seeds") return ["Chọn giống", seedTray(player(), true, now())];
     if (k === "catalog") {
       const stored = land.pieces.filter((o) => o.stored);
+      const counts = new Map();
+      for (const o of stored) counts.set(o.kind, (counts.get(o.kind) || 0) + 1);
       return [
         "Xây nông trại",
         "<p>" +
@@ -872,10 +914,18 @@ export function createEstate({ player, getOffers, now, go, send, toast }) {
           button("expand", "Mở đất") +
           "</div>" +
           stored
+            .filter(
+              (o, i) =>
+                !bulkDecor(o.kind) ||
+                stored.findIndex((a) => a.kind === o.kind) === i,
+            )
             .map((o) =>
               button(
                 "reuse-" + o.id,
-                "Đặt lại " + catalog[o.kind][0] + " · Miễn phí",
+                "Đặt lại " +
+                  catalog[o.kind][0] +
+                  (bulkDecor(o.kind) ? " ×" + counts.get(o.kind) : "") +
+                  " · Miễn phí",
               ),
             )
             .join(""),
@@ -1027,7 +1077,10 @@ export function createEstate({ player, getOffers, now, go, send, toast }) {
       preview(
         cmd.startsWith("buy-")
           ? { kind: cmd.slice(4) }
-          : land.pieces.find((o) => o.id === Number(cmd.slice(6))),
+          : {
+              ...land.pieces.find((o) => o.id === Number(cmd.slice(6))),
+              repeat: true,
+            },
       );
       return;
     }

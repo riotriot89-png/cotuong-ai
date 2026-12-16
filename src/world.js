@@ -571,7 +571,7 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
         c.ellipse(0, 0, 25, 7, 0, 0, 7);
         c.fill();
       }
-      if (size === 1 && (p.ride || p.outfit)) {
+      if (size === 1 && p?.ride) {
         actor(c, p, t, f, back, fx, !!sail);
         c.restore();
         continue;
@@ -587,16 +587,18 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
         c.drawImage(basket, back ? -27 : -42, -57 + bounce, 34, 34);
       };
       if (!back && f !== 9) carry();
-      drawPerson(
-        c,
-        size === 1 ? p?.model || "f" : k % 2 ? "m" : "f",
-        k,
-        f,
-        size === 1 && back,
-        t,
-        size === 1 ? (p?.charm ?? 1) : 0,
-        size === 1 ? fx : null,
-      );
+      if (size === 1 && p) actor(c, p, t, f, back, fx, !!sail);
+      else
+        drawPerson(
+          c,
+          size === 1 ? p?.model || "f" : k % 2 ? "m" : "f",
+          k,
+          f,
+          size === 1 && back,
+          t,
+          size === 1 ? (p?.charm ?? 1) : 0,
+          size === 1 ? fx : null,
+        );
       if (back && f !== 9) carry();
       c.restore();
     }

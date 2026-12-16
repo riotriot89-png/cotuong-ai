@@ -1,12 +1,5 @@
 import { fees, villaPrice } from "./seasons.js";
 import { catalog, expansion, initialLand } from "./land.js";
-export const suits = [
-  "Áo bà ba",
-  "Áo dài son",
-  "Ngư dân",
-  "Điền chủ",
-  "Tết hoa mai",
-];
 export const rides = [
   "Đi bộ",
   "Xe đạp",
@@ -25,11 +18,19 @@ export const rides = [
   "Sedan trắng",
   "SUV rừng",
   "Bán tải",
+  "Nhà di động",
+  "Xe chở rơm",
+  "Mui trần",
+  "Xe chở cam",
+  "Xe kem",
+  "Taxi",
+  "Jeep",
+  "Xe cổ",
 ];
 export const rideArt = (id, model) => "ride" + id + (id >= 13 ? "" : model);
 export const rideSpeed = [
   1, 1.22, 1.39, 1.28, 1.16, 1, 1.12, 1.36, 1.42, 1.34, 1.4, 1.52, 1.31, 1.4,
-  1.5, 1.44, 1.37,
+  1.5, 1.44, 1.37, 1.31, 1.29, 1.51, 1.34, 1.29, 1.46, 1.44, 1.47,
 ];
 export const pets = ["Không nuôi", "Chó Vàng", "Mèo Tam Thể"];
 export const titles = [
@@ -68,6 +69,16 @@ export const frames = [
   "Khổng tước",
 ];
 export const plates = ["Không viền", ...frames.slice(4)];
+frames.push(
+  "Dâu ngọt",
+  "Cá heo",
+  "Mật ong",
+  "Táo đỏ",
+  "Mèo trăng",
+  "Cáo thu",
+  "Tử đằng",
+  "Ếch sen",
+);
 export const age = (p, t) =>
   1 +
   Math.max(

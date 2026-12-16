@@ -61,7 +61,7 @@ CREATE TABLE cnv.farms (
  CHECK (id = (doc->'p'->>'id')::uuid)
 );
 CREATE INDEX cnv_session ON cnv.farms USING gin ((doc->'sessions') jsonb_path_ops);
-CREATE TABLE cnv.market (id int PRIMARY KEY CHECK(id=1), supply bigint NOT NULL, last_ms bigint NOT NULL);
+CREATE TABLE cnv.market (id int PRIMARY KEY CHECK(id=1), supply bigint NOT NULL, last_ms bigint NOT NULL, shop jsonb NOT NULL);
 CREATE TABLE cnv.offers (id uuid PRIMARY KEY, owner uuid UNIQUE REFERENCES cnv.farms(id), lot jsonb NOT NULL);
 CREATE TABLE cnv.ledger (seq bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, entry jsonb NOT NULL);
 `;
@@ -101,9 +101,10 @@ export async function importWorld(db, world) {
     await client.query(schema);
     for (const user of w.users) await insertFarm(client, user);
     for (const o of w.offers) await insertOffer(client, o);
-    await client.query("INSERT INTO cnv.market VALUES(1,$1,$2)", [
+    await client.query("INSERT INTO cnv.market VALUES(1,$1,$2,$3)", [
       w.supply,
       w.last,
+      json({ items: w.shop ?? {}, revision: w.shopRevision ?? 0 }),
     ]);
     await record(client, w.ledger);
     const users = (await client.query("SELECT doc FROM cnv.farms")).rows.map(
@@ -115,8 +116,9 @@ export async function importWorld(db, world) {
     const ledger = (
       await client.query("SELECT entry FROM cnv.ledger ORDER BY seq")
     ).rows.map((x) => x.entry);
-    const { supply, last_ms } = (await client.query("SELECT * FROM cnv.market"))
-      .rows[0];
+    const { supply, last_ms, shop } = (
+      await client.query("SELECT * FROM cnv.market")
+    ).rows[0];
     const farms = (list) => new Map(list.map((x) => [x.p.id, x]));
     const lots = (list) => new Map(list.map((x) => [x.id, x]));
     if (
@@ -124,7 +126,11 @@ export async function importWorld(db, world) {
       !isDeepStrictEqual(lots(w.offers), lots(offers)) ||
       !isDeepStrictEqual(w.ledger, ledger) ||
       Number(supply) !== w.supply ||
-      Number(last_ms) !== w.last
+      Number(last_ms) !== w.last ||
+      !isDeepStrictEqual(shop, {
+        items: w.shop ?? {},
+        revision: w.shopRevision ?? 0,
+      })
     )
       throw Error("Import verification failed");
     return {
@@ -147,10 +153,14 @@ export async function pgTransaction(db, ctx, fn) {
     async (c) => {
       // Always lock the common market before any farm. Independent farm jobs
       // only lock their own row. Matching buyers/sellers are locked in UUID order.
-      const shared = changesLots || changesPrice || registration;
+      const shared =
+        ["publish", "acquire"].includes(action) ||
+        changesLots ||
+        changesPrice ||
+        registration;
       const status = (
         await c.query(
-          "SELECT supply,last_ms FROM cnv.market WHERE id=1" +
+          "SELECT supply,last_ms,shop FROM cnv.market WHERE id=1" +
             (shared ? " FOR UPDATE" : ""),
         )
       ).rows[0];
@@ -196,6 +206,8 @@ export async function pgTransaction(db, ctx, fn) {
               .reverse()
               .map((r) => r.entry)
           : [],
+        shop: status.shop.items,
+        shopRevision: status.shop.revision,
         supply: Number(status.supply),
         last: Number(status.last_ms),
       };
@@ -214,6 +226,10 @@ export async function pgTransaction(db, ctx, fn) {
             json(u),
           ]);
       }
+      if (action === "publish")
+        await c.query("UPDATE cnv.market SET shop=$1 WHERE id=1", [
+          json({ items: w.shop, revision: w.shopRevision }),
+        ]);
       if (changesPrice)
         await c.query("UPDATE cnv.market SET supply=$1,last_ms=$2 WHERE id=1", [
           w.supply,
