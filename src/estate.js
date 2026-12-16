@@ -1,3 +1,4 @@
+import { tree } from "../shared/life";
 import { decor } from "../shared/orchard";
 import { timing, jobAt, present } from "../shared/workers";
 import {
@@ -53,7 +54,7 @@ function rect(c, x, y, w, h, fill, line) {
   }
 }
 const terrainCache = new Map();
-function grass(c, view) {
+export function grass(c, view) {
   const { width, height } = c.canvas;
   const mid = unproject(
     (width / 2 - view.e) / (view.a / 0.86),
@@ -83,7 +84,7 @@ function grass(c, view) {
       c.drawImage(terrainCache.get(id), x, y, 256.6, 256.6);
     }
 }
-function garden(c, o, t) {
+export function garden(c, o, t) {
   const [w, h] = dimensions(o),
     x = o.x * U,
     y = o.y * U;
@@ -363,6 +364,107 @@ function illustration(c, o, x, y, t, clock) {
 function button(cmd, label) {
   return '<button data-plan="' + cmd + '">' + label + "</button>";
 }
+// These small flourishes vanish on built tiles and while planning.
+export function flourishes(c, t, stage, low, cells, landmarks, sprites) {
+  const slot = [
+    [20, 16],
+    [19, 14],
+    [13, 15],
+    [19, 12],
+    [11, 18],
+  ].find(([x, y]) => !cells[(y + offset) * edge + x + offset]);
+  const [tx, ty] = slot
+    ? [slot[0] + offset + 0.5, slot[1] + offset + 0.5]
+    : [low - 1, edge / 2];
+  const height = [66, 103, 165, 210][stage];
+  sprites.push([
+    ...project(tx * U, ty * U),
+    0,
+    0,
+    0,
+    0,
+    {
+      id: "life/tree" + stage,
+      w: height * [1.15, 0.86, 1.14, 1.32][stage],
+      h: height,
+    },
+  ]);
+  // Soft trails lead to the new animal pens, leaving all tiles buildable.
+  const hub = edge / 2;
+  for (const pen of landmarks) {
+    if (!["duckpond", "hive", "hutch", "goatpen"].includes(pen.kind)) continue;
+    const [X, Y] = centerOf(pen);
+    const steps = Math.ceil(Math.hypot(X / U - hub, Y / U - hub) * 2);
+    for (let j = 1; j < steps; j++) {
+      const a =
+        hub + 0.5 + ((X / U - hub - 0.5) * j) / steps + 0.42 * Math.sin(j / 4);
+      const b =
+        hub + 0.5 + ((Y / U - hub - 0.5) * j) / steps + 0.42 * Math.sin(j / 3);
+      if (cells[Math.floor(b) * edge + Math.floor(a)]) continue;
+      c.fillStyle = "#d8b96585";
+      c.beginPath();
+      c.ellipse(a * U, b * U, 27, 26, 0, 0, 7);
+      c.fill();
+      c.fillStyle = "#fff0b185";
+      c.beginPath();
+      c.ellipse(a * U, b * U, 13, 9, j, 0, 7);
+      c.fill();
+    }
+  }
+  for (const [id, oldX, oldY, size] of [
+    ["scarecrow", 16, 22, 88],
+    ["flowers", 11, 20, 65],
+    ["flowers", 12, 20, 56],
+    ["sunflower", 11, 17, 66],
+    ["straw", 12, 16, 98],
+    ["straw", 13, 16, 63],
+    ["sunflower", 14, 15, 61],
+    ["sunflower", 23, 12, 65],
+    ["flowers", 24, 12, 68],
+    ["flowers", 25, 13, 62],
+    ["flowers", 22, 28, 66],
+    ["sunflower", 21, 28, 67],
+    ["flowers", 24, 28, 62],
+    ["sunflower", 27, 20, 61],
+    ["straw", 26, 22, 99],
+    ["flowers", 26, 24, 70],
+    ["sunflower", 11, 24, 60],
+    ["flowers", 12, 25, 66],
+    ["straw", 18, 12, 90],
+    ["flowers", 19, 12, 62],
+    ["straw", 20, 17, 98],
+    ["cart", 21, 16, 100],
+    ["sunflower", 15, 19, 58],
+    ["sunflower", 16, 19, 68],
+    ["sunflower", 14, 19, 52],
+    ["sunflower", 19, 16, 57],
+    ["sunflower", 22, 18, 64],
+    ["sunflower", 25, 21, 60],
+    ["sunflower", 14, 23, 61],
+    ["sunflower", 15, 23, 55],
+    ["sunflower", 20, 26, 56],
+    ["straw", 22, 25, 95],
+    ["sunflower", 21, 25, 74],
+    ["sunflower", 16, 26, 61],
+    ["scarecrow", 22, 23, 90],
+    ["sunflower", 23, 23, 65],
+  ]) {
+    const a = oldX + offset,
+      b = oldY + offset;
+    if (cells[b * edge + a]) continue;
+    const [u, v] = project((a + 0.5) * U, (b + 0.55) * U);
+    sprites.push([u, v, 0, 0, 0, 0, { id, w: size, h: size }]);
+  }
+  for (let i = 0; i < 3; i++) {
+    const a = offset + 21.7 + Math.sin(t / 2800 + i * 0.51) * 1.15,
+      b = offset + 18.9 + i * 0.24 + Math.sin(t / 710 + i) * 0.07;
+    if (cells[Math.floor(b) * edge + Math.floor(a)]) continue;
+    const [u, v] = project(a * U, b * U),
+      size = i ? 24 : 38;
+    sprites.push([u, v, 0, 0, 0, 0, { id: "duck", n: i, w: size, h: size }]);
+  }
+}
+
 export function createEstate({ player, getOffers, now, go, send, toast }) {
   let land,
     cells,
@@ -1028,98 +1130,8 @@ export function createEstate({ player, getOffers, now, go, send, toast }) {
           },
         ]);
       }
-    // These small flourishes vanish on built tiles and while planning.
-    if (!mode) {
-      // Soft trails lead to the new animal pens, leaving all tiles buildable.
-      const hub = edge / 2;
-      for (const pen of landmarks) {
-        if (!["duckpond", "hive", "hutch", "goatpen"].includes(pen.kind))
-          continue;
-        const [X, Y] = centerOf(pen);
-        const steps = Math.ceil(Math.hypot(X / U - hub, Y / U - hub) * 2);
-        for (let j = 1; j < steps; j++) {
-          const a =
-            hub +
-            0.5 +
-            ((X / U - hub - 0.5) * j) / steps +
-            0.42 * Math.sin(j / 4);
-          const b =
-            hub +
-            0.5 +
-            ((Y / U - hub - 0.5) * j) / steps +
-            0.42 * Math.sin(j / 3);
-          if (cells[Math.floor(b) * edge + Math.floor(a)]) continue;
-          c.fillStyle = "#d8b96585";
-          c.beginPath();
-          c.ellipse(a * U, b * U, 27, 26, 0, 0, 7);
-          c.fill();
-          c.fillStyle = "#fff0b185";
-          c.beginPath();
-          c.ellipse(a * U, b * U, 13, 9, j, 0, 7);
-          c.fill();
-        }
-      }
-      for (const [id, oldX, oldY, size] of [
-        ["scarecrow", 16, 22, 88],
-        ["flowers", 11, 20, 65],
-        ["flowers", 12, 20, 56],
-        ["sunflower", 11, 17, 66],
-        ["straw", 12, 16, 98],
-        ["straw", 13, 16, 63],
-        ["sunflower", 14, 15, 61],
-        ["sunflower", 23, 12, 65],
-        ["flowers", 24, 12, 68],
-        ["flowers", 25, 13, 62],
-        ["flowers", 22, 28, 66],
-        ["sunflower", 21, 28, 67],
-        ["flowers", 24, 28, 62],
-        ["sunflower", 27, 20, 61],
-        ["straw", 26, 22, 99],
-        ["flowers", 26, 24, 70],
-        ["sunflower", 11, 24, 60],
-        ["flowers", 12, 25, 66],
-        ["straw", 18, 12, 90],
-        ["flowers", 19, 12, 62],
-        ["straw", 20, 17, 98],
-        ["cart", 21, 16, 100],
-        ["sunflower", 15, 19, 58],
-        ["sunflower", 16, 19, 68],
-        ["sunflower", 14, 19, 52],
-        ["sunflower", 19, 16, 57],
-        ["sunflower", 22, 18, 64],
-        ["sunflower", 25, 21, 60],
-        ["sunflower", 14, 23, 61],
-        ["sunflower", 15, 23, 55],
-        ["sunflower", 20, 26, 56],
-        ["straw", 22, 25, 95],
-        ["sunflower", 21, 25, 74],
-        ["sunflower", 16, 26, 61],
-        ["scarecrow", 22, 23, 90],
-        ["sunflower", 23, 23, 65],
-      ]) {
-        const a = oldX + offset,
-          b = oldY + offset;
-        if (cells[b * edge + a]) continue;
-        const [u, v] = project((a + 0.5) * U, (b + 0.55) * U);
-        sprites.push([u, v, 0, 0, 0, 0, { id, w: size, h: size }]);
-      }
-      for (let i = 0; i < 3; i++) {
-        const a = offset + 21.7 + Math.sin(t / 2800 + i * 0.51) * 1.15,
-          b = offset + 18.9 + i * 0.24 + Math.sin(t / 710 + i) * 0.07;
-        if (cells[Math.floor(b) * edge + Math.floor(a)]) continue;
-        const [u, v] = project(a * U, b * U),
-          size = i ? 24 : 38;
-        sprites.push([
-          u,
-          v,
-          0,
-          0,
-          0,
-          0,
-          { id: "duck", n: i, w: size, h: size },
-        ]);
-      }
-    }
+    if (!mode)
+      flourishes(c, t, tree(player(), clock), low, cells, landmarks, sprites);
     if (!mode)
       for (const { id, until, points } of crewPaths) {
         if (until <= clock) continue;

@@ -23,3 +23,10 @@
 - Tại lần đổi tên, Production dùng Vercel Blob. Supabase PostgreSQL có mã và kiểm thử cục bộ, chưa chuyển dữ liệu thật. Kiểm tra trạng thái trước khi thao tác. Quy trình bảo trì, nhập và đối chiếu ở docs/SUPABASE_GOOGLE.md. Không tự đổi kho dữ liệu chỉ vì thấy mã PostgreSQL. Giới hạn 300 tài khoản không phải số người chơi đồng thời.
 - Google Client ID đã cấu hình trên Vercel. Chưa xác nhận hoàn tất đăng nhập bằng tài khoản Google thật. Giữ đăng nhập mật khẩu và luồng liên kết trại cũ. Không yêu cầu người chơi gửi thông tin đăng nhập trong chat.
 - Ghi tiến độ, kiểm thử đã chạy và việc chưa xác minh vào DEVELOPMENT_PROGRESS.md. Cập nhật tệp này khi quyết định sản phẩm hoặc vận hành thay đổi.
+
+## Cộng đồng và hoạt ảnh
+
+- Nút cúp ở góc trên mở bảng xếp hạng cùng thăm trại, thư, cá nhân, sưu tầm và chụp ảnh. Giữ bốn bảng cố định, đồng điểm đồng hạng. Người dùng đã bỏ thi cuối tuần và chưa mở donate. Không thêm thanh toán hay lợi thế trả tiền.
+- Đọc shared/life.js cho cách tính điểm, ngày lập nghiệp, danh hiệu và cây đa. server/life.js chỉ xuất các trường công khai cho người thăm. Không gửi tài khoản, thư, giá vốn hay dữ liệu phiên trong danh sách. Đọc neighbors và visit không ghi kho. Giao dịch social liên quan hai trại phải lưu nguyên tử trên cả hai kho dữ liệu. Không tự xóa quà chưa nhận.
+- src/life.js và src/life.css quản lý giao diện cúp. src/album.js vẽ trại khách, xem thử và ảnh lưu. src/actors.js vẽ phương tiện, thú cưng và trang phục từ public/life. src/breeze.js quản lý gió, chim, hoàng hôn, đom đóm và tiếng dế. Giữ chu kỳ ngày 12 phút khớp đồng hồ. Kiểm tra hoạt ảnh dừng khi đóng hộp thoại.
+- Khung avatar và viền tên chọn độc lập ở Cá nhân → Hồ sơ. Giữ thứ tự ID trong shared/life.js để không đổi lựa chọn đã lưu. Xe máy có hai tranh theo mẫu nhân vật, ô tô từ ID 13 dùng chung tranh. Khi thêm xe, cập nhật hình, nhóm trong src/life.js, tốc độ và tâm bánh xe trong src/actors.js. Khởi động lại dev.js sau khi đổi mã máy chủ.

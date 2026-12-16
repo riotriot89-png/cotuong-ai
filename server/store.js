@@ -19,7 +19,7 @@ export async function transaction(ctx, fn) {
   }
   if (storage !== "blob")
     throw new Rule("Làng đang bảo trì dữ liệu, vui lòng quay lại sau.");
-  const write = ctx.action !== "state";
+  const write = !["state", "visit", "neighbors"].includes(ctx.action);
   const job = queue.then(async () => {
     if (!process.env.VERCEL && process.env.CNV_LOCAL === "1") {
       let w;

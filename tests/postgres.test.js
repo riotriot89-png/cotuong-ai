@@ -1,3 +1,4 @@
+import { social } from "../server/life.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import pg from "pg";
@@ -42,6 +43,21 @@ test(
       entries: 1,
     });
     await assert.rejects(importWorld(db, world));
+    const load = (action, fn) =>
+      pgTransaction(
+        db,
+        { action, session: digest("8"), target: world.users[9].p.id },
+        fn,
+      );
+    const count = await load("neighbors", async (w) => w.users.length);
+    assert.equal(count, 100);
+    const between = async (w) => {
+      assert.equal(w.users.length, 2);
+      const p = w.users.find((u) => u.p.id === world.users[8].p.id).p;
+      const q = w.users.find((u) => u.p.id === world.users[9].p.id).p;
+      return social(w, p, q, { op: "heart", version: 0 }, 4000);
+    };
+    await load("visit", between);
     const perform = (i, action, version, extra = {}) =>
       pgTransaction(
         db,
@@ -89,5 +105,11 @@ test(
     ]);
     assert.equal(replay.filter((o) => o.status === "fulfilled").length, 1);
     assert.equal((await perform(4, "state")).version, 2);
+    await load("social", (w) => {
+      const p = w.users.find((u) => u.p.id === world.users[8].p.id).p;
+      const q = w.users.find((u) => u.p.id === world.users[9].p.id).p;
+      return social(w, p, q, { op: "heart", version: p.version }, 11000);
+    });
+    assert.deepEqual((await perform(9, "state")).hearts, [world.users[8].p.id]);
   },
 );

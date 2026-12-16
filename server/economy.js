@@ -19,7 +19,8 @@ import { sell, receive, consume, fulfill } from "./trade.js";
 import { manage, landActions } from "./land.js";
 import { initialLand } from "../shared/land.js";
 import { plots, crops } from "../shared/rice.js";
-import { randomUUID } from "node:crypto";
+import { rares } from "../shared/life.js";
+import { randomUUID, randomInt } from "node:crypto";
 export class Rule extends Error {}
 export function check(ok, msg) {
   if (!ok) throw new Rule(msg);
@@ -30,6 +31,7 @@ export function newWorld() {
 export function player(name, coat, now, model = "f") {
   return {
     id: randomUUID(),
+    born: now,
     name,
     coat,
     model: model === "m" ? "m" : "f",
@@ -336,6 +338,14 @@ function perform(w, p, b, t, weather = risk(p, t)) {
         if (a === "catch") {
           put("fish", 2, 0);
           msg = "Kéo lưới được 2 cá";
+          p.casts = (p.casts || 0) + 1;
+          if (p.casts === 1 || randomInt(4) === 0) {
+            const n = p.casts === 1 ? 0 : randomInt(100);
+            const i = n < 42 ? 0 : n < 73 ? 1 : n < 93 ? 2 : 3;
+            p.album ??= [0, 0, 0, 0];
+            p.album[i]++;
+            msg += " · +1 " + rares[i] + " vào hồ kính";
+          }
         } else {
           p.money += 12500;
           msg = "Giao hàng tại chợ";
@@ -479,6 +489,7 @@ function perform(w, p, b, t, weather = risk(p, t)) {
         break;
       }
     }
+  if (a === "order" || a === "sell") p.sales = (p.sales || 0) + p.money - start;
   if (cell) msg = "Ô " + ((b.cell ?? 0) + 1) + " · " + msg;
   p.place = site;
   p.at = t;

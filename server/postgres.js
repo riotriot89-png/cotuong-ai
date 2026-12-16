@@ -137,7 +137,7 @@ export async function importWorld(db, world) {
 
 export async function pgTransaction(db, ctx, fn) {
   const { action, session, handle, google, item, offer } = ctx;
-  const write = action !== "state";
+  const write = !["state", "visit", "neighbors"].includes(action);
   const changesLots = ["take", "cancel", "list"].includes(action);
   const changesPrice =
     ["sell", "order"].includes(action) && ["paddy", "rice"].includes(item);
@@ -168,6 +168,8 @@ export async function pgTransaction(db, ctx, fn) {
           matches.push(col + " $" + args.length);
         }
       }
+      if (action === "neighbors") matches.push("true");
+      if (["visit", "social"].includes(action)) where("id =", ctx.target);
       where("id =", seller);
       where("handle =", handle);
       where("google_id =", google);

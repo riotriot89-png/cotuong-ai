@@ -46,6 +46,9 @@ import { scene, sites, portrait, settings, save } from "./world";
 import "./trade.css";
 import "./orchard.css";
 import "./welcome.css";
+import { community } from "./life";
+import { wind } from "./breeze";
+wind(document.querySelector("#breeze"));
 const icons = {
   Eye,
   EyeOff,
@@ -155,6 +158,7 @@ const estate = createEstate({
   send: call,
   toast,
 });
+const life = community({ get: () => p, send: call, go, now, toast, estate });
 const game = scene({ estate, go, getPlayer: () => p, refresh, now });
 function toast(s) {
   (dialog.open ? dialog : document.body).append($("#toast"));
@@ -346,6 +350,7 @@ async function call(action, extra = {}) {
       estate.sync(p, action);
     trade.sync(p, data.market, prices);
     mobile.sync(p, data.market);
+    life.sync(data, action === "social" ? extra.op : action);
     if (entered) dialog.close();
     if (p && entered) estate.switchMap(true);
     if (action === "guard") {
@@ -356,7 +361,8 @@ async function call(action, extra = {}) {
     refresh();
     if (data.msg) {
       toast(data.msg);
-      game.work(action, extra.cell, previousCrop, gains);
+      if (action !== "social")
+        game.work(action, extra.cell, previousCrop, gains);
       if (tasks.includes(action) && dialog.open && screen === "field")
         dialog.close();
     }
@@ -543,6 +549,20 @@ function wardrobe() {
 }
 function go(k, redraw = false) {
   if (!p && !["login", "register", "googleRegister"].includes(k)) k = "login";
+  if (k === "sail") {
+    dialog.close();
+    game.sail();
+    return;
+  }
+  if (k === "personal") {
+    life.reset("profile");
+    k = "life";
+    redraw = true;
+  }
+  if (k === "life" && !redraw) {
+    if (busy) return toast("Chờ lưu trại một chút nhé");
+    life.reset("board");
+  }
   if (k === "use") {
     if (game.near()) go(game.near());
     else direct(goal()[0]);
@@ -611,9 +631,13 @@ function go(k, redraw = false) {
         html = entrance(reg);
         break;
       }
+      case "life":
+        [title, html] = life.render();
+        break;
       case "account":
         title = p.name;
         html =
+          btn("personal", "Hồ sơ, thú cưng và trang phục", "UserRound") +
           row("Vốn hiện có", money(p.money)) +
           row("Vụ lúa", p.harvests) +
           row("Tài sản", "Nhà, ruộng" + (p.mill ? ", xưởng" : "")) +
@@ -777,6 +801,12 @@ function go(k, redraw = false) {
         html = p.shift
           ? visit(p.shift.type === "fish" ? "fishing" : "market")
           : act("shift", "Nhận đơn giao hàng tới chợ · 12.500 Xu", "Anchor");
+        if (p.ride === 5)
+          html += btn(
+            "sail",
+            "Dạo sông 24 giây · Di chuyển để về bến",
+            "Anchor",
+          );
         break;
       case "quotes":
         title = "Bảng giá nông sản";
@@ -924,6 +954,7 @@ function go(k, redraw = false) {
         productList.scrollLeft = left - 60;
     }
   }
+  if (k === "life") life.mounted();
   if ($("#outfit")) previewOutfit();
   if ($("#googleButton")) googleButton($("#googleButton"), googleSignIn);
   if (!["googleLink", "googleRegister"].includes(k)) googleProof = null;
@@ -949,6 +980,7 @@ document.onclick = (e) => {
   if (!el) return;
   const { go: k, visit: v, act: a } = el.dataset;
 
+  if (el.dataset.life) return !busy && life.click(el.dataset.life);
   if (el.id === "reveal") {
     const input = $(".access [name=password]");
     const show = input.type === "password";

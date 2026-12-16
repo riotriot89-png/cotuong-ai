@@ -504,6 +504,7 @@ export function drawProp(c, o, t) {
   c.save();
   c.translate(x, y);
   if (
+    id.startsWith("life/tree") ||
     id === "palm" ||
     id === "mango" ||
     id === "sunflower" ||
@@ -643,7 +644,12 @@ export function drawBed(c, index, cell, clock, t, selected, fx, location) {
         c.save();
         c.translate(a, b);
         upright(c);
-        c.transform(1, 0, 0.11 * Math.sin(t / 430 + j + k * 0.75), 1, 0, 0);
+        const wave = t / 880 - index * 0.83 - j * 0.21 - k * 0.3;
+        const gust = (0.5 + 0.5 * Math.sin(wave)) ** 3;
+        const bend =
+          0.055 * Math.sin(2.2 * wave) +
+          gust * (0.2 + 0.05 * Math.sin(t / 210 + k));
+        c.transform(1, 0, -bend, 1 - bend * bend * 0.62, 0, 0);
         if (crop && crop !== "paddy") {
           const plant = asset(crop);
           if (k % 2 === 0 && j % 2 === 1 && plant.naturalWidth) {

@@ -56,3 +56,12 @@ Khách thấy tranh riêng, thông báo phi thương mại và biểu mẫu đă
 ## Nhận diện Bỏ Phố Về Quê
 
 Đã thống nhất tên mới, bỏ địa danh riêng, thêm logo SVG và biểu tượng tab. Xem AGENTS.md để tiếp nhận dự án. Đổi tên không thay đổi dữ liệu người chơi.
+
+## Bảng xếp hạng và sinh hoạt làng quê
+
+- Nút cúp mở bốn bảng xếp hạng theo tài sản, tim, cá hiếm và doanh thu từ thương lái và đơn điện thoại. Đồng điểm cùng thứ hạng. Bảng lấy dữ liệu khi mở hoặc bấm làm mới. Số cá hiếm và doanh thu bắt đầu tính từ bản cập nhật này. Tài sản ước tính gồm Xu, xưởng, đất mở thêm từ mốc 24 và công trình theo giá xây. Không gồm hàng trong kho. Không thi cuối tuần, không donate.
+- Xem trại theo bố trí đã lưu, có cận cảnh và toàn cảnh. Tim, lưu trại, tưới, cho ăn, gửi thư. Mỗi cặp trại có một lượt cho từng loại trợ giúp và gửi thư mỗi ngày theo giờ Việt Nam. Tối đa 10 thư gửi mỗi ngày, hòm chứa 30 thư. Quà tùy chọn là 1 kg bắp từ kho người gửi. Nếu người nhận hết chỗ thì quà vẫn nằm trong thư. Chưa có đồng bộ vị trí trực tiếp.
+- Bốn trang phục mới ngoài áo bà ba, mười sáu phương tiện, chó và mèo đặt tên được, chín ảnh đại diện có sẵn, mười kiểu khung, sáu viền tên tùy phối, tiểu sử và sáu danh hiệu. Xuồng đi theo chuyến 24 giây tại bến giao hàng. Khi cưỡi hoặc lái xe, nhân vật dùng tạo hình kèm phương tiện. Lần đầu kéo lưới thành công từ bản này có Kim Vĩ, những lần sau có 25% cơ hội thêm cá vào hồ kính. Cây đa đổi hình vào ngày 3, 7, 30. Trại cũ dùng thời điểm sớm nhất còn trong lịch sử, nếu thiếu thì tính từ lần ghi tiếp theo.
+- Lúa lay theo gió, chim bay ngang, ánh chiều, đèn đêm, đom đóm. Tiếng dế mặc định tắt. Có thể lưu ảnh không kèm thanh điều khiển hoặc dùng bảng chia sẻ của thiết bị. Kiểm tra bằng npm test với PostgreSQL cục bộ, npm run build và Chromium ở 1366 × 768, 844 × 336, 568 × 320. Hai tài khoản cục bộ đã thử tưới, cho ăn, gửi và nhận quà. Chưa kiểm tra trên thiết bị thật hoặc gửi ảnh sang mạng xã hội.
+- Thêm sáu khung minh họa phối tự do với viền tên. Xe máy có Cub, Dream, Wave, Vespa, Vision, Exciter và xe điện. Ô tô có xe đô thị, sedan, SUV và bán tải. Các xe đi theo lưới di chuyển của nhân vật, chưa mô phỏng kích thước xe khi đi qua lối hẹp. Mọi lựa chọn ngoại hình và xe đều miễn phí.
+- 49/49 kiểm thử đạt với PostgreSQL cục bộ. Đã thử tải lại sau khi chọn xe bán tải và khung rồng, đổi sang khung và viền Tinh tú, kiểm tra dữ liệu lưu. Khi đóng hộp thoại, hoạt ảnh xem thử dừng.

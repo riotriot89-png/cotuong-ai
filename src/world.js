@@ -1,3 +1,6 @@
+import { rideSpeed } from "../shared/life";
+import { actor, companion } from "./actors";
+import { flock, dusk } from "./breeze";
 import { season } from "../shared/seasons";
 import { storm, pest } from "./seasons";
 import { centerOf, edge, unit } from "../shared/land";
@@ -27,6 +30,10 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
   const cv = $("#world"),
     c = cv.getContext("2d", { alpha: false }),
     stick = $("#stick");
+  let sail = 0,
+    petX = 0,
+    petY = 0,
+    petDir = 1;
   let x = 800,
     y = 440,
     [cx, cy] = project(x, y),
@@ -55,6 +62,7 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
   );
   const clamp = (a, b, d) => Math.max(b, Math.min(d, a));
   function walk(tx, ty, key, index = -1) {
+    sail = 0;
     const path = estate.active
       ? estate.path(x, y, tx, ty)
       : route(x, y, tx, ty);
@@ -273,11 +281,14 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
         axis[1] +
         (keys.s || keys.arrowdown || 0) -
         (keys.w || keys.arrowup || 0);
+    if (estate.active || p.ride !== 5 || dx || dy || t - sail >= 24000)
+      sail = 0;
+    const boost = rideSpeed[p.ride] ?? 1;
     let move = !!(dx || dy);
     if (move) {
       target = null;
       const [a, b] = unproject(dx, dy);
-      const speed = (dt * 300) / Math.max(1, Math.hypot(a, b));
+      const speed = (dt * 300 * boost) / Math.max(1, Math.hypot(a, b));
       const canWalk = estate.active ? estate.walkable : allowed;
       if (canWalk(x + a * speed, y)) x += a * speed;
       if (canWalk(x, y + b * speed)) y += b * speed;
@@ -286,7 +297,7 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
       pan = [0, 0];
     }
     if (target) {
-      let remaining = dt * 330;
+      let remaining = dt * 330 * boost;
       while (remaining > 0 && target.path.length) {
         const [a, b] = target.path.at(-1),
           d = Math.hypot(a - x, b - y);
@@ -318,7 +329,14 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
         }
       }
     }
-    const [px, py] = project(x, y);
+    const riverPhase = ((t - sail) / 24000) * Math.PI * 2;
+    const [px, py] = sail
+      ? project(
+          1120 + 880 * Math.sin(riverPhase),
+          1020 - 40 * Math.cos(riverPhase),
+        )
+      : project(x, y);
+    if (sail) dir = Math.cos(riverPhase) > 0 ? 1 : -1;
     const range = estate.active ? edge * unit * 1.75 : 1600;
     cx += (px + clamp(pan[0], -range, range) - cx) * Math.min(1, dt * 10);
     cy += (py + clamp(pan[1], -range, range) - cy) * Math.min(1, dt * 10);
@@ -441,6 +459,30 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
         ]);
       }
     }
+    if (p.pet && !sail && !estate.planning) {
+      const cat = p.pet === 2;
+      const tx = px - dir * (cat ? 88 + 28 * Math.sin(t / 1200) : 62),
+        ty = py + (cat ? 14 * Math.sin(t / 850) : 12);
+      const distance = Math.hypot(tx - petX, ty - petY);
+      if (distance > 650) {
+        petX = tx;
+        petY = ty;
+      }
+      const speed = Math.min(1, dt * (cat ? 3.9 : 6.8));
+      if (Math.abs(tx - petX) > 4) petDir = Math.sign(tx - petX);
+      else if (!cat) petDir = dir;
+      petX += (tx - petX) * speed;
+      petY += (ty - petY) * speed;
+      sprites.push([
+        petX,
+        petY,
+        0,
+        0,
+        0,
+        0,
+        { pet: p.pet, running: distance > 10 },
+      ]);
+    }
     sprites.push([
       px,
       py,
@@ -452,6 +494,23 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
     for (const [a, b, size, k, f, d, prop] of sprites.sort(
       (a, b) => a[1] - b[1],
     )) {
+      if (prop?.pet) {
+        c.save();
+        c.translate(a, b);
+        companion(c, prop.pet, t, prop.running, petDir);
+        if (p.petName && !prop.running && !move) {
+          c.font = 'bold 15px "Be Vietnam Pro",sans-serif';
+          c.textAlign = "center";
+          c.strokeStyle = "#422918cf";
+          c.lineWidth = 4;
+          c.lineJoin = "round";
+          c.strokeText(p.petName, 0, -47);
+          c.fillStyle = "#fff2b8";
+          c.fillText(p.petName, 0, -47);
+        }
+        c.restore();
+        continue;
+      }
       if (prop?.helper) {
         const worker = asset("staff/walk" + prop.id);
         if (worker.naturalWidth) {
@@ -509,6 +568,11 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
         c.beginPath();
         c.ellipse(0, 0, 25, 7, 0, 0, 7);
         c.fill();
+      }
+      if (size === 1 && (p.ride || p.outfit)) {
+        actor(c, p, t, f, back, fx, !!sail);
+        c.restore();
+        continue;
       }
       const loaded =
         size === 1 &&
@@ -629,12 +693,17 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
           3,
         );
     }
-    if (settings.light ?? q > 0) {
-      c.fillStyle =
-        "rgba(27,36,91," +
-        Math.max(0, 0.33 * Math.cos((clock / 720000) * 2 * Math.PI)) +
-        ")";
-      c.fillRect(left, top, w / scale + 2, h / scale + 2);
+    if (settings.light ?? q > 0)
+      dusk(c, t, clock, left, top, w / scale + 2, h / scale + 2, sprites);
+    if (
+      !estate.planning &&
+      q > 0 &&
+      Math.cos((clock * Math.PI) / 360000) < 0.3
+    ) {
+      c.save();
+      c.setTransform(ratio, 0, 0, ratio, 0, 0);
+      flock(c, t, w, h, true);
+      c.restore();
     }
     const sky = season(clock);
     if (
@@ -692,6 +761,12 @@ export function scene({ go, getPlayer, refresh, now, estate }) {
   syncDisplay();
   return {
     visit,
+    sail: () => {
+      if (!estate.active && getPlayer()?.ride === 5) {
+        stop();
+        sail = performance.now();
+      }
+    },
     near: () => near,
     cell: () => selected,
     choose,

@@ -1,3 +1,4 @@
+import { social, profile, tour } from "../server/life.js";
 import { widen, initialLand } from "../shared/land.js";
 import { market } from "../server/trade.js";
 import { transaction } from "../server/store.js";
@@ -78,6 +79,12 @@ export default async function game(req, res) {
       typeof b.name === "string" ? b.name.trim().normalize("NFC") : "";
     const ctx = {
       action: a,
+      target:
+        ["visit", "social"].includes(a) &&
+        typeof b.target === "string" &&
+        /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(b.target)
+          ? b.target
+          : null,
       google,
       session: token ? hash(token) : null,
       name,
@@ -108,10 +115,21 @@ export default async function game(req, res) {
         return { p: null };
       }
       u.p.land = widen(u.p.land ?? initialLand());
-      if (!auth && a !== "state") msg = act(w, u.p, b, t);
+      u.p.born ??= u.p.history?.at(-1)?.t ?? t;
+      const q = ctx.target
+        ? w.users.find((o) => o.p.id === ctx.target)?.p
+        : null;
+      let guest, community;
+      if (a === "social") msg = social(w, u.p, q, b, t);
+      if (a === "visit" || (a === "social" && q)) guest = tour(q, t);
+      if (a === "neighbors") community = w.users.map((o) => profile(o.p, t));
+      if (!auth && !["state", "social", "visit", "neighbors"].includes(a))
+        msg = act(w, u.p, b, t);
       const rates = prices(w, t);
       return {
         p: u.p,
+        guest,
+        community,
         googleLinked: !!u.google,
         prices: rates,
         market: market(u.p, rates, t),
