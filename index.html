@@ -1,30 +1,38 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Mơ Café • Góc nhỏ hoàng hôn</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#331c22;color:#fff6df;font:15px Arial,sans-serif;overflow:hidden}canvas{display:block;touch-action:none}header,footer,#top{position:fixed;display:flex;align-items:center;gap:10px}header{top:24px;left:3%;font:bold 32px Georgia;text-shadow:0 2px 9px #321}#top{right:3%;top:24px}footer{bottom:26px;left:50%;transform:translateX(-50%);background:#26171aeb;border-radius:40px;padding:7px;border:1px solid #fff3;box-shadow:0 8px 25px #2107;gap:2px}button,input,a{color:inherit;font:600 14px Arial;border:0;border-radius:32px;padding:14px 18px;background:#301e20de;display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;white-space:nowrap;text-decoration:none}button:hover,a:hover{background:#764431}footer button{background:none}.main,.main:hover,button.active{background:#ffcd86;color:#391e18}svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}header svg{width:35px;height:35px}dialog{color:inherit;background:#311f21;border:1px solid #ffffff38;padding:24px;border-radius:24px;width:min(92vw,440px)}dialog::backdrop{background:#16080a88}h2{margin:0 0 20px;font: bold 26px Georgia}input{width:100%;background:#170f10;cursor:text;font-weight:400;margin-bottom:14px}.row{display:flex;gap:6px;flex-wrap:wrap}#wear{position:fixed;right:3%;top:20%;width:210px;background:#221419e8;padding:18px;border-radius:22px}#wear button{width:100%;justify-content:start;margin:4px 0;padding:10px}i{width:22px;height:22px;border-radius:50%;border:1px solid #fff6}#tv{position:fixed;border:0;background:black}#hint{position:fixed;bottom:42px;left:3%;font-size:13px;text-shadow:0 1px 4px #000}#pad{display:none} [hidden]{display:none!important}p{line-height:1.6;color:#efd1b4}
-@media(max-width:970px),(pointer:coarse){#hint{display:none}#pad{display:grid;position:fixed;bottom:99px;left:14px;grid-template-columns:repeat(3,42px);gap:2px}#pad button{padding:0;height:42px;touch-action:none}header{font-size:23px;top:16px}#top{top:14px;gap:4px}button{padding:11px}footer{bottom:15px}footer button{font-size:12px;gap:5px;padding:12px 9px}#wear{top:auto;bottom:88px;left:4%;width:92%;display:flex;overflow:auto;padding:6px}#wear h2{display:none}#wear button{width:auto;font-size:12px}}
-</style></head><body>
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mơ Atelier · Thời trang & Café 3D</title><meta name="theme-color" content="#421524">
+<link rel="stylesheet" href="/style.css"></head>
+<body data-mode="wear">
+<div id="stage">
+ <div id="veil"></div>
+ <header><div id="brand">Mơ<span>ATELIER</span></div>
+ <div class="line"><button id="room" class="glass"><i data-i="Coffee"></i>Vào quán</button><button class="glass circle" id="help" title="Hướng dẫn"><i data-i="CircleHelp"></i></button></div></header>
+ <div id="tools" class="line studio">
+ <button class="glass circle" id="full" title="Toàn thân"><i data-i="PersonStanding"></i></button>
+ <button class="glass circle" id="portrait" title="Chân dung"><i data-i="ScanFace"></i></button>
+ <button class="glass circle" id="spin" title="Xoay tự động"><i data-i="Rotate3d"></i></button>
+ <button class="glass circle" id="photo" title="Chụp ảnh"><i data-i="Camera"></i></button></div>
+ <div id="controls" class="studio line"><button class="glass circle" id="undo" title="Hoàn tác"><i data-i="Undo2"></i></button>
+ <button id="walk"><i data-i="Play"></i>Trình diễn</button>
+ <button id="random" class="glass circle" title="Phối ngẫu nhiên"><i data-i="Shuffle"></i></button></div>
+ <div id="status" role="status" hidden></div>
+ <div id="loading"><strong>Mơ</strong><small>ATELIER</small><div class="progress"><u></u></div><span>Đang dựng phòng thử…</span></div>
+</div>
+<aside id="closet" class="studio">
+ <div class="title"><h1>Tủ đồ</h1><div id="sex"><button data-sex="0">Nữ</button><button data-sex="1">Nam</button></div></div>
+ <nav id="tabs"></nav>
+ <div id="groups"></div>
+ <div id="list" tabindex="0"></div>
+ <div id="options"><div id="fabrics"></div><div id="swatches"></div>
+ <button class="primary" id="save"><i data-i="Heart"></i>Lưu bản phối</button></div>
+</aside>
+<div class="cafe" id="top"><button id="sit"></button><button id="sound" class="circle" title="Âm thanh"></button></div>
+<div class="cafe" id="hint">WASD · Đi　 Shift · Chạy　 E · Ngồi</div>
+<div class="cafe" id="pad"><span></span><button data-k="w">↑</button><span></span><button data-k="a">←</button><button data-k="s">↓</button><button data-k="d">→</button></div>
+<footer class="cafe line"><button id="video"><i data-i="Tv"></i>YouTube</button><button id="fashion"><i data-i="Shirt"></i>Tủ đồ</button><button id="view"><i data-i="Maximize"></i><span>Góc xem</span></button></footer>
 <iframe id="tv" title="YouTube" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" hidden></iframe>
-<style>
-header,footer,#top,#hint,#wear,#pad{z-index:3}
-#wear{top:15%;width:294px;max-height:65vh;overflow:auto}
-#wear .tabs,#wear .items{display:flex;flex-wrap:wrap;gap:5px}
-#wear button{font-size:13px;width:auto;margin:0;padding:11px 13px}
-#wear .items{border-top:1px solid #fff3;margin-top:14px;padding-top:14px}
-#sit{color:#ffda95}
-@media(max-width:970px),(pointer:coarse){
-#wear{display:block;width:92%;top:auto;max-height:27vh;bottom:84px;padding:10px}
-#wear .tabs,#wear .items{flex-wrap:nowrap;overflow:auto}
-#wear .items{margin-top:6px;padding-top:6px}
-#wear button{flex-shrink:0}
-#sit{font-size:12px}
-}
-</style>
-<header><svg viewBox="0 0 24 24"><path d="M3 9h14v5a7 7 0 0 1-14 0zM17 10h2a3 3 0 0 1 0 6h-2M7 6Q5 4 7 2M12 6q-2-2 0-4"/></svg>Mơ Café</header>
-<div id="top"><button id="sit"></button><button id="sound" aria-label="Âm thanh quán"></button><button id="help" aria-label="Hướng dẫn">?</button></div>
-<div id="hint">WASD · Đi　 Shift · Chạy　 E · Ngồi</div>
-<div id="pad"><span></span><button data-k="w">↑</button><span></span><button data-k="a">←</button><button data-k="s">↓</button><button data-k="d">→</button></div>
-<section id="wear" hidden><h2>Tủ đồ</h2></section>
-<footer><button id="video" class="main"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4" fill="#c43228" stroke="none"/><path fill="white" stroke="none" d="M10 8.5v7l6-3.5z"/></svg>YouTube</button><button id="fashion"><svg viewBox="0 0 24 24"><path d="M8 3a4 4 0 0 0 8 0l6 3-2 6-3-1v10H7V11l-3 1-2-6z"/></svg>Tủ đồ</button><button id="view"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/><circle cx="12" cy="12" r="3"/></svg><span>Góc xem</span></button></footer>
-<dialog id="box"><form><h2>Màn hình của quán</h2><input aria-label="Link YouTube" placeholder="Dán đường dẫn YouTube…" required><div class="row"><button class="main">Phát video</button><button type="button" id="stop">Tắt video</button><button type="button" class="close">Đóng</button></div><p id="note"></p><a target="_blank" rel="noopener" hidden>Mở trên YouTube ↗</a></form></dialog>
-<dialog id="guide"><h2>Ghé Mơ Café</h2><p>Dùng WASD, phím mũi tên hoặc nút trên màn hình để đi lại. Giữ Shift để chạy, kéo để xoay camera và cuộn để thu phóng. Bấm E để ngồi ghế gần nhất hoặc đứng dậy. Bạn cũng có thể chọn trực tiếp một ghế. Nhấn vào màn hình quán để dán link YouTube.</p><p>Trong tủ đồ, kéo để xoay người thử trang phục. Chọn lại Tủ đồ để quay về. Trang phục được lưu trên thiết bị này.</p><button class="close main">Đã hiểu</button></dialog>
-<script type="module" src="/main.js"></script></body></html>
+<dialog id="box"><form><h2>Màn hình của quán</h2><input aria-label="Link YouTube" placeholder="Dán đường dẫn YouTube…" required><div class="line"><button class="primary">Phát video</button><button type="button" id="stop">Tắt video</button><button type="button" class="close">Đóng</button></div><p id="note"></p><a target="_blank" rel="noopener" hidden>Mở trên YouTube ↗</a></form></dialog>
+<dialog id="guide"><h2>Mơ Atelier</h2><p>Chọn bộ phối sẵn hoặc vào Quần áo để phối từng món. Áo, quần và áo khoác riêng sẽ thay cả bộ liền. Phụ kiện, tóc và gương mặt có thể đổi độc lập.</p><p>Kéo ngang để xoay, lăn chuột để phóng to. Chọn biểu tượng khuôn mặt để xem cận cảnh. Lưu bản phối để thử lại trong mục Đã lưu trên thiết bị này.</p><p>Trong quán, dùng WASD, phím mũi tên hoặc các nút cảm ứng để di chuyển. Giữ Shift để chạy. Bấm E hoặc chọn ghế để ngồi, bấm E lần nữa để đứng lên. Kéo để xoay góc nhìn.</p><p>Chọn YouTube để dán link và Góc xem để điều khiển video.</p><button class="close primary">Đã hiểu</button></dialog>
+<script type="module" src="/main.js"></script>
+</body></html>

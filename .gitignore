@@ -1,0 +1,5 @@
+node_modules/
+public/figure/
+public/thumb/
+dist/
+.vercel/
