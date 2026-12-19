@@ -4,12 +4,27 @@
 @media(max-width:970px),(pointer:coarse){#hint{display:none}#pad{display:grid;position:fixed;bottom:99px;left:14px;grid-template-columns:repeat(3,42px);gap:2px}#pad button{padding:0;height:42px;touch-action:none}header{font-size:23px;top:16px}#top{top:14px;gap:4px}button{padding:11px}footer{bottom:15px}footer button{font-size:12px;gap:5px;padding:12px 9px}#wear{top:auto;bottom:88px;left:4%;width:92%;display:flex;overflow:auto;padding:6px}#wear h2{display:none}#wear button{width:auto;font-size:12px}}
 </style></head><body>
 <iframe id="tv" title="YouTube" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" hidden></iframe>
+<style>
+header,footer,#top,#hint,#wear,#pad{z-index:3}
+#wear{top:15%;width:294px;max-height:65vh;overflow:auto}
+#wear .tabs,#wear .items{display:flex;flex-wrap:wrap;gap:5px}
+#wear button{font-size:13px;width:auto;margin:0;padding:11px 13px}
+#wear .items{border-top:1px solid #fff3;margin-top:14px;padding-top:14px}
+#sit{color:#ffda95}
+@media(max-width:970px),(pointer:coarse){
+#wear{display:block;width:92%;top:auto;max-height:27vh;bottom:84px;padding:10px}
+#wear .tabs,#wear .items{flex-wrap:nowrap;overflow:auto}
+#wear .items{margin-top:6px;padding-top:6px}
+#wear button{flex-shrink:0}
+#sit{font-size:12px}
+}
+</style>
 <header><svg viewBox="0 0 24 24"><path d="M3 9h14v5a7 7 0 0 1-14 0zM17 10h2a3 3 0 0 1 0 6h-2M7 6Q5 4 7 2M12 6q-2-2 0-4"/></svg>Mơ Café</header>
-<div id="top"><button id="sound" aria-label="Âm thanh quán"></button><button id="help" aria-label="Hướng dẫn">?</button></div>
-<div id="hint">W A S D　 Di chuyển　 •　 Kéo để nhìn quanh</div>
+<div id="top"><button id="sit"></button><button id="sound" aria-label="Âm thanh quán"></button><button id="help" aria-label="Hướng dẫn">?</button></div>
+<div id="hint">WASD · Đi　 Shift · Chạy　 E · Ngồi</div>
 <div id="pad"><span></span><button data-k="w">↑</button><span></span><button data-k="a">←</button><button data-k="s">↓</button><button data-k="d">→</button></div>
 <section id="wear" hidden><h2>Tủ đồ</h2></section>
 <footer><button id="video" class="main"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4" fill="#c43228" stroke="none"/><path fill="white" stroke="none" d="M10 8.5v7l6-3.5z"/></svg>YouTube</button><button id="fashion"><svg viewBox="0 0 24 24"><path d="M8 3a4 4 0 0 0 8 0l6 3-2 6-3-1v10H7V11l-3 1-2-6z"/></svg>Tủ đồ</button><button id="view"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/><circle cx="12" cy="12" r="3"/></svg><span>Góc xem</span></button></footer>
 <dialog id="box"><form><h2>Màn hình của quán</h2><input aria-label="Link YouTube" placeholder="Dán đường dẫn YouTube…" required><div class="row"><button class="main">Phát video</button><button type="button" id="stop">Tắt video</button><button type="button" class="close">Đóng</button></div><p id="note"></p><a target="_blank" rel="noopener" hidden>Mở trên YouTube ↗</a></form></dialog>
-<dialog id="guide"><h2>Ghé Mơ Café</h2><p>Dùng WASD, phím mũi tên hoặc nút trên màn hình để đi lại. Kéo ngang để đổi góc nhìn. Nhấn vào màn hình quán để dán link YouTube.</p><p>Trong tủ đồ, kéo để xoay người thử trang phục. Chọn lại Tủ đồ để quay về. Trang phục được lưu trên thiết bị này.</p><button class="close main">Đã hiểu</button></dialog>
+<dialog id="guide"><h2>Ghé Mơ Café</h2><p>Dùng WASD, phím mũi tên hoặc nút trên màn hình để đi lại. Giữ Shift để chạy, kéo để xoay camera và cuộn để thu phóng. Bấm E để ngồi ghế gần nhất hoặc đứng dậy. Bạn cũng có thể chọn trực tiếp một ghế. Nhấn vào màn hình quán để dán link YouTube.</p><p>Trong tủ đồ, kéo để xoay người thử trang phục. Chọn lại Tủ đồ để quay về. Trang phục được lưu trên thiết bị này.</p><button class="close main">Đã hiểu</button></dialog>
 <script type="module" src="/main.js"></script></body></html>
