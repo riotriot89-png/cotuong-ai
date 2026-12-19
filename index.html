@@ -1,38 +1,107 @@
 <!doctype html>
 <html lang="vi">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mơ Atelier · Thời trang & Café 3D</title><meta name="theme-color" content="#421524">
-<link rel="stylesheet" href="/style.css"></head>
-<body data-mode="wear">
-<div id="stage">
- <div id="veil"></div>
- <header><div id="brand">Mơ<span>ATELIER</span></div>
- <div class="line"><button id="room" class="glass"><i data-i="Coffee"></i>Vào quán</button><button class="glass circle" id="help" title="Hướng dẫn"><i data-i="CircleHelp"></i></button></div></header>
- <div id="tools" class="line studio">
- <button class="glass circle" id="full" title="Toàn thân"><i data-i="PersonStanding"></i></button>
- <button class="glass circle" id="portrait" title="Chân dung"><i data-i="ScanFace"></i></button>
- <button class="glass circle" id="spin" title="Xoay tự động"><i data-i="Rotate3d"></i></button>
- <button class="glass circle" id="photo" title="Chụp ảnh"><i data-i="Camera"></i></button></div>
- <div id="controls" class="studio line"><button class="glass circle" id="undo" title="Hoàn tác"><i data-i="Undo2"></i></button>
- <button id="walk"><i data-i="Play"></i>Trình diễn</button>
- <button id="random" class="glass circle" title="Phối ngẫu nhiên"><i data-i="Shuffle"></i></button></div>
- <div id="status" role="status" hidden></div>
- <div id="loading"><strong>Mơ</strong><small>ATELIER</small><div class="progress"><u></u></div><span>Đang dựng phòng thử…</span></div>
-</div>
-<aside id="closet" class="studio">
- <div class="title"><h1>Tủ đồ</h1><div id="sex"><button data-sex="0">Nữ</button><button data-sex="1">Nam</button></div></div>
- <nav id="tabs"></nav>
- <div id="groups"></div>
- <div id="list" tabindex="0"></div>
- <div id="options"><div id="fabrics"></div><div id="swatches"></div>
- <button class="primary" id="save"><i data-i="Heart"></i>Lưu bản phối</button></div>
-</aside>
-<div class="cafe" id="top"><button id="sit"></button><button id="sound" class="circle" title="Âm thanh"></button></div>
-<div class="cafe" id="hint">WASD · Đi　 Shift · Chạy　 E · Ngồi</div>
-<div class="cafe" id="pad"><span></span><button data-k="w">↑</button><span></span><button data-k="a">←</button><button data-k="s">↓</button><button data-k="d">→</button></div>
-<footer class="cafe line"><button id="video"><i data-i="Tv"></i>YouTube</button><button id="fashion"><i data-i="Shirt"></i>Tủ đồ</button><button id="view"><i data-i="Maximize"></i><span>Góc xem</span></button></footer>
-<iframe id="tv" title="YouTube" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" hidden></iframe>
-<dialog id="box"><form><h2>Màn hình của quán</h2><input aria-label="Link YouTube" placeholder="Dán đường dẫn YouTube…" required><div class="line"><button class="primary">Phát video</button><button type="button" id="stop">Tắt video</button><button type="button" class="close">Đóng</button></div><p id="note"></p><a target="_blank" rel="noopener" hidden>Mở trên YouTube ↗</a></form></dialog>
-<dialog id="guide"><h2>Mơ Atelier</h2><p>Chọn bộ phối sẵn hoặc vào Quần áo để phối từng món. Áo, quần và áo khoác riêng sẽ thay cả bộ liền. Phụ kiện, tóc và gương mặt có thể đổi độc lập.</p><p>Kéo ngang để xoay, lăn chuột để phóng to. Chọn biểu tượng khuôn mặt để xem cận cảnh. Lưu bản phối để thử lại trong mục Đã lưu trên thiết bị này.</p><p>Trong quán, dùng WASD, phím mũi tên hoặc các nút cảm ứng để di chuyển. Giữ Shift để chạy. Bấm E hoặc chọn ghế để ngồi, bấm E lần nữa để đứng lên. Kéo để xoay góc nhìn.</p><p>Chọn YouTube để dán link và Góc xem để điều khiển video.</p><button class="close primary">Đã hiểu</button></dialog>
-<script type="module" src="/main.js"></script>
-</body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gửi — Món quà dành riêng cho bạn</title>
+    <link rel="icon" href="/logo.svg" />
+    <meta name="theme-color" content="#fff9f4" />
+    <link rel="preload" as="image" href="/gift.png" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap row">
+        <button class="brand" data-do="home">
+          <img src="/logo.svg" alt="" />Gửi
+        </button>
+        <nav>
+          <button data-do="home" class="active">Trang chủ</button
+          ><button data-do="all">Kho mẫu</button
+          ><button data-do="guide">Cách tạo quà</button>
+        </nav>
+        <div class="row actions">
+          <button data-do="mine"><i data-lucide="gift"></i>Quà của tôi</button
+          ><button class="primary" data-do="create">
+            <i data-lucide="plus"></i>Tạo quà</button
+          ><button class="mobile" data-do="menu" aria-label="Menu">
+            <i data-lucide="menu"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="wrap">
+          <div class="intro">
+            <div class="label">
+              <span>✦</span> QUÀ TẶNG KỸ THUẬT SỐ <span>✦</span>
+            </div>
+            <h1>
+              Gói yêu thương,<br /><em>gửi bất ngờ</em
+              ><svg
+                viewBox="0 0 90 80"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="4.8"
+                stroke-linecap="round"
+              >
+                <path
+                  d="M49 70C42 54 2 31 12 13C21 -2 41 19 44 38C60 6 86 8 77 31C72 45 51 53 37 65"
+                />
+              </svg>
+            </h1>
+            <p>
+              Biến lời chúc, hình ảnh và kỷ niệm thành món quà tương tác dành
+              riêng cho người bạn thương.
+            </p>
+            <div class="row ctas">
+              <button class="primary" data-do="all">
+                Khám phá mẫu <i data-lucide="arrow-right"></i></button
+              ><button class="outline" data-do="demo">
+                <i data-lucide="play"></i>Xem demo
+              </button>
+            </div>
+          </div>
+          <button
+            class="boxarea"
+            data-do="open"
+            aria-label="Mở hộp quà sinh nhật"
+          >
+            <span class="stage gift" id="heroGift"></span
+            ><span class="hint"
+              ><svg
+                viewBox="0 0 80 46"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+              >
+                <path
+                  d="M76 37C52 43 38 24 48 18C64 10 58 50 6 7M7 20 5 6 21 6"
+                /></svg
+              >Chạm để mở quà</span
+            >
+          </button>
+        </div>
+      </section>
+      <section id="templates" class="wrap">
+        <div class="row sectionTitle">
+          <h2>Mẫu quà nổi bật</h2>
+          <button data-do="all">
+            Xem tất cả <i data-lucide="arrow-up-right"></i>
+          </button>
+        </div>
+        <div class="shelf"></div>
+      </section>
+    </main>
+    <footer class="wrap row">
+      <button class="brand" data-do="home">
+        <img src="/logo.svg" alt="" />Gửi</button
+      ><button data-do="guide">Cách tạo quà</button
+      ><button data-do="mine">Quà của tôi</button>
+    </footer>
+    <dialog></dialog>
+    <div role="status" id="notice"></div>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
